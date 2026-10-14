@@ -7,6 +7,7 @@ such runs without --yes, so the UI can't start one by accident either.
 import json
 import os
 import re
+import shutil
 import subprocess
 import threading
 import time
@@ -125,6 +126,27 @@ def stop(body):
         return 404, {"error": "没有这个运行"}
     subprocess.run(CMD + ["stop", "--run", run], capture_output=True, text=True, timeout=30)
     return 200, {"ok": True}
+
+
+def delete_run(body):
+    run = str(body.get("run") or "")
+    d = os.path.join(RUNS, run)
+    if not SAFE.match(run) or not os.path.isdir(d):
+        return 404, {"error": "没有这个运行"}
+    if active(run):
+        return 409, {"error": "这个运行还在进行，先停止再删除"}
+    shutil.rmtree(d)
+    log = os.path.join(LOG_DIR, run + ".log")
+    if os.path.exists(log):
+        os.remove(log)
+    return 200, {"ok": True}
+
+
+def report_md(run):
+    p = os.path.join(RUNS, run, "report.md")
+    if not SAFE.match(run) or not os.path.exists(p):
+        return None
+    return open(p, "rb").read()
 
 
 def _load(path):

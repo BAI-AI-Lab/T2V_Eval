@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 import batch_api
+import model_config
 
 ROOT = "/opt/Evaluation-Agent"
 AGENT = f"{ROOT}/eval_agent"
@@ -546,6 +547,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, batch_api.runs())
             if len(parts) == 4 and parts[:3] == ["api", "batch", "run"]:
                 return self._send(*batch_api.run_detail(parts[3], clean_log))
+            if len(parts) == 5 and parts[:3] == ["api", "batch", "run"] and parts[4] == "report.md":
+                data = batch_api.report_md(parts[3])
+                if data is None:
+                    return self._send(404, {"error": "这个运行还没有报告"})
+                return self._send(200, data, "text/markdown; charset=utf-8",
+                                  {"Content-Disposition": f'attachment; filename="{parts[3]}-report.md"'})
+            if url.path == "/api/models":
+                return self._send(200, model_config.list_models())
+            if url.path == "/api/models/template":
+                return self._send(200, model_config.template())
+            if len(parts) == 3 and parts[:2] == ["api", "models"]:
+                return self._send(*model_config.get(parts[2]))
             if len(parts) == 4 and parts[:2] == ["api", "run"]:
                 return self._send(*run_detail(parts[2], parts[3]))
             if len(parts) == 4 and parts[0] in ("preview", "video"):
@@ -582,6 +595,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*batch_api.start(body))
             if self.path == "/api/batch/stop":
                 return self._send(*batch_api.stop(body))
+            if self.path == "/api/batch/delete":
+                return self._send(*batch_api.delete_run(body))
+            if self.path == "/api/models/save":
+                return self._send(*model_config.save(body))
+            if self.path == "/api/models/delete":
+                return self._send(*model_config.delete(body))
+            if self.path == "/api/models/check":
+                return self._send(*model_config.check(body))
             return self._send(404, {"error": "not found"})
         except Exception as e:
             return self._send(500, {"error": f"{type(e).__name__}: {e}"})
