@@ -1,0 +1,281 @@
+"""Batch evaluation: generate the VBench prompt suite through a model's video API, then score every video on
+every dimension with VBench and write a report.
+
+  t2v-batch models                                   model configs in /etc/t2v_eval/models/
+  t2v-batch estimate --model M --suite t2v|i2v       videos, cost and time before spending anything
+  t2v-batch generate --model M --suite t2v [--yes]   resumable; rerun the same command to continue
+  t2v-batch evaluate --run RUN                       all dimensions, one per free GPU (resumable)
+  t2v-batch report   --run RUN
+  t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
+  t2v-batch status   --run RUN | list | stop --run RUN
+
+Options for a run: --samples (default 5, as VBench), --per-dim K (only the first K prompts of each
+dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time).
+"""
+import argparse
+import json
+import os
+import signal
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import suites  # noqa: E402
+
+RUNS = os.environ.get("T2V_RUNS_DIR", "/opt/t2v_runs")
+MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
+SECRETS = os.environ.get("T2V_SECRETS", "/etc/t2v_eval/secrets.env")
+CONFIRM_OVER = 200
+
+
+# ---- config
+def load_model(name_or_path):
+    path = name_or_path if name_or_path.endswith(".json") else os.path.join(MODELS_DIR, name_or_path + ".json")
+    if not os.path.exists(path):
+        sys.exit(f"no model config {path} (see {HERE}/models.example/)")
+    cfg = json.load(open(path, encoding="utf-8"))
+    cfg.setdefault("name", os.path.basename(path)[:-5])
+    return cfg
+
+
+def api_key(cfg):
+    var = cfg.get("api_key_env")
+    if not var:
+        return None
+    if os.environ.get(var):
+        return os.environ[var]
+    if os.path.exists(SECRETS):
+        for line in open(SECRETS, encoding="utf-8"):
+            k, sep, v = line.strip().partition("=")
+            if sep and k.strip().removeprefix("export ").strip() == var:
+                return v.strip().strip("'\"")
+    sys.exit(f"API key {var} is not set (environment or {SECRETS})")
+
+
+def public_cfg(cfg):
+    return {k: v for k, v in cfg.items() if "key" not in k.lower() or k == "api_key_env"}
+
+
+# ---- runs
+def run_dir(run):
+    return run if os.path.isabs(run) else os.path.join(RUNS, run)
+
+
+def default_run(args):
+    return f"{args.model}-{args.suite}-{time.strftime('%Y%m%d-%H%M%S')}"
+
+
+def open_run(args, create, write=True):
+    """Load run.json, or create it from the command-line options. A run's options can't change later."""
+    rid = args.run or default_run(args)
+    d = run_dir(rid)
+    want = {"suite": args.suite, "samples": args.samples, "per_dim": args.per_dim,
+            "ratio": args.ratio if args.suite == "i2v" else None, "full_info": args.full_info}
+    meta_path = os.path.join(d, "run.json")
+    if os.path.exists(meta_path):
+        meta = json.load(open(meta_path))
+        diff = {k: (meta.get(k), v) for k, v in want.items() if v is not None and meta.get(k) != v}
+        if args.model and meta["model"] != args.model:
+            diff["model"] = (meta["model"], args.model)
+        if diff:
+            sys.exit(f"run {rid} was created with other options: " +
+                     ", ".join(f"{k}: {a!r} (now {b!r})" for k, (a, b) in diff.items()))
+        return d, meta
+    if not create:
+        sys.exit(f"no run {d}")
+    cfg = load_model(args.model)
+    reasons = []
+    if args.samples != suites.SAMPLES_STANDARD:
+        reasons.append(f"{args.samples} videos per prompt (VBench uses {suites.SAMPLES_STANDARD})")
+    if args.per_dim:
+        reasons.append(f"only the first {args.per_dim} prompts of each dimension")
+    if args.full_info:
+        reasons.append(f"custom prompt list {args.full_info}")
+    meta = {"run": os.path.basename(d), "model": args.model, "model_config": public_cfg(cfg), **want,
+            "created": time.strftime("%Y-%m-%d %H:%M:%S"), "standard": not reasons, "nonstandard_reasons": reasons}
+    if write:
+        os.makedirs(os.path.join(d, "logs"), exist_ok=True)
+        json.dump(meta, open(meta_path, "w"), indent=1, ensure_ascii=False)
+    return d, meta
+
+
+def run_tasks(meta):
+    return suites.tasks(meta["suite"], meta["samples"], meta["per_dim"], meta.get("ratio") or "16-9",
+                        meta.get("full_info"))
+
+
+def logger(path):
+    f = open(path, "a", encoding="utf-8")
+
+    def log(msg):
+        line = f"{time.strftime('%H:%M:%S')} {msg}"
+        print(line, flush=True)
+        f.write(line + "\n")
+        f.flush()
+    return log
+
+
+# ---- commands
+def cmd_models(args):
+    if not os.path.isdir(MODELS_DIR):
+        return print(f"no model configs yet: put them in {MODELS_DIR}/<name>.json (examples in {HERE}/models.example/)")
+    for f in sorted(os.listdir(MODELS_DIR)):
+        if f.endswith(".json"):
+            c = json.load(open(os.path.join(MODELS_DIR, f)))
+            print(f"{f[:-5]:24s} {c.get('adapter', 'openai'):8s} {c.get('base_url', '')}  model={c.get('model')}")
+
+
+def describe_plan(meta, gen_plan, cfg):
+    left = gen_plan["in_flight"] + gen_plan["to_submit"]
+    price = cfg.get("price_per_video")
+    per_video = cfg.get("avg_seconds_per_video", 120)
+    conc = cfg.get("concurrency", 2)
+    hours = gen_plan["to_submit"] * per_video / conc / 3600
+    lines = [f"run        {meta['run']}  ({meta['suite']}, {meta['samples']} per prompt"
+             + (f", first {meta['per_dim']} prompts per dimension" if meta["per_dim"] else "") + ")",
+             f"videos     {gen_plan['total']} in total: {gen_plan['done']} done, {gen_plan['failed']} failed earlier, "
+             f"{gen_plan['in_flight']} in flight, {gen_plan['to_submit']} to submit",
+             f"cost       " + (f"about {gen_plan['to_submit'] * price:,.2f} for the {gen_plan['to_submit']} new videos "
+                              f"(price_per_video {price})" if price is not None else "unknown (set price_per_video in the model config)"),
+             f"time       about {hours:.1f} h at concurrency {conc} and {per_video}s per video (avg_seconds_per_video)"]
+    if not meta["standard"]:
+        lines.append("note       not a standard VBench run: " + "; ".join(meta["nonstandard_reasons"]))
+    return "\n".join(lines), left
+
+
+def make_generator(d, meta, retry_failed=False, log=print):
+    from adapters import make
+    from generate import Generator
+    cfg = load_model(meta["model"])
+    return Generator(d, make(cfg, api_key(cfg)), run_tasks(meta), cfg, meta["run"], retry_failed, log), cfg
+
+
+def cmd_estimate(args):
+    import shutil
+    import tempfile
+    d, meta = open_run(args, create=True, write=False)
+    scratch = None
+    if not os.path.exists(os.path.join(d, "run.json")):  # estimating a new run leaves nothing behind
+        scratch = d = tempfile.mkdtemp(prefix="t2v_estimate_")
+    try:
+        gen, cfg = make_generator(d, meta)
+        gen.reconcile()
+        print(describe_plan(meta, gen.plan(), cfg)[0])
+    finally:
+        if scratch:
+            shutil.rmtree(scratch, ignore_errors=True)
+
+
+def cmd_generate(args):
+    d, meta = open_run(args, create=True)
+    log = logger(os.path.join(d, "logs", "generate.log"))
+    gen, cfg = make_generator(d, meta, args.retry_failed, log)
+    gen.reconcile()
+    text, _ = describe_plan(meta, gen.plan(), cfg)
+    print(text, flush=True)
+    if gen.plan()["to_submit"] > CONFIRM_OVER and not args.yes:
+        print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
+        return 2
+    stop_file = os.path.join(d, "STOP")
+    if os.path.exists(stop_file):
+        os.remove(stop_file)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: (log("stopping: workers finish their current step"), gen.stop.set()))
+    log(f"generating with {cfg.get('concurrency', 2)} workers")
+    s = gen.run()
+    if s["fatal"]:
+        log(f"STOPPED: {s['fatal']}")
+        return 3
+    log(f"finished: {s['done']}/{s['total']} videos, {s['failed']} failed, "
+        f"{s['in_flight'] + s['to_submit']} not finished")
+    return 0 if s["done"] + s["failed"] == s["total"] else 1
+
+
+def cmd_status(args):
+    d = run_dir(args.run)
+    meta = json.load(open(os.path.join(d, "run.json")))
+    print(json.dumps({"run": meta["run"], "model": meta["model"], "suite": meta["suite"], "standard": meta["standard"]},
+                     ensure_ascii=False))
+    for name in ("generate_status.json", "evaluate_status.json"):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            print(name, json.dumps(json.load(open(p)), ensure_ascii=False))
+    if os.path.exists(os.path.join(d, "report.md")):
+        print(f"report: {os.path.join(d, 'report.md')}")
+
+
+def cmd_list(args):
+    if not os.path.isdir(RUNS):
+        return print("no runs yet")
+    for rid in sorted(os.listdir(RUNS)):
+        p = os.path.join(RUNS, rid, "run.json")
+        if os.path.exists(p):
+            m = json.load(open(p))
+            g = os.path.join(RUNS, rid, "generate_status.json")
+            g = json.load(open(g)) if os.path.exists(g) else {}
+            rep = "report" if os.path.exists(os.path.join(RUNS, rid, "report.json")) else ""
+            print(f"{rid:48s} {m['suite']} {g.get('done', 0)}/{g.get('total', '?')} {'standard' if m['standard'] else 'quick'} {rep}")
+
+
+def cmd_stop(args):
+    d = run_dir(args.run)
+    open(os.path.join(d, "STOP"), "w").close()
+    print(f"asked {args.run} to stop; in-flight jobs stay recorded and are resumed by the next generate")
+
+
+def cmd_evaluate(args):
+    import bench_eval
+    return bench_eval.evaluate(run_dir(args.run), args.gpus, args.dims)
+
+
+def cmd_report(args):
+    import report
+    print(report.write(run_dir(args.run)))
+
+
+def cmd_run(args):
+    args.run = args.run or default_run(args)
+    rc = cmd_generate(args)
+    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error
+        return rc
+    rc = cmd_evaluate(args)
+    cmd_report(args)
+    return rc
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    def run_opts(p, need_model=True):
+        p.add_argument("--model", required=need_model, help="name in /etc/t2v_eval/models/ or a .json path")
+        p.add_argument("--suite", choices=["t2v", "i2v"], required=need_model)
+        p.add_argument("--samples", type=int, default=suites.SAMPLES_STANDARD)
+        p.add_argument("--per-dim", type=int, default=None, help="only the first K prompts of each dimension")
+        p.add_argument("--ratio", choices=suites.I2V_RATIOS, default="16-9", help="I2V input image crop")
+        p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # alternative prompt list (tests)
+        p.add_argument("--run", default=None, help="run name or directory")
+
+    sub.add_parser("models")
+    run_opts(sub.add_parser("estimate"))
+    for name in ("generate", "run"):
+        p = sub.add_parser(name)
+        run_opts(p)
+        p.add_argument("--yes", action="store_true", help=f"needed when more than {CONFIRM_OVER} new videos")
+        p.add_argument("--retry-failed", action="store_true", help="resubmit tasks that failed before")
+        p.add_argument("--gpus", default=None, help="for run: GPUs to evaluate on, e.g. 0,1,2,3 (default: idle ones)")
+        p.add_argument("--dims", default=None, help=argparse.SUPPRESS)
+    p = sub.add_parser("evaluate")
+    p.add_argument("--run", required=True)
+    p.add_argument("--gpus", default=None, help="e.g. 0,1,2,3 (default: the GPUs that are idle)")
+    p.add_argument("--dims", default=None, help="comma-separated subset of dimensions")
+    for name in ("report", "status", "stop"):
+        sub.add_parser(name).add_argument("--run", required=True)
+    sub.add_parser("list")
+    args = ap.parse_args()
+    sys.exit(globals()[f"cmd_{args.cmd}"](args) or 0)
+
+
+if __name__ == "__main__":
+    main()

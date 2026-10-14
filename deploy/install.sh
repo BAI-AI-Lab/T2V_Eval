@@ -2,7 +2,7 @@
 # Install this repo's files into the server layout. Safe to re-run.
 #   deploy/install.sh --check    show what differs from what is deployed; changes nothing
 #   deploy/install.sh            copy changed files (old versions go to /var/backups/t2v_eval/<time>/),
-#                                apply the upstream patches if missing, link ea-webui into /usr/local/bin
+#                                apply the upstream patches if missing, link ea-webui and t2v-batch into /usr/local/bin
 # Only files tracked by git are installed. Upstream code (VBench, Evaluation Agent), Python envs and model
 # weights are not part of this repo; see vbench/USAGE_SERVER.md for how they were set up.
 set -euo pipefail
@@ -12,14 +12,20 @@ CHECK=0
 [ "${1:-}" = "--check" ] && CHECK=1
 BACKUP=/var/backups/t2v_eval/$(date +%Y%m%d-%H%M%S)
 # repo dir -> install dir
-MAP="vbench:/opt/VBench vbench_demo:/opt/vbench_demo evaluation_agent:/opt/Evaluation-Agent models:/opt/models"
+MAP="vbench:/opt/VBench vbench_demo:/opt/vbench_demo evaluation_agent:/opt/Evaluation-Agent models:/opt/models batch:/opt/t2v_batch"
+OWN="/opt/t2v_batch"  # install dirs that hold only our code, so they can be created here
 
 changed=0
 webui_changed=0
 for pair in $MAP; do
   src=${pair%%:*} dst=${pair#*:}
   [ -d "$src" ] || continue
-  if [ ! -d "$dst" ]; then echo "missing install dir $dst (set up upstream first, see vbench/USAGE_SERVER.md)" >&2; exit 1; fi
+  if [ ! -d "$dst" ]; then
+    case " $OWN " in
+      *" $dst "*) echo "new dir $dst"; [ $CHECK = 0 ] && mkdir -p "$dst" ;;
+      *) echo "missing install dir $dst (set up upstream first, see vbench/USAGE_SERVER.md)" >&2; exit 1 ;;
+    esac
+  fi
   while read -r mode _ _ path; do
     rel=${path#"$src"/}
     target=$dst/$rel
@@ -65,10 +71,23 @@ if [ -f /opt/Evaluation-Agent/apply_patches.py ]; then
   fi
 fi
 
-if [ -f /opt/Evaluation-Agent/ea_webui.sh ]; then
-  if [ "$(readlink /usr/local/bin/ea-webui 2>/dev/null)" != /opt/Evaluation-Agent/ea_webui.sh ]; then
-    echo "link:  /usr/local/bin/ea-webui -> /opt/Evaluation-Agent/ea_webui.sh"
-    [ $CHECK = 0 ] && ln -sf /opt/Evaluation-Agent/ea_webui.sh /usr/local/bin/ea-webui
+link() {  # command target
+  if [ -f "$2" ] || { [ $CHECK = 1 ] && [ -f "$REPO/${3:-}" ]; }; then
+    if [ "$(readlink "/usr/local/bin/$1" 2>/dev/null)" != "$2" ]; then
+      echo "link:  /usr/local/bin/$1 -> $2"
+      [ $CHECK = 0 ] && ln -sf "$2" "/usr/local/bin/$1"
+    fi
+  fi
+  return 0
+}
+link ea-webui /opt/Evaluation-Agent/ea_webui.sh evaluation_agent/ea_webui.sh
+link t2v-batch /opt/t2v_batch/t2v-batch.sh batch/t2v-batch.sh
+
+# batch evaluation: model configs and keys live outside the repo
+if [ -d "$REPO/batch" ] && [ $CHECK = 0 ]; then
+  mkdir -p /etc/t2v_eval/models /opt/t2v_runs
+  if [ ! -e /etc/t2v_eval/secrets.env ]; then
+    (umask 077; echo "# API keys for t2v-batch, KEY=VALUE per line. Not in the git repo." > /etc/t2v_eval/secrets.env)
   fi
 fi
 

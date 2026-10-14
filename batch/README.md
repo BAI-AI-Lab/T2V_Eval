@@ -1,0 +1,86 @@
+# 批量评测（t2v-batch）
+
+给定被测模型的视频生成 API，按 VBench 的全部题目批量生成视频，再用 VBench 把所有视频在所有维度上评一遍，最后出报告（每个维度的分数、等级、覆盖率，以及排行榜的总分）。
+
+- **文生视频（T2V）**：944 条提示词 × 5 个 = 4720 个视频，16 个维度。VBench 的列表有 946 条，其中 2 条重复，各只生成一次。
+- **图生视频（I2V）**：1118 组「图片 + 提示词」× 5 个 = 5590 个视频，9 个维度，输入图用 VBench-I2V 官方图片集。
+
+装在服务器的 `/opt/t2v_batch`，命令是 `t2v-batch`。结果在 `/opt/t2v_runs/<运行名>/`。
+
+## 1. 配置被测模型（一次）
+1. 复制 [`models.example/openai_compatible.json`](models.example/openai_compatible.json) 到服务器的 `/etc/t2v_eval/models/<模型名>.json`，填写：
+
+| 字段 | 说明 |
+|---|---|
+| `base_url` | 例如 `https://api.xxx.com/v1` |
+| `model` | 平台上的模型名 |
+| `api_key_env` | 存放 key 的变量名，key 本身放在下一步的文件里 |
+| `t2v` / `i2v` | 每次请求都带的参数，例如 `"seconds": "4"`、`"size": "1280x720"`，原样发给 API |
+| `request_format` | `multipart`（OpenAI 的格式）或 `json` |
+| `i2v.image_mode` | 输入图怎么发：`file`（上传文件）或 `data_url`（base64） |
+| `paths`、`id_field`、`status_field`、`result_url_field` | 平台和 OpenAI 不完全一样时再改：接口路径、返回里任务 id、状态、视频链接所在的字段（可以写 `data.task_id` 这样的路径） |
+| `concurrency` | 同时进行的任务数，按平台的并发上限填 |
+| `price_per_video`、`avg_seconds_per_video` | 只用来估算花费和时间 |
+
+2. 把 key 写进 `/etc/t2v_eval/secrets.env`（权限 600，不进 git 仓库），一行一个：
+   ```
+   EXAMPLE_VIDEO_API_KEY=sk-...
+   ```
+3. `t2v-batch models` 列出已有的配置。
+
+## 2. 先估算，再小规模试跑
+```bash
+t2v-batch estimate --model <模型名> --suite t2v                 # 视频数、花费、时间，不发任何请求
+t2v-batch run --model <模型名> --suite t2v --per-dim 1 --samples 1 --run <模型名>-t2v-试跑
+```
+**第一次接新 API 一定先试跑。** 试跑只有 11 个 T2V 视频（I2V 是 3 个），能尽早发现参数格式不对之类的问题，再花钱跑全量。
+
+## 3. 全量
+```bash
+setsid nohup t2v-batch run --model <模型名> --suite t2v --yes > /tmp/<模型名>-t2v.log 2>&1 &
+setsid nohup t2v-batch run --model <模型名> --suite i2v --ratio 16-9 --yes > /tmp/<模型名>-i2v.log 2>&1 &
+```
+- 超过 200 个新视频时必须加 `--yes`。
+- `--ratio`：I2V 输入图的比例（`1-1 8-5 7-4 16-9 3-2`），选和模型输出最接近的。
+- `run` 依次做三步：`generate`（生成）、`evaluate`（评测）、`report`（报告）。三步也可以分开运行。
+
+## 中断和续跑
+- **随时可以停**：`t2v-batch stop --run <运行名>`，或者直接 kill。
+- **用同样的命令再跑一次就会接着来**：
+  - 已经生成好、能正常打开的视频不会再生成；
+  - 已经提交的任务会接着查询，不会重新提交，不会重复付费；
+  - 平台拒绝的提示词（比如内容审核不通过）只记一次，不会反复重试，报告里会列出来。要重试就加 `--retry-failed`。
+- **限流**：遇到 429 会等待后重试，不计入重试次数。
+- **整批停止**：key 错误、余额不足、没有权限（401/402/403）时整批停止，不会把所有任务都标成失败。
+
+## 进度和结果
+- `t2v-batch list`：所有运行。
+- `t2v-batch status --run <运行名>`：生成进度、每个维度的评测状态。
+- **评测**：每个维度一个进程，自动用空闲的 GPU（显存占用低于 1.5 GB 的卡），也可以 `--gpus 0,1` 指定。已经评完的维度会跳过。
+- **报告**：`report.md`（中文，可直接看）和 `report.json`。
+  - 总分需要全部维度都有分，缺任何一个就不算，不会当 0 处理。
+  - 用了 `--per-dim`、`--samples` 不是 5，或者有视频缺失时，报告会标明「不是标准评测，不能直接和排行榜比较」。
+
+运行目录里有：
+- `run.json`：这次运行的设置，不含 key。
+- `manifest.jsonl`：每个视频的提交、完成、失败记录。
+- `videos/`、`eval/<维度>/`、`logs/`。
+- `generate_status.json`、`evaluate_status.json`、`report.md`、`report.json`。
+
+## 花费和时间（全量）
+- **数量**：每个模型 T2V 4720 个 + I2V 5590 个视频。按每个视频几元算，一个模型就是上万元。
+- **生成时间**：主要看平台的并发上限，并发 5、每个视频 2 分钟的话，T2V 大约要 30 小时。`estimate` 会按配置算。
+- **评测时间**：本地 4 张 4090，每个维度一张卡。还没有用全量 4720 个视频测过；小规模试跑（每个维度 4–8 个视频）时每个维度 6–14 秒，主要是加载模型的时间。全量的实际用时会记在 `evaluate_status.json` 里。
+
+## 测试（不花钱）
+`mock_video_api.py` 是一个本地的模拟 API，格式和 OpenAI 的视频接口一样，可以模拟延迟、限流、拒绝和多种返回格式：
+```bash
+python mock_video_api.py --port 18080 --key mock-key &
+cp models.example/mock.json /etc/t2v_eval/models/mock.json   # key：MOCK_VIDEO_API_KEY=mock-key
+t2v-batch run --model mock --suite t2v --per-dim 2 --samples 2
+```
+`python tests/test_generate_mock.py` 不需要 GPU，检查生成的安全规则，CI 每次都会跑。
+
+## 已知限制
+- 目前只有 OpenAI 格式的适配器，靠配置项覆盖各平台的差异。差异太大的平台可以写一个 Python 类，用 `"adapter": "python:模块.类名"` 接入。
+- 「时间闪烁」维度按 VBench 的规则，只用 5 个视频都是静态的提示词。`--samples` 小于 5 时改为逐个视频过滤，报告会标明。

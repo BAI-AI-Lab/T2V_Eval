@@ -1,0 +1,16 @@
+{
+  "_comment": "The local mock API (mock_video_api.py --port 18080 --key mock-key). Free; for testing the pipeline.",
+  "adapter": "openai",
+  "base_url": "http://127.0.0.1:18080/v1",
+  "api_key_env": "MOCK_VIDEO_API_KEY",
+  "model": "mock-video",
+  "request_format": "multipart",
+  "t2v": {"seconds": "4", "size": "1280x720"},
+  "i2v": {"seconds": "4", "size": "1280x720", "image_field": "input_reference", "image_mode": "file"},
+  "concurrency": 6,
+  "poll_interval_s": 1,
+  "job_timeout_s": 120,
+  "max_retries": 4,
+  "price_per_video": 0,
+  "avg_seconds_per_video": 5
+}
