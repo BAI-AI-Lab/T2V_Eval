@@ -46,3 +46,15 @@ jobs:
         run: |
           curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
           ./gitleaks git . --config .gitleaks.toml --redact --verbose
+
+  batch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install test dependencies
+        run: pip install requests numpy opencv-python-headless
+      - name: Batch generation against the mock API (resume, failures, rate limits, request formats)
+        run: python batch/tests/test_generate_mock.py

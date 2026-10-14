@@ -181,6 +181,15 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
   - `Qwen2.5-3B-Instruct`：ModelScope `Qwen/Qwen2.5-3B-Instruct`。
 - 两个模型都只有 3B，`open_ea.sh` 把每个服务的显存比例设成 0.4（官方脚本默认 0.7），两个服务放在同一张卡上。
 
+## 用法五：批量评测（调用被测模型的 API）
+给定被测模型的视频生成 API（OpenAI 格式，可配置），按 VBench 全部题目批量生成视频，再在所有维度上评测，输出报告和排行榜总分：
+```bash
+t2v-batch estimate --model <模型名> --suite t2v      # 先看视频数、花费、时间
+t2v-batch run --model <模型名> --suite t2v --per-dim 1 --samples 1    # 新 API 先试跑
+t2v-batch run --model <模型名> --suite t2v --yes      # 全量（4720 个视频）
+```
+配置、续跑规则、输出目录见 `/opt/t2v_batch/README.md`。
+
 ## 结果
 - 输出在 `--output_path` 目录下的 `results_<时间>_eval_results.json`。
 - 每个维度给出整体分数和每个视频的分数。`camera_motion` 给的是 7 种镜头运动各自的准确率。

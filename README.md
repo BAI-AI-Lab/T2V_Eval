@@ -5,6 +5,7 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 - **VBench**（1.0 的 16 个维度）和 **VBench-I2V**（9 个维度）：全量评测。
 - **Evaluation Agent / Open-EA**（VBench 团队，ACL 2025）：用一句英文提问，agent 自己挑维度和提示词、抽少量视频打分、写结论。全部在本机运行，不需要任何 API key。
 - **网页界面**：在浏览器里启停服务、提问、看日志和历史结果（含视频动图预览）。
+- **批量评测**（`t2v-batch`）：给定被测模型的视频 API，按 VBench 全部题目批量生成视频，再在所有维度上评一遍、出报告。见 [`batch/README.md`](batch/README.md)。
 
 这个仓库只放**我们自己写的代码和对上游的补丁**。上游代码、Python 环境和模型权重都在服务器上，不在仓库里。
 
@@ -26,6 +27,7 @@ ssh -t -L 7860:127.0.0.1:7860 <用户>@<服务器地址> -p <SSH端口> 'ea-webu
 | `vbench_demo/` | `/opt/vbench_demo` | I2V 演示：两个模型的官方视频对比 |
 | `evaluation_agent/` | `/opt/Evaluation-Agent` | `open_ea.sh`（启停语言模型服务、提问）、网页界面（`webui/`、`ea_webui.sh`）、`modelscope-official` 回放模型、补丁、自检和抽样分析脚本 |
 | `models/` | `/opt/models` | 语言模型下载：ModelScope 下载器、EA-3B 的 HF CDN 下载器和链接刷新脚本 |
+| `batch/` | `/opt/t2v_batch` | 批量评测：调用视频 API 生成、VBench 全维度评测、报告、模拟 API 和测试 |
 | `deploy/` | — | `install.sh`：把仓库里的文件装到上面这些位置 |
 | `scripts/` | — | `check_patches.sh`：检查补丁能否打到固定的上游版本上 |
 
@@ -39,7 +41,7 @@ sudo deploy/install.sh --check   # 先看会改哪些文件
 sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/backups/t2v_eval/<时间>/
 ```
 - 只安装 git 里跟踪的文件。可以重复运行，没有改动时什么都不做。
-- 会检查并补打两组上游补丁，并把 `ea-webui` 链接到 `/usr/local/bin`。
+- 会检查并补打两组上游补丁，并把 `ea-webui`、`t2v-batch` 链接到 `/usr/local/bin`。
 - 改了网页的代码之后，要在没人用的时候运行 `ea-webui stop && ea-webui start` 才会生效。
 
 ## 升级上游版本
@@ -50,6 +52,7 @@ sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/
 ## 不要提交的东西
 - 密码、token、私钥，以及服务器地址和端口。
 - 服务器专用的设置放在服务器的 `/etc/t2v_eval.env`，例如 `EA_SSH_LOGIN="<用户>@<地址> -p <端口>"`，`ea-webui` 会读它。
+- 被测模型的配置放在 `/etc/t2v_eval/models/`，API key 放在 `/etc/t2v_eval/secrets.env`（权限 600）。
 - CI 会用 gitleaks 扫描每个提交（规则在 `.gitleaks.toml`）。
 
 ## CI
@@ -57,5 +60,6 @@ sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/
 - **lint**：Python 语法检查、`bash -n`、ShellCheck（只报错误级别）。
 - **patches**：`scripts/check_patches.sh`。
 - **secrets**：gitleaks。
+- **batch**：用模拟 API 测试批量生成的安全规则（`batch/tests/test_generate_mock.py`，不需要 GPU）。
 
 **下一步（CD）：** 合并到 `main` 后自动在服务器上运行 `deploy/install.sh`。这需要给 GitHub Actions 一个能登录服务器的方式（部署用的 SSH key 或 self-hosted runner），要先和管理员定好服务器的登录方式再加。

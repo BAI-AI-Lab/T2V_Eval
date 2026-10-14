@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy to /etc/t2v_eval/models/<name>.json on the server and fill in. The key itself goes in /etc/t2v_eval/secrets.env (chmod 600) as <api_key_env>=...",
+  "adapter": "openai",
+  "base_url": "https://api.example.com/v1",
+  "api_key_env": "EXAMPLE_VIDEO_API_KEY",
+  "model": "example-video-model",
+  "request_format": "multipart",
+  "t2v": {"seconds": "4", "size": "1280x720"},
+  "i2v": {"seconds": "4", "size": "1280x720", "image_field": "input_reference", "image_mode": "file"},
+  "extra_fields": {},
+  "paths": {"create": "/videos", "retrieve": "/videos/{id}", "content": "/videos/{id}/content"},
+  "id_field": "id",
+  "status_field": "status",
+  "error_field": "error",
+  "result_url_field": null,
+  "concurrency": 4,
+  "poll_interval_s": 10,
+  "job_timeout_s": 1800,
+  "max_retries": 8,
+  "price_per_video": null,
+  "avg_seconds_per_video": 120
+}
