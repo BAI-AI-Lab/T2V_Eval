@@ -188,7 +188,7 @@ t2v-batch estimate --model <模型名> --suite t2v      # 先看视频数、花�
 t2v-batch run --model <模型名> --suite t2v --per-dim 1 --samples 1    # 新 API 先试跑
 t2v-batch run --model <模型名> --suite t2v --yes      # 全量（4720 个视频）
 ```
-配置、续跑规则、输出目录见 `/opt/t2v_batch/README.md`。
+配置、续跑规则、输出目录见 `/opt/t2v_batch/README.md`。网页的「批量评测」页可以做同样的事。跑完的 T2V 运行可以在「Agent 问答」页当被评模型用：填 `run:<运行名>`。
 
 ## 结果
 - 输出在 `--output_path` 目录下的 `results_<时间>_eval_results.json`。

@@ -34,7 +34,7 @@ diff -ru a/eval_agent/eval_tools/vbench/appearance_style.py b/eval_agent/eval_to
 diff -ru a/eval_agent/tools.py b/eval_agent/tools.py
 --- a/eval_agent/tools.py
 +++ b/eval_agent/tools.py
-@@ -34,6 +34,10 @@
+@@ -34,6 +34,14 @@
          elif model_name == "show1":
              from eval_models.show1.show1_predict import Show1
              self.predictor = Show1()
@@ -42,6 +42,10 @@ diff -ru a/eval_agent/tools.py b/eval_agent/tools.py
 +            # not a generator: serves VBench's own sampled ModelScope videos for the chosen prompts
 +            from eval_models.official_replay.official_replay_predict import OfficialReplay
 +            self.predictor = OfficialReplay("modelscope-t2v")
++        elif model_name.startswith("run:"):
++            # not a generator: serves the videos of a finished t2v-batch run (/opt/t2v_runs/<name>)
++            from eval_models.run_replay.run_replay_predict import RunReplay
++            self.predictor = RunReplay(model_name[len("run:"):])
              
          elif model_name == "SDXL-1":
              from eval_models.SD.sd_predict import SDXL
