@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open-EA 评测</title>
+<style>
+:root {
+  --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #667085; --line: #e4e7ec;
+  --accent: #2f6fed; --accent-weak: #e8efff; --ok: #12805c; --ok-weak: #e3f5ee;
+  --warn: #b54708; --warn-weak: #fff4e5; --bad: #c4320a; --bad-weak: #fdecea;
+  --code: #f2f4f7; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --t-vh: #12805c; --t-h: #2e9b7a; --t-m: #b88a00; --t-l: #d9661f; --t-vl: #c4320a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218; --card: #171b23; --text: #e6e8ec; --muted: #98a2b3; --line: #2a303b;
+    --accent: #6c9bff; --accent-weak: #1c2740; --ok: #4cc79a; --ok-weak: #13281f;
+    --warn: #f5a623; --warn-weak: #2c2212; --bad: #ff7a59; --bad-weak: #2d1712;
+    --code: #10141b; --shadow: none;
+    --t-vh: #4cc79a; --t-h: #5fb8a0; --t-m: #e0b84a; --t-l: #f08c4a; --t-vl: #ff7a59;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif; }
+header { padding: 18px 24px 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+header h1 { font-size: 20px; margin: 0; }
+header .sub { color: var(--muted); }
+main { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px; padding: 8px 24px 32px; }
+@media (max-width: 960px) { main { grid-template-columns: 1fr; padding: 8px 16px 24px; } header { padding: 16px 16px 6px; } }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); min-width: 0; }
+.card h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+  background: var(--code); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--ok-weak); color: var(--ok); }
+.pill.warn { background: var(--warn-weak); color: var(--warn); }
+.pill.bad { background: var(--bad-weak); color: var(--bad); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--bad); border-color: var(--bad); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+select, input, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 7px 10px; }
+textarea { width: 100%; min-height: 76px; resize: vertical; }
+label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.svc { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; margin-bottom: 12px; }
+.gpus { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 4px; }
+.gpu { font-size: 12px; }
+.bar { height: 6px; border-radius: 3px; background: var(--code); overflow: hidden; margin-top: 3px; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--accent-weak); color: var(--accent);
+  border: none; cursor: pointer; text-align: left; }
+.note { font-size: 12px; color: var(--muted); background: var(--code); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+.banner { border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px; }
+.banner.warn { background: var(--warn-weak); color: var(--warn); }
+.banner.bad { background: var(--bad-weak); color: var(--bad); }
+.banner.ok { background: var(--ok-weak); color: var(--ok); }
+pre.log { background: var(--code); border-radius: 8px; padding: 10px; margin: 10px 0 0; max-height: 320px; overflow: auto;
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+pre.err { background: var(--bad-weak); color: var(--bad); }
+.runs { display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.runrow { display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line);
+  cursor: pointer; align-items: center; }
+.runrow:first-child { border-top: none; }
+.runrow:hover, .runrow.active { background: var(--accent-weak); border-radius: 8px; }
+.runrow .q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .runrow { grid-template-columns: 1fr; gap: 2px; } }
+.summary { background: var(--accent-weak); border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+.round { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+.round h3 { margin: 0; font-size: 14px; }
+.tier { font-weight: 600; }
+.t-very-high { color: var(--t-vh); } .t-high { color: var(--t-h); } .t-moderate { color: var(--t-m); }
+.t-low { color: var(--t-l); } .t-very-low { color: var(--t-vl); }
+details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); font-size: 12px; }
+.videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+.vid { background: var(--code); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+.vid img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #0002; display: block; }
+.vid .meta { padding: 6px 8px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.vid .score { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vid a { color: var(--muted); font-size: 11px; }
+.empty { color: var(--muted); padding: 20px 0; text-align: center; }
+code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Open-EA 评测</h1>
+  <span class="sub">VBench 团队的 Evaluation Agent · 全部在本服务器上运行</span>
+</header>
+<main>
+  <div class="col">
+    <section class="card" id="svcCard">
+      <h2>语言模型服务</h2>
+      <div id="banners"></div>
+      <div class="svc">
+        <span id="pPlanner" class="pill">…</span><span>EA-3B（规划）</span><span class="muted small">:12333</span>
+        <span id="pPrompt" class="pill">…</span><span>Qwen2.5-3B（挑提示词）</span><span class="muted small">:12334</span>
+      </div>
+      <div class="row">
+        <label class="field">放在哪张 GPU<select id="llmGpu"></select></label>
+        <div class="row" style="margin-top:18px">
+          <button class="primary" id="btnStart">启动</button>
+          <button class="danger" id="btnStop">停止</button>
+        </div>
+      </div>
+      <div id="svcInfo" class="muted small" style="margin-top:8px"></div>
+      <div class="gpus" id="gpus"></div>
+      <div class="note">两个服务一共占约 19 GB 显存。服务器是共用的，用完请点「停止」。</div>
+    </section>
+
+    <section class="card">
+      <h2>提问</h2>
+      <textarea id="question" placeholder="用英文提问，例如 How well does the model preserve subject consistency?"></textarea>
+      <div class="chips" id="examples"></div>
+      <div class="row">
+        <label class="field">被评模型<input id="model" list="models" value="modelscope-official" size="22"></label>
+        <datalist id="models"></datalist>
+        <label class="field">打分用的 GPU<select id="evalGpu"></select></label>
+        <button class="primary" id="btnAsk" style="margin-top:18px">开始评测</button>
+      </div>
+      <div id="askMsg" class="small" style="margin-top:8px"></div>
+      <div class="note">问题要和 VBench 的 15 个维度相关（主体一致性、颜色、空间关系、多物体、人物动作、美学质量等）。
+        <code>modelscope-official</code> 用的是 VBench 官方给 ModelScope 生成好的视频。
+        agent 每轮只看 3 个左右的视频，结论偏乐观，适合快速摸底，不能代替全量评测。</div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>当前任务 <span id="jobPill" class="pill">无</span></h2>
+      <div id="jobInfo" class="muted small">还没有提交过评测。</div>
+      <div id="jobHint"></div>
+      <pre class="log" id="jobLog" hidden></pre>
+      <pre class="log err" id="jobErr" hidden></pre>
+    </section>
+    <section class="card">
+      <h2>历史结果 <span class="muted small" id="runCount"></span></h2>
+      <div class="runs" id="runs"><div class="empty">加载中…</div></div>
+    </section>
+    <section class="card" id="detail">
+      <div class="empty">点上面的一条结果查看详情。</div>
+    </section>
+  </div>
+</main>
+
+<script>
+const EXAMPLES = [
+  "How well does the model preserve subject consistency?",
+  "How well does the model handle multiple objects, their colors and spatial relationships?",
+  "How aesthetically pleasing are the generated videos?",
+  "How well does the model generate human actions?",
+  "How well can the model render different scenes?",
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = x => x == null ? "—" : Number(x).toFixed(4);
+const tierClass = t => t ? "t-" + t.toLowerCase().replace(/\s+/g, "-") : "";
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-EA-UI": "1"},
+    body: JSON.stringify(body)};
+  const r = await fetch(path, opt);
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+let status = null, jobId = null, lastJobRunning = false, activeRun = null, gpuInit = false;
+
+function pill(el, cls, text) { el.className = "pill " + cls; el.innerHTML = `<span class="dot"></span>${esc(text)}`; }
+
+function renderStatus(s) {
+  const L = s.llm;
+  const word = up => up ? ["ok", "运行中"] : (L.starting ? ["warn", "启动中"] : ["", "未启动"]);
+  pill($("pPlanner"), ...word(L.planner));
+  pill($("pPrompt"), ...word(L.prompt));
+  const anyUp = L.planner || L.prompt, bothUp = L.planner && L.prompt;
+  $("btnStart").disabled = L.starting || bothUp;
+  $("btnStop").disabled = !anyUp && !L.starting;
+  let info = "";
+  if (L.starting) info = "正在启动（每个服务 1–3 分钟）：" + esc(L.start_log);
+  else if (L.start_error) info = `<span style="color:var(--bad)">启动失败：${esc(L.start_error)}</span>`;
+  else if (bothUp && L.idle_stop_in_s != null) info = `空闲 ${Math.ceil(L.idle_stop_in_s / 60)} 分钟后自动停止（从这个网页启动的服务，空闲 ${L.idle_stop_min} 分钟会自动停）。`;
+  else if (bothUp && !L.ui_started) info = "服务是在终端里启动的，网页不会自动停止它。";
+  $("svcInfo").innerHTML = info;
+
+  const banners = [];
+  if (s.notice) banners.push(`<div class="banner warn">${esc(s.notice)}</div>`);
+  if (s.external_runs) banners.push(`<div class="banner warn">终端里有 ${s.external_runs} 个评测正在跑。</div>`);
+  $("banners").innerHTML = banners.join("");
+
+  $("gpus").innerHTML = s.gpus.map(g => {
+    const pct = Math.round(100 * g.used_mib / g.total_mib);
+    return `<div class="gpu"><div class="row" style="justify-content:space-between"><b>GPU ${g.index}</b><span class="muted">${(g.used_mib / 1024).toFixed(1)}/${Math.round(g.total_mib / 1024)} GB</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+  for (const [id, key, def] of [["llmGpu", "ea.llmGpu", "0"], ["evalGpu", "ea.evalGpu", "1"]]) {
+    const sel = $(id), cur = gpuInit ? sel.value : store.get(key, def);
+    sel.innerHTML = s.gpus.map(g => `<option value="${g.index}">GPU ${g.index}（已用 ${(g.used_mib / 1024).toFixed(1)} GB）</option>`).join("");
+    sel.value = cur;
+  }
+  gpuInit = true;
+  $("models").innerHTML = s.models.map(m => `<option value="${esc(m)}">`).join("");
+  $("btnAsk").disabled = !bothUp || (s.job && s.job.running) || s.external_runs > 0;
+
+  const j = s.job;
+  if (j) {
+    jobId = j.id;
+    if (j.running) pill($("jobPill"), "warn", "运行中");
+    else if (j.rc === 0 && j.run) pill($("jobPill"), "ok", "完成");
+    else pill($("jobPill"), "bad", `失败（退出码 ${j.rc}）`);
+    const t = Math.round(((j.ended || Date.now() / 1000) - j.started));
+    $("jobInfo").innerHTML = `<b>${esc(j.question)}</b><br>被评模型 <code>${esc(j.model)}</code> · GPU ${esc(j.eval_gpu)} · 用时 ${t} 秒` +
+      (j.run ? ` · <a href="#" id="openJobRun">查看结果</a>` : "");
+    const link = $("openJobRun");
+    if (link) link.onclick = e => { e.preventDefault(); openRun(j.run.model, j.run.dir); };
+    if (lastJobRunning && !j.running) { pollLog(); loadRuns(); if (j.run) openRun(j.run.model, j.run.dir); }
+    lastJobRunning = j.running;
+  }
+}
+
+async function pollStatus() {
+  try { status = await api("/api/status"); renderStatus(status); }
+  catch (e) { $("banners").innerHTML = `<div class="banner bad">连不上网页服务：${esc(e.message)}（SSH 隧道断了吗？）</div>`; }
+}
+
+async function pollLog() {
+  if (!jobId) return;
+  try {
+    const d = await api("/api/job/log?id=" + encodeURIComponent(jobId));
+    const log = $("jobLog"), atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+    log.hidden = false;
+    log.textContent = d.lines.join("\n") || "（还没有输出）";
+    if (atBottom) log.scrollTop = log.scrollHeight;
+    $("jobErr").hidden = !d.error;
+    $("jobErr").textContent = d.error || "";
+    $("jobHint").innerHTML = d.hint ? `<div class="banner bad" style="margin-top:10px">${esc(d.hint)}</div>` : "";
+  } catch {}
+}
+
+async function loadRuns() {
+  try {
+    const rows = await api("/api/runs");
+    $("runCount").textContent = rows.length ? `${rows.length} 条` : "";
+    $("runs").innerHTML = rows.length ? rows.map(r => `
+      <div class="runrow${activeRun === r.model + "/" + r.dir ? " active" : ""}" data-model="${esc(r.model)}" data-dir="${esc(r.dir)}">
+        <span class="muted small">${esc(r.time || "")}</span>
+        <span class="q" title="${esc(r.question || r.dir)}">${esc(r.question || r.dir)}</span>
+        <span class="small">${r.complete ? `<span class="muted">${r.tools.length} 轮</span>` : `<span class="pill bad">未完成</span>`}</span>
+      </div>`).join("") : `<div class="empty">还没有结果。</div>`;
+    for (const el of document.querySelectorAll(".runrow")) el.onclick = () => openRun(el.dataset.model, el.dataset.dir);
+  } catch (e) { $("runs").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+
+async function openRun(model, dir) {
+  activeRun = model + "/" + dir;
+  history.replaceState(null, "", "#run=" + encodeURIComponent(activeRun));
+  for (const el of document.querySelectorAll(".runrow")) el.classList.toggle("active", el.dataset.model + "/" + el.dataset.dir === activeRun);
+  const box = $("detail");
+  box.innerHTML = `<div class="empty">加载中…</div>`;
+  let d;
+  try { d = await api(`/api/run/${encodeURIComponent(model)}/${encodeURIComponent(dir)}`); }
+  catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  const enc = s => encodeURIComponent(s);
+  const rounds = d.rounds.map(r => `
+    <div class="round">
+      <div class="row" style="justify-content:space-between">
+        <h3>第 ${esc(r.round)} 轮 · ${esc(r.tool_zh)} <span class="muted small">${esc(r.tool)}</span></h3>
+        <div class="row">
+          <span class="pill">本轮 ${fmt(r.overall)} · <span class="tier ${tierClass(r.tier)}">${esc(r.tier || "")}</span></span>
+          ${r.paper != null ? `<span class="pill" title="VBench 论文：全部提示词 × 每条 5 个视频">论文全量 ${fmt(r.paper)} · <span class="tier ${tierClass(r.paper_tier)}">${esc(r.paper_tier || "")}</span></span>` : ""}
+        </div>
+      </div>
+      <details><summary>agent 的理由</summary><div style="margin-top:6px">${esc(r.thought)}</div></details>
+      <div class="videos">${r.videos.map(v => `
+        <div class="vid">
+          ${v.file ? `<img loading="lazy" src="/preview/${enc(d.model)}/${enc(d.dir)}/${enc(v.file)}" alt="">` : ""}
+          <div class="meta">
+            <span class="score">${v.score != null ? fmt(v.score) : esc(v.raw)}</span>
+            <span>${esc(v.prompt)}</span>
+            ${v.file ? `<a href="/video/${enc(d.model)}/${enc(d.dir)}/${enc(v.file)}">下载原视频</a>` : ""}
+          </div>
+        </div>`).join("")}</div>
+    </div>`).join("");
+  box.innerHTML = `
+    <div class="muted small">${esc(d.time || "")} · 被评模型 <code>${esc(d.model)}</code>${d.final.elapsed ? ` · 用时 ${Math.round(d.final.elapsed)} 秒` : ""}</div>
+    <h2 style="margin-top:6px">${esc(d.question)}</h2>
+    ${d.complete ? `<div class="summary"><b>agent 的结论</b><div style="margin-top:4px">${esc(d.final.summary)}</div></div>`
+                 : `<div class="banner bad">这次评测没有跑完，下面是已经完成的轮次。</div>`}
+    ${d.model === "modelscope-official" ? `<div class="note">「论文全量」是 VBench 论文里 ModelScope 用全部提示词、每条 5 个视频算出的分数；agent 每轮只看几个视频，两者可以差好几个等级。</div>` : ""}
+    ${rounds || `<div class="empty">没有打分记录。</div>`}`;
+}
+
+$("examples").innerHTML = EXAMPLES.map(q => `<button class="chip">${esc(q)}</button>`).join("");
+for (const b of document.querySelectorAll("#examples .chip")) b.onclick = () => { $("question").value = b.textContent; };
+$("llmGpu").onchange = () => store.set("ea.llmGpu", $("llmGpu").value);
+$("evalGpu").onchange = () => store.set("ea.evalGpu", $("evalGpu").value);
+
+$("btnStart").onclick = async () => {
+  $("btnStart").disabled = true;
+  try { await api("/api/llm/start", {gpu: $("llmGpu").value}); } catch (e) { alert(e.message); }
+  pollStatus();
+};
+$("btnStop").onclick = async () => {
+  $("btnStop").disabled = true;
+  try { await api("/api/llm/stop", {}); } catch (e) { alert(e.message); }
+  pollStatus();
+};
+$("btnAsk").onclick = async () => {
+  const msg = $("askMsg");
+  msg.textContent = "";
+  $("btnAsk").disabled = true;
+  try {
+    const r = await api("/api/ask", {question: $("question").value, model: $("model").value.trim(), gpu: $("evalGpu").value});
+    jobId = r.id; lastJobRunning = true;
+    msg.innerHTML = `<span style="color:var(--ok)">已提交。</span>`;
+    $("jobErr").hidden = true; $("jobHint").innerHTML = "";
+  } catch (e) { msg.innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+  pollStatus(); pollLog();
+};
+
+pollStatus(); loadRuns();
+if (location.hash.startsWith("#run=")) {
+  const [m, d] = decodeURIComponent(location.hash.slice(5)).split("/");
+  if (m && d) openRun(m, d);
+}
+setInterval(pollStatus, 3000);
+setInterval(() => { if (status && status.job && (status.job.running || lastJobRunning)) pollLog(); }, 2000);
+setInterval(loadRuns, 30000);
+// show the log of the last job once on load
+setTimeout(pollLog, 800);
+</script>
+</body>
+</html>
