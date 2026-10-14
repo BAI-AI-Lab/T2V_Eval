@@ -41,4 +41,12 @@ patch("eval_agent/eval_tools/vbench/appearance_style.py", imp, imp.rstrip("\n") 
 patch("eval_agent/eval_tools/vbench/appearance_style.py",
       "    submodules_list = {\"name\": 'ViT-B/32'}\n",
       "    submodules_list = {\"name\": f'{CACHE_DIR}/clip_model/ViT-B-32.pt'}\n")
+# 4. register run:<name>, which serves the videos of a finished t2v-batch run
+old = """            self.predictor = OfficialReplay("modelscope-t2v")
+"""
+patch("eval_agent/tools.py", old, old + """        elif model_name.startswith("run:"):
+            # not a generator: serves the videos of a finished t2v-batch run (/opt/t2v_runs/<name>)
+            from eval_models.run_replay.run_replay_predict import RunReplay
+            self.predictor = RunReplay(model_name[len("run:"):])
+""")
 print("patched")

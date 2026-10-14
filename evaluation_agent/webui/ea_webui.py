@@ -1,5 +1,5 @@
 """Web UI for Open-EA on this server: start/stop the two local LLM services, ask a question, follow the log,
-and browse past runs with per-video scores and previews.
+and browse past runs with per-video scores and previews; plus batch evaluation through t2v-batch (batch_api.py).
 
 It listens on 127.0.0.1 only and has no login, because it runs GPU jobs as root. Open it through an SSH tunnel:
   ssh -L 7860:127.0.0.1:7860 root@<server> -p <ssh port>      then browse http://localhost:7860
@@ -18,6 +18,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
+import batch_api
+
 ROOT = "/opt/Evaluation-Agent"
 AGENT = f"{ROOT}/eval_agent"
 RESULTS = f"{AGENT}/eval_vbench_results"
@@ -31,6 +33,7 @@ PORT = int(os.environ.get("EA_WEBUI_PORT", "7860"))
 IDLE_STOP_MIN = int(os.environ.get("EA_WEBUI_IDLE_STOP_MIN", "30"))  # 0 = never stop the LLM services on its own
 LLM_PORTS = {"planner": 12333, "prompt": 12334}
 SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
+SAFE_MODEL = re.compile(r"^[A-Za-z0-9._:-]+$")  # result folders are named after the model, e.g. run:<batch run>
 
 DIM_ZH = {
     "subject_consistency": "主体一致性", "background_consistency": "背景一致性", "motion_smoothness": "运动平滑度",
@@ -264,7 +267,7 @@ def ask(question, model, eval_gpu):
     question = " ".join(str(question or "").split())
     if not question or len(question) > 500:
         return 400, {"error": "问题不能为空，最多 500 个字符"}
-    if model not in MODELS:
+    if model not in MODELS and model not in batch_api.replayable_runs():
         return 400, {"error": f"未注册的被评模型：{model}"}
     with S.lock:
         if job_running():
@@ -359,7 +362,7 @@ def runs():
         return rows
     for model in sorted(os.listdir(RESULTS)):
         mdir = os.path.join(RESULTS, model)
-        if not os.path.isdir(mdir) or not SAFE.match(model):
+        if not os.path.isdir(mdir) or not SAFE_MODEL.match(model):
             continue
         for run_dir in os.listdir(mdir):
             if not SAFE.match(run_dir) or not os.path.isdir(os.path.join(mdir, run_dir)):
@@ -380,7 +383,7 @@ def runs():
 
 
 def run_detail(model, run_dir):
-    if not (SAFE.match(model) and SAFE.match(run_dir)):
+    if not (SAFE_MODEL.match(model) and SAFE.match(run_dir)):
         return 404, {"error": "没有这个结果"}
     data = read_run(model, run_dir)
     if not isinstance(data, list) or not data:
@@ -414,7 +417,7 @@ def run_detail(model, run_dir):
 
 
 def video_path(model, run_dir, name):
-    if not (SAFE.match(model) and SAFE.match(run_dir) and SAFE.match(name) and name.endswith(".mp4")):
+    if not (SAFE_MODEL.match(model) and SAFE.match(run_dir) and SAFE.match(name) and name.endswith(".mp4")):
         return None
     path = os.path.realpath(os.path.join(RESULTS, model, run_dir, "videos", name))
     if not path.startswith(os.path.realpath(RESULTS) + os.sep) or not os.path.isfile(path):
@@ -531,11 +534,18 @@ class Handler(BaseHTTPRequestHandler):
                 own = S.job["proc"].pid if job_running() else None
                 return self._send(200, {"llm": llm_status(), "gpus": gpus(), "job": job_view(S.job),
                                         "external_runs": len(external_runs(own)), "notice": S.notice,
-                                        "models": MODELS, "port": PORT})
+                                        "models": MODELS + batch_api.replayable_runs(), "port": PORT,
+                                        "batch": batch_api.available()})
             if url.path == "/api/job/log":
                 return self._send(*job_log(q.get("id", [""])[0]))
             if url.path == "/api/runs":
                 return self._send(200, runs())
+            if url.path == "/api/batch/models":
+                return self._send(200, batch_api.models())
+            if url.path == "/api/batch/runs":
+                return self._send(200, batch_api.runs())
+            if len(parts) == 4 and parts[:3] == ["api", "batch", "run"]:
+                return self._send(*batch_api.run_detail(parts[3], clean_log))
             if len(parts) == 4 and parts[:2] == ["api", "run"]:
                 return self._send(*run_detail(parts[2], parts[3]))
             if len(parts) == 4 and parts[0] in ("preview", "video"):
@@ -566,6 +576,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*stop_llm())
             if self.path == "/api/ask":
                 return self._send(*ask(body.get("question"), body.get("model"), gpu))
+            if self.path == "/api/batch/estimate":
+                return self._send(*batch_api.estimate(body))
+            if self.path == "/api/batch/start":
+                return self._send(*batch_api.start(body))
+            if self.path == "/api/batch/stop":
+                return self._send(*batch_api.stop(body))
             return self._send(404, {"error": "not found"})
         except Exception as e:
             return self._send(500, {"error": f"{type(e).__name__}: {e}"})

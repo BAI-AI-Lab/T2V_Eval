@@ -22,6 +22,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 14px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif; }
 header { padding: 18px 24px 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
@@ -88,14 +89,39 @@ details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); fon
 .vid a { color: var(--muted); font-size: 11px; }
 .empty { color: var(--muted); padding: 20px 0; text-align: center; }
 code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+.tabs { display: flex; gap: 4px; margin-left: auto; background: var(--code); padding: 3px; border-radius: 10px; }
+.tab { border: none; background: transparent; padding: 6px 14px; border-radius: 8px; color: var(--muted); }
+.tab.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid2 .field select, .grid2 .field input { width: 100%; }
+.prog { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; margin-top: 4px; }
+.brow { border-top: 1px solid var(--line); padding: 10px 6px; cursor: pointer; }
+.brow:first-child { border-top: none; }
+.brow:hover, .brow.active { background: var(--accent-weak); border-radius: 8px; }
+.brow .top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.brow .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+table.dims { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+table.dims th, table.dims td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); }
+table.dims th { color: var(--muted); font-weight: 500; font-size: 12px; }
+table.dims td.num { font-variant-numeric: tabular-nums; }
+.scores { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.score-box { background: var(--accent-weak); border-radius: 10px; padding: 10px 14px; min-width: 110px; }
+.score-box b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.confirm { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-weak); color: var(--warn);
+  border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; }
+@media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } .tabs { margin-left: 0; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Open-EA 评测</h1>
-  <span class="sub">VBench 团队的 Evaluation Agent · 全部在本服务器上运行</span>
+  <h1>T2V 评测</h1>
+  <span class="sub">VBench · Evaluation Agent · 批量评测，全部在本服务器上运行</span>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="agent">Agent 问答</button>
+    <button class="tab" data-tab="batch">批量评测</button>
+  </nav>
 </header>
-<main>
+<main id="tab-agent">
   <div class="col">
     <section class="card" id="svcCard">
       <h2>语言模型服务</h2>
@@ -151,6 +177,45 @@ code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size:
   </div>
 </main>
 
+<main id="tab-batch" hidden>
+  <div class="col">
+    <section class="card">
+      <h2>新建批量评测</h2>
+      <div id="bModelsNote"></div>
+      <div class="grid2">
+        <label class="field">被测模型<select id="bModel"></select></label>
+        <label class="field">类型<select id="bSuite"><option value="t2v">文生视频 T2V（16 个维度）</option><option value="i2v">图生视频 I2V（9 个维度）</option></select></label>
+        <label class="field">每条提示词的视频数<select id="bSamples"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+        <label class="field">每个维度的提示词条数<input id="bPerDim" placeholder="留空 = 全部" inputmode="numeric"></label>
+        <label class="field" id="bRatioWrap" hidden>输入图比例<select id="bRatio"><option>16-9</option><option>1-1</option><option>8-5</option><option>7-4</option><option>3-2</option></select></label>
+        <label class="field">运行名（可选）<input id="bRun" placeholder="默认：模型-类型-时间"></label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="bTrial">填入试跑设置</button>
+        <button class="primary" id="bEstimate">估算</button>
+        <button class="primary" id="bStart" disabled>开始</button>
+      </div>
+      <div id="bEstimateBox"></div>
+      <div id="bMsg" class="small" style="margin-top:8px"></div>
+      <div class="note">
+        全套 = VBench 全部提示词 × 5 个视频（T2V 4720 个，I2V 5590 个），分数可以和排行榜比较。第一次接新 API 先点「填入试跑设置」，确认格式对得上再跑全量。
+        生成可以随时停，再点「继续」不会重复提交已提交的任务，也不会重复付费。模型配置在服务器的 <code>/etc/t2v_eval/models/</code>，key 在 <code>/etc/t2v_eval/secrets.env</code>。
+      </div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2>运行 <span class="muted small" id="bCount"></span></h2>
+      <div class="gpus" id="gpus2"></div>
+      <div id="bRuns"><div class="empty">加载中…</div></div>
+    </section>
+    <section class="card" id="bDetail">
+      <div class="empty">点上面的一个运行查看进度和报告。</div>
+    </section>
+  </div>
+</main>
+
 <script>
 const EXAMPLES = [
   "How well does the model preserve subject consistency?",
@@ -202,7 +267,7 @@ function renderStatus(s) {
   if (s.external_runs) banners.push(`<div class="banner warn">终端里有 ${s.external_runs} 个评测正在跑。</div>`);
   $("banners").innerHTML = banners.join("");
 
-  $("gpus").innerHTML = s.gpus.map(g => {
+  $("gpus").innerHTML = $("gpus2").innerHTML = s.gpus.map(g => {
     const pct = Math.round(100 * g.used_mib / g.total_mib);
     return `<div class="gpu"><div class="row" style="justify-content:space-between"><b>GPU ${g.index}</b><span class="muted">${(g.used_mib / 1024).toFixed(1)}/${Math.round(g.total_mib / 1024)} GB</span></div>
       <div class="bar"><i style="width:${pct}%"></i></div></div>`;
@@ -304,6 +369,171 @@ async function openRun(model, dir) {
     ${rounds || `<div class="empty">没有打分记录。</div>`}`;
 }
 
+// ---------- tabs
+function showTab(name) {
+  for (const t of document.querySelectorAll(".tab")) t.classList.toggle("active", t.dataset.tab === name);
+  $("tab-agent").hidden = name !== "agent";
+  $("tab-batch").hidden = name !== "batch";
+  store.set("ea.tab", name);
+  if (name === "batch") { loadBatchModels(); loadBatchRuns(); }
+}
+for (const t of document.querySelectorAll(".tab")) t.onclick = () => showTab(t.dataset.tab);
+
+// ---------- batch evaluation
+let bEst = null, bOpen = null, bOpenActive = false;
+const pctf = x => x == null ? "—" : (100 * x).toFixed(2) + "%";
+const PHASE = {generating: ["warn", "生成中"], evaluating: ["warn", "评测中"], done: ["ok", "完成"],
+               stopped: ["", "已停止"], new: ["", "未开始"], partial: ["bad", "有维度失败"]};
+const errHtml = e => `<span style="color:var(--bad)">${esc(e.message)}</span>`;
+
+function bForm() {
+  return {model: $("bModel").value, suite: $("bSuite").value, samples: Number($("bSamples").value),
+          per_dim: $("bPerDim").value.trim() || null, ratio: $("bRatio").value, run: $("bRun").value.trim() || null};
+}
+function bInvalidate() { bEst = null; $("bStart").disabled = true; $("bEstimateBox").innerHTML = ""; }
+for (const id of ["bModel", "bSuite", "bSamples", "bPerDim", "bRatio", "bRun"]) {
+  $(id).addEventListener("input", bInvalidate);
+  $(id).addEventListener("change", bInvalidate);
+}
+$("bSuite").addEventListener("change", () => { $("bRatioWrap").hidden = $("bSuite").value !== "i2v"; });
+$("bTrial").onclick = () => { $("bPerDim").value = "1"; $("bSamples").value = "1"; bInvalidate(); };
+
+async function loadBatchModels() {
+  try {
+    const ms = await api("/api/batch/models"), cur = $("bModel").value;
+    $("bModel").innerHTML = ms.map(m => `<option value="${esc(m.name)}">${esc(m.name)}${m.model ? `（${esc(m.model)}）` : ""}</option>`).join("");
+    if (cur && ms.some(m => m.name === cur)) $("bModel").value = cur;
+    $("bModelsNote").innerHTML = ms.length ? "" : `<div class="banner warn">还没有被测模型的配置。把 <code>/opt/t2v_batch/models.example/openai_compatible.json</code> 复制到服务器的 <code>/etc/t2v_eval/models/&lt;名字&gt;.json</code> 填好，key 写进 <code>/etc/t2v_eval/secrets.env</code>。</div>`;
+  } catch (e) { $("bModelsNote").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+}
+
+$("bEstimate").onclick = async () => {
+  bInvalidate();
+  $("bMsg").textContent = "估算中…";
+  try {
+    const form = bForm(), r = await api("/api/batch/estimate", form);
+    bEst = {form: {...form, run: r.run}, r};  // keep the run name the server picked, so start uses the same run
+    const p = r.plan;
+    $("bEstimateBox").innerHTML = `<div class="note" style="color:var(--text)">
+      <div>运行 <code>${esc(r.run)}</code>：共 <b>${p.total}</b> 个视频，已完成 ${p.done}，之前失败 ${p.failed}，进行中 ${p.in_flight}，<b>待提交 ${p.to_submit}</b></div>
+      <div>预计花费：${r.cost != null ? `约 <b>${r.cost}</b>` : "未知（模型配置里没有 price_per_video）"}；预计生成时间：约 ${r.hours} 小时（按配置的并发数和每个视频的用时估算）</div>
+      ${r.standard ? `<div>标准评测，分数可以和 VBench 排行榜比较。</div>` : `<div>不是标准评测：${esc(r.nonstandard_reasons.join("；"))}</div>`}
+    </div>` + (r.needs_yes ? `
+      <label class="confirm"><input type="checkbox" id="bConfirm"><span>我确认：会提交 <b>${r.plan.to_submit}</b> 个新视频，
+      ${r.cost != null ? `预计花费约 <b>${r.cost}</b>` : "花费未知（模型配置里没有 price_per_video）"}，约 ${r.hours} 小时。</span></label>` : "");
+    $("bMsg").textContent = r.plan.to_submit || r.plan.in_flight ? "" : "没有要生成的新视频，开始后会直接评测。";
+    const ready = () => { $("bStart").disabled = !!(r.needs_yes && !$("bConfirm").checked); };
+    if (r.needs_yes) $("bConfirm").onchange = ready;
+    ready();
+  } catch (e) { $("bMsg").innerHTML = errHtml(e); }
+};
+
+$("bStart").onclick = async () => {
+  if (!bEst) return;
+  $("bStart").disabled = true;
+  try {
+    const r = await api("/api/batch/start", {...bEst.form, confirm: !!($("bConfirm") && $("bConfirm").checked)});
+    $("bMsg").innerHTML = `<span style="color:var(--ok)">已开始：${esc(r.run)}</span>`;
+    bInvalidate();
+    await loadBatchRuns();
+    openBatchRun(r.run);
+  } catch (e) { $("bMsg").innerHTML = errHtml(e); $("bStart").disabled = false; }
+};
+
+function progRow(label, done, total) {
+  const pct = total ? Math.round(100 * (done || 0) / total) : 0;
+  return `<div class="prog"><span class="muted">${label}</span><div class="bar"><i style="width:${pct}%"></i></div><span>${done ?? 0}/${total ?? "?"}</span></div>`;
+}
+
+async function loadBatchRuns() {
+  let rows;
+  try { rows = await api("/api/batch/runs"); } catch (e) { $("bRuns").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  $("bCount").textContent = rows.length ? `${rows.length} 个` : "";
+  $("bRuns").innerHTML = rows.length ? rows.map(r => {
+    const [cls, word] = PHASE[r.phase] || ["", r.phase];
+    const what = `${r.suite === "t2v" ? "T2V" : "I2V"} · 每条 ${r.samples} 个${r.per_dim ? ` · 每维度 ${r.per_dim} 条` : " · 全套"}${r.ratio ? ` · ${r.ratio}` : ""}`;
+    return `<div class="brow${bOpen === r.run ? " active" : ""}" data-run="${esc(r.run)}">
+      <div class="top"><span class="name">${esc(r.run)}</span><span class="pill ${cls}"><span class="dot"></span>${word}</span>
+        ${r.standard ? `<span class="pill ok">标准</span>` : `<span class="pill">非标准</span>`}
+        ${r.overall ? `<span class="pill">总分 ${pctf(r.overall.total)}</span>` : ""}</div>
+      <div class="muted small">${esc(r.model)} · ${what} · ${esc(r.created || "")}</div>
+      ${progRow("生成", r.generated, r.total)}${r.eval_total ? progRow("评测", r.eval_done, r.eval_total) : ""}
+      ${r.fatal ? `<div class="banner bad" style="margin-top:6px">${esc(r.fatal)}</div>` : ""}
+      <div class="row" style="margin-top:6px">
+        ${r.active ? `<button class="danger" data-act="stop">停止</button>` : ""}
+        ${!r.active && r.phase !== "done" ? `<button data-act="resume">继续</button>` : ""}
+      </div></div>`;
+  }).join("") : `<div class="empty">还没有批量评测。</div>`;
+  for (const el of document.querySelectorAll(".brow")) {
+    el.onclick = ev => {
+      const act = ev.target.dataset && ev.target.dataset.act, row = rows.find(x => x.run === el.dataset.run);
+      if (act === "stop") { ev.stopPropagation(); stopBatch(row.run); }
+      else if (act === "resume") { ev.stopPropagation(); resumeBatch(row); }
+      else openBatchRun(row.run);
+    };
+  }
+}
+
+async function stopBatch(run) {
+  if (!confirm(`停止 ${run}？已提交的任务会被记下来，之后点「继续」接着查询，不会重复提交。`)) return;
+  try { await api("/api/batch/stop", {run}); } catch (e) { alert(e.message); }
+  loadBatchRuns();
+}
+
+function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
+  $("bModel").value = r.model; $("bSuite").value = r.suite; $("bSamples").value = String(r.samples);
+  $("bPerDim").value = r.per_dim || ""; $("bRatio").value = r.ratio || "16-9"; $("bRun").value = r.run;
+  $("bRatioWrap").hidden = r.suite !== "i2v";
+  window.scrollTo({top: 0, behavior: "smooth"});
+  $("bEstimate").click();
+}
+
+async function openBatchRun(run) {
+  bOpen = run;
+  history.replaceState(null, "", "#batch=" + encodeURIComponent(run));
+  for (const el of document.querySelectorAll(".brow")) el.classList.toggle("active", el.dataset.run === run);
+  let d;
+  try { d = await api("/api/batch/run/" + encodeURIComponent(run)); }
+  catch (e) { $("bDetail").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (bOpen !== run) return;
+  bOpenActive = d.active;
+  const sameRun = $("bDetail").dataset.run === run;
+  const openState = sameRun ? [...$("bDetail").querySelectorAll("details")].map(x => x.open) : null;
+  const g = d.generate_status || {}, rep = d.report, evs = (d.evaluate_status || {}).dims || {};
+  const keys = d.suite === "t2v" ? [["total", "总分"], ["quality", "质量分"], ["semantic", "语义分"]]
+                                 : [["total", "总分"], ["i2v", "图生视频一致性分"], ["quality", "质量分"]];
+  const dims = rep ? rep.dimensions : Object.keys(evs).map(k => ({dimension: k, name: k, state: evs[k].state}));
+  const stateZh = {done: "完成", running: "评测中", pending: "等待", failed: "失败", skipped: "跳过"};
+  $("bDetail").innerHTML = `
+    <div class="muted small">${esc(d.model)} · ${d.suite === "t2v" ? "文生视频" : "图生视频"} · 每条 ${d.samples} 个${d.per_dim ? ` · 每维度 ${d.per_dim} 条` : " · 全套"} · ${esc(d.created || "")}</div>
+    <h2 style="margin-top:6px">${esc(d.run)}</h2>
+    ${rep && !rep.standard ? `<div class="banner warn">不是标准评测，分数不能直接和 VBench 排行榜比较：${esc(rep.nonstandard_reasons.join("；"))}</div>` : ""}
+    ${d.fatal ? `<div class="banner bad">生成停止：${esc(d.fatal)}</div>` : ""}
+    ${rep && rep.overall ? `<div class="scores">${keys.map(([k, n]) => `<div class="score-box"><span class="muted small">${n}</span><b>${pctf(rep.overall[k])}</b></div>`).join("")}</div>`
+      : rep ? `<div class="note">总分要等全部维度都有分：缺 ${esc(rep.missing_dimensions.join(", "))}</div>` : ""}
+    ${progRow("生成", g.done, g.total)}
+    <div class="muted small" style="margin-top:4px">失败 ${g.failed ?? 0} · 进行中 ${g.in_flight ?? 0} · 待提交 ${g.to_submit ?? "?"}${g.videos_per_hour ? ` · 每小时 ${g.videos_per_hour} 个` : ""}${g.eta_s ? ` · 预计还要 ${(g.eta_s / 3600).toFixed(1)} 小时` : ""}</div>
+    ${dims.length ? `<table class="dims"><tr><th>维度</th><th>分数</th><th>等级</th><th>视频（评测/生成/应有）</th><th>状态</th></tr>
+      ${dims.map(x => `<tr><td>${esc(x.name)} <span class="muted small">${esc(x.dimension)}</span></td>
+        <td class="num">${pctf(x.score)}</td><td class="tier ${tierClass(x.tier)}">${esc(x.tier || "—")}</td>
+        <td class="num">${x.videos_expected != null ? `${x.videos_evaluated ?? "—"}/${x.videos_generated}/${x.videos_expected}` : "—"}</td>
+        <td>${esc(stateZh[(evs[x.dimension] || {}).state || x.state] || (evs[x.dimension] || {}).state || x.state || "")}${(evs[x.dimension] || {}).seconds ? ` · ${evs[x.dimension].seconds}s` : ""}</td></tr>`).join("")}
+      </table>` : ""}
+    ${rep && rep.generation && rep.generation.failure_reasons.length ? `<details open><summary>生成失败的原因</summary>${rep.generation.failure_reasons.map(([why, n]) => `<div class="small">${n} 个：${esc(why)}</div>`).join("")}</details>` : ""}
+    <details ${d.active ? "open" : ""}><summary>日志</summary><pre class="log">${esc(d.log.join("\n") || "（还没有输出）")}</pre></details>`;
+  $("bDetail").dataset.run = run;
+  const ds = [...$("bDetail").querySelectorAll("details")];
+  if (openState && openState.length === ds.length) ds.forEach((x, i) => { x.open = openState[i]; });
+  const pre = $("bDetail").querySelector("details:last-of-type pre");
+  if (pre) pre.scrollTop = pre.scrollHeight;
+}
+
+setInterval(() => {
+  if ($("tab-batch").hidden) return;
+  loadBatchRuns();
+  if (bOpen && bOpenActive) openBatchRun(bOpen);
+}, 5000);
+
 $("examples").innerHTML = EXAMPLES.map(q => `<button class="chip">${esc(q)}</button>`).join("");
 for (const b of document.querySelectorAll("#examples .chip")) b.onclick = () => { $("question").value = b.textContent; };
 $("llmGpu").onchange = () => store.set("ea.llmGpu", $("llmGpu").value);
@@ -333,6 +563,13 @@ $("btnAsk").onclick = async () => {
 };
 
 pollStatus(); loadRuns();
+if (location.hash.startsWith("#batch")) {
+  showTab("batch");
+  const run = decodeURIComponent(location.hash.slice("#batch=".length));
+  if (location.hash.startsWith("#batch=") && run) openBatchRun(run);
+} else {
+  showTab(store.get("ea.tab", "agent") === "batch" ? "batch" : "agent");
+}
 if (location.hash.startsWith("#run=")) {
   const [m, d] = decodeURIComponent(location.hash.slice(5)).split("/");
   if (m && d) openRun(m, d);
