@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 VBENCH_COMMIT=fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490   # Vchitect/VBench master, 2026-08-21
-EA_COMMIT=$(cat evaluation_agent/UPSTREAM_COMMIT)          # Vchitect/Evaluation-Agent
+EA_COMMIT=$(cat evaluation_agent/UPSTREAM_COMMIT 2>/dev/null || true)  # Vchitect/Evaluation-Agent
 
 check() {  # repo commit patch_file
   local repo=$1 commit=$2 diff=$3 tmp
