@@ -11,6 +11,9 @@ every dimension with VBench and write a report.
 
 Options for a run: --samples (default 5, as VBench), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time).
+
+Exit codes of generate / run: 0 all videos done (or failed for good), 1 some not finished (rerun to continue),
+2 needs --yes, 3 stopped on a key / balance / permission error, 4 stopped by request (STOP file or Ctrl-C).
 """
 import argparse
 import json
@@ -87,11 +90,11 @@ def open_run(args, create, write=True):
     cfg = load_model(args.model)
     reasons = []
     if args.samples != suites.SAMPLES_STANDARD:
-        reasons.append(f"{args.samples} videos per prompt (VBench uses {suites.SAMPLES_STANDARD})")
+        reasons.append(f"每条提示词只有 {args.samples} 个视频（VBench 是 {suites.SAMPLES_STANDARD} 个）")
     if args.per_dim:
-        reasons.append(f"only the first {args.per_dim} prompts of each dimension")
+        reasons.append(f"只用了每个维度的前 {args.per_dim} 条提示词")
     if args.full_info:
-        reasons.append(f"custom prompt list {args.full_info}")
+        reasons.append(f"用的是自定义题目列表 {args.full_info}")
     meta = {"run": os.path.basename(d), "model": args.model, "model_config": public_cfg(cfg), **want,
             "created": time.strftime("%Y-%m-%d %H:%M:%S"), "standard": not reasons, "nonstandard_reasons": reasons}
     if write:
@@ -161,14 +164,31 @@ def cmd_estimate(args):
     try:
         gen, cfg = make_generator(d, meta)
         gen.reconcile()
-        print(describe_plan(meta, gen.plan(), cfg)[0])
+        plan = gen.plan()
+        text = describe_plan(meta, plan, cfg)[0]
+        if args.json:
+            price, per_video, conc = cfg.get("price_per_video"), cfg.get("avg_seconds_per_video", 120), cfg.get("concurrency", 2)
+            print(json.dumps({"run": meta["run"], "plan": plan, "text": text, "needs_yes": plan["to_submit"] > CONFIRM_OVER,
+                              "cost": round(plan["to_submit"] * price, 2) if price is not None else None,
+                              "hours": round(plan["to_submit"] * per_video / conc / 3600, 2),
+                              "standard": meta["standard"], "nonstandard_reasons": meta["nonstandard_reasons"]},
+                             ensure_ascii=False))
+        else:
+            print(text)
     finally:
         if scratch:
             shutil.rmtree(scratch, ignore_errors=True)
 
 
 def cmd_generate(args):
-    d, meta = open_run(args, create=True)
+    d, meta = open_run(args, create=True, write=False)
+    if not os.path.exists(os.path.join(d, "run.json")):
+        n = len(run_tasks(meta))
+        if n > CONFIRM_OVER and not args.yes:  # refuse before creating the run, so nothing is left behind
+            print(f"new run {meta['run']}: {n} videos to generate (see `t2v-batch estimate`)", flush=True)
+            print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
+            return 2
+        d, meta = open_run(args, create=True)
     log = logger(os.path.join(d, "logs", "generate.log"))
     gen, cfg = make_generator(d, meta, args.retry_failed, log)
     gen.reconcile()
@@ -187,6 +207,10 @@ def cmd_generate(args):
     if s["fatal"]:
         log(f"STOPPED: {s['fatal']}")
         return 3
+    if s["stopping"]:  # STOP file or Ctrl-C: in-flight jobs are recorded and resumed next time
+        log(f"stopped by request: {s['done']}/{s['total']} videos done, {s['in_flight']} in flight, "
+            f"{s['to_submit']} not submitted")
+        return 4
     log(f"finished: {s['done']}/{s['total']} videos, {s['failed']} failed, "
         f"{s['in_flight'] + s['to_submit']} not finished")
     return 0 if s["done"] + s["failed"] == s["total"] else 1
@@ -237,7 +261,7 @@ def cmd_report(args):
 def cmd_run(args):
     args.run = args.run or default_run(args)
     rc = cmd_generate(args)
-    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error
+    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request
         return rc
     rc = cmd_evaluate(args)
     cmd_report(args)
@@ -258,7 +282,9 @@ def main():
         p.add_argument("--run", default=None, help="run name or directory")
 
     sub.add_parser("models")
-    run_opts(sub.add_parser("estimate"))
+    p = sub.add_parser("estimate")
+    run_opts(p)
+    p.add_argument("--json", action="store_true", help="machine-readable output (used by the web UI)")
     for name in ("generate", "run"):
         p = sub.add_parser(name)
         run_opts(p)

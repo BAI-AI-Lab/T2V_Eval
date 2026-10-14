@@ -123,6 +123,24 @@ def main():
         batch("generate", *common, "--run", "kill")
         check(stats(port)["creates"] == before, "rerunning a finished run submits nothing (failed ones included)")
 
+        # a STOP file (what `t2v-batch stop` and the web UI do) ends generation with exit code 4, so `run` won't
+        # go on to evaluate a half-generated run; the jobs in flight stay recorded
+        write_model("slow", port, poll_interval_s=0.3, concurrency=2)
+        p = batch("generate", "--model", "slow", "--suite", "t2v", "--samples", "3", "--full-info", f"{TMP}/t2v.json",
+                  "--run", "stop", background=True)
+        manifest = f"{TMP}/runs/stop/manifest.jsonl"
+        for _ in range(100):
+            if os.path.exists(manifest) and '"submitted"' in open(manifest).read():
+                break
+            time.sleep(0.1)
+        open(f"{TMP}/runs/stop/STOP", "w").close()
+        rc = p.wait(timeout=60)
+        last = final_states("stop")
+        check(rc == 4, f"a STOP file ends generation with exit code 4 (got {rc})")
+        finished = sum(e["event"] in ("completed", "failed") for e in last.values())
+        check(finished < 9 and any(e["event"] == "submitted" and e.get("job_id") for e in last.values()),
+              f"the stopped run is unfinished ({finished}/9) and its in-flight jobs are recorded")
+
         # wrong key: stop the run, mark nothing failed
         write_model("badkey", port, key_env="BAD_KEY")
         r = batch("generate", "--model", "badkey", "--suite", "t2v", "--samples", "1", "--full-info",

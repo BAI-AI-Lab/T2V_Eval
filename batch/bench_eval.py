@@ -2,11 +2,15 @@
 
 T2V uses /opt/VBench/evaluate.py (16 dimensions); temporal_flickering first runs VBench's static_filter.py and is
 scored on the static videos it keeps. I2V uses evaluate_i2v.py (9 dimensions) with the run's image ratio.
-Finished dimensions (eval/<dim>/*_eval_results.json) are skipped, so rerunning continues where it stopped.
+Finished dimensions are skipped, so rerunning continues where it stopped, but only while the set of videos
+is the same one they were scored on (eval/<dim>/videos.sha1); after more videos were generated they are redone.
 """
 import glob
+import hashlib
+import shutil
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -22,6 +26,30 @@ def gpu_memory():
     out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"],
                          capture_output=True, text=True).stdout
     return {int(i): int(m) for i, m in (line.split(",") for line in out.strip().splitlines())}
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def job_env(gpu):
+    # evaluate.py calls torch.distributed.init_process_group, which listens on MASTER_PORT (29500 by default):
+    # every process needs its own port, or parallel dimensions (and other people's VBench runs) collide
+    return {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "MASTER_ADDR": "127.0.0.1", "MASTER_PORT": str(free_port())}
+
+
+def fingerprint(videos):
+    names = sorted(f for f in os.listdir(videos) if f.endswith(".mp4"))
+    return hashlib.sha1("\n".join(names).encode()).hexdigest() + f" {len(names)}"
+
+
+def up_to_date(out_dir, fp):
+    f = os.path.join(out_dir, "videos.sha1")
+    return result_file(out_dir) is not None and os.path.exists(f) and open(f).read().strip() == fp
 
 
 def result_file(out_dir):
@@ -45,6 +73,8 @@ def jobs_for(run_dir, meta, dims):
                                 "--output_path", out + "/", "--load_ckpt_from_local", "True")]
         elif d == "temporal_flickering":
             static = os.path.join(ev, "static")
+            if not up_to_date(out, fingerprint(videos)):  # static_filter adds to filtered_videos/, so start empty
+                shutil.rmtree(static, ignore_errors=True)
             scope = "temporal_flickering"
             if meta["samples"] != suites.SAMPLES_STANDARD:
                 # VBench keeps a prompt only if all 5 of its videos are static; with fewer samples, filter the
@@ -80,11 +110,21 @@ def evaluate(run_dir, gpus=None, dims=None, log=print):
     previous = json.load(open(status_path)).get("dims", {}) if os.path.exists(status_path) else {}
     state = {**previous, **{d: {"state": "pending"} for d in dims}}
     pending = []
+    fp = fingerprint(videos)
+    present = set(os.listdir(videos))
+    expected = suites.expected_per_dim(meta["suite"], meta["samples"], meta["per_dim"], meta.get("full_info"))
     for job in jobs_for(run_dir, meta, dims):
-        if result_file(job["out"]):  # keep the earlier entry, with its timing
+        if not any(n in present for n in expected.get(job["dim"], [])):
+            # VBench divides by the number of videos and crashes on a dimension that has none
+            state[job["dim"]] = {"state": "skipped", "note": "no videos for this dimension"}
+            log(f"{job['dim']}: skipped, no videos for this dimension")
+            continue
+        if up_to_date(job["out"], fp):  # keep the earlier entry, with its timing
             old = previous.get(job["dim"], {})
             state[job["dim"]] = old if old.get("state") == "done" else {"state": "done", "note": "already evaluated"}
         else:
+            if os.path.isdir(job["out"]):  # scored on another set of videos, or failed: start that dimension over
+                shutil.rmtree(job["out"])
             pending.append(job)
 
     def save():
@@ -111,12 +151,14 @@ def evaluate(run_dir, gpus=None, dims=None, log=print):
                     lf.close()
                     del running[g]
                     continue
-                env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}
-                running[g] = (job, subprocess.Popen(job["steps"][step + 1], stdout=lf, stderr=subprocess.STDOUT, env=env),
+                running[g] = (job, subprocess.Popen(job["steps"][step + 1], stdout=lf, stderr=subprocess.STDOUT,
+                                                    env=job_env(g)),
                               t0, step + 1, lf)
                 continue
             lf.close()
             ok = rc == 0 and result_file(job["out"])
+            if ok:
+                open(os.path.join(job["out"], "videos.sha1"), "w").write(fp + "\n")
             state[job["dim"]] = {"state": "done" if ok else "failed", "gpu": g, "seconds": round(time.time() - t0),
                                  **({} if ok else {"note": f"exit {rc}, see {job['log']}"})}
             log(f"{job['dim']}: {'done' if ok else 'FAILED'} on GPU {g} in {time.time() - t0:.0f}s")
@@ -139,8 +181,7 @@ def evaluate(run_dir, gpus=None, dims=None, log=print):
                 job = pending.pop(0)
                 os.makedirs(job["out"], exist_ok=True)
                 lf = open(job["log"], "w")
-                env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(g)}
-                running[g] = (job, subprocess.Popen(job["steps"][0], stdout=lf, stderr=subprocess.STDOUT, env=env),
+                running[g] = (job, subprocess.Popen(job["steps"][0], stdout=lf, stderr=subprocess.STDOUT, env=job_env(g)),
                               time.time(), 0, lf)
                 state[job["dim"]] = {"state": "running", "gpu": g, "started": time.time()}
                 log(f"{job['dim']}: started on GPU {g}")

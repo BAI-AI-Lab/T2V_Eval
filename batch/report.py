@@ -99,9 +99,9 @@ def build(run_dir):
     missing = [r["dimension"] for r in rows if r["score"] is None]
     short = [r["dimension"] for r in rows if r["videos_generated"] < r["videos_expected"]]
     if short:
-        reasons.append(f"videos missing for {len(short)} dimension(s) (failed or not generated)")
+        reasons.append(f"有 {len(short)} 个维度缺视频（生成失败或还没生成）")
     if meta["suite"] == "t2v" and meta["samples"] != suites.SAMPLES_STANDARD:
-        reasons.append("temporal_flickering filtered video by video, not by VBench's all-5-static rule")
+        reasons.append("时间闪烁是逐个视频过滤静态视频，不是 VBench「同一提示词 5 个视频都静态」的规则")
     totals = overall(suite, scores) if not missing else None
     return {"run": meta["run"], "model": meta["model"], "suite": suite, "samples": meta["samples"],
             "per_dim": meta["per_dim"], "ratio": meta.get("ratio"), "created": meta["created"],
