@@ -1,0 +1,1 @@
+Vchitect/VBench master @ fd18b3d (2026-08-21); VBench-2.0/vbench2_beta_*/asset/competitions not included

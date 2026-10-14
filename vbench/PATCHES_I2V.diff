@@ -1,0 +1,65 @@
+diff -ru a/evaluate_i2v.py b/evaluate_i2v.py
+--- a/evaluate_i2v.py
++++ b/evaluate_i2v.py
+@@ -104,6 +104,8 @@
+         resolution = args.ratio,
+         custom_image_folder = args.custom_image_folder,
+         mode=args.mode,
++        local=bool(args.load_ckpt_from_local),
++        read_frame=bool(args.read_frame),
+         **kwargs
+     )
+     print('done')
+diff -ru a/vbench2_beta_i2v/camera_motion.py b/vbench2_beta_i2v/camera_motion.py
+--- a/vbench2_beta_i2v/camera_motion.py
++++ b/vbench2_beta_i2v/camera_motion.py
+@@ -38,12 +38,12 @@
+         self.grid_size = 10
+         self.number_points = 1
+         try:
+-            self.model = torch.hub.load(submodules_list["repo"], submodules_list["model"]).to(self.device)
++            self.model = torch.hub.load(submodules_list["repo"], submodules_list["model"], source=submodules_list.get("source", "github")).to(self.device)
+         except:
+             # workaround for CERTIFICATE_VERIFY_FAILED (see: https://github.com/pytorch/pytorch/issues/33288#issuecomment-954160699)
+             import ssl
+             ssl._create_default_https_context = ssl._create_unverified_context
+-            self.model = torch.hub.load(submodules_list["repo"], submodules_list["model"]).to(self.device)
++            self.model = torch.hub.load(submodules_list["repo"], submodules_list["model"], source=submodules_list.get("source", "github")).to(self.device)
+ 
+     def infer(self, video_path, save_video=False, save_dir="./saved_videos"):
+         # load video
+diff -ru a/vbench2_beta_i2v/i2v_background.py b/vbench2_beta_i2v/i2v_background.py
+--- a/vbench2_beta_i2v/i2v_background.py
++++ b/vbench2_beta_i2v/i2v_background.py
+@@ -12,7 +12,7 @@
+ import torchvision.transforms as transforms
+ 
+ from dreamsim import dreamsim
+-from vbench2_beta_i2v.utils import load_video, load_i2v_dimension_info, dreamsim_transform, dreamsim_transform_Image
++from vbench2_beta_i2v.utils import load_video, load_i2v_dimension_info, dreamsim_transform, dreamsim_transform_Image, CACHE_DIR
+ import logging
+ logging.basicConfig(level = logging.INFO,format = '%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+ logger = logging.getLogger(__name__)
+@@ -67,7 +67,9 @@
+ 
+ def compute_i2v_background(json_dir, device, submodules_list, **kwargs):
+     
+-    dream_model, preprocess = dreamsim(pretrained=True)
++    hub_dir = torch.hub.get_dir()  # dreamsim() switches the global torch.hub dir and does not restore it
++    dream_model, preprocess = dreamsim(pretrained=True, cache_dir=f'{CACHE_DIR}/dreamsim_model')
++    torch.hub.set_dir(hub_dir)
+     resolution = submodules_list['resolution']
+     logger.info("Initialize DreamSim success")
+     
+diff -ru a/vbench2_beta_i2v/utils.py b/vbench2_beta_i2v/utils.py
+--- a/vbench2_beta_i2v/utils.py
++++ b/vbench2_beta_i2v/utils.py
+@@ -339,6 +339,8 @@
+                 "repo":"facebookresearch/co-tracker",
+                 "model":"cotracker2"
+             }
++            if local:
++                submodules_dict[dimension].update(repo=f'{CACHE_DIR}/cotracker_model/co-tracker', source='local')
+         elif dimension == 'background_consistency':
+             # read_frame = False
+             if local:
