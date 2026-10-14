@@ -3,7 +3,8 @@
   python mock_video_api.py --port 18080 [--key K] [--latency 3] [--max-active 8] [--fail-prompt TEXT ...]
                            [--fail-rate 0.1] [--result-url] [--replay-cache DIR]
 
-POST /v1/videos (multipart or JSON) -> {id, status: queued}; GET /v1/videos/{id}; GET /v1/videos/{id}/content.
+POST /v1/videos (multipart or JSON) -> {id, status: queued}; GET /v1/videos/{id}; GET /v1/videos/{id}/content;
+GET /v1/models (for the web UI's connection check).
 Jobs complete after --latency seconds. More than --max-active unfinished jobs gets HTTP 429 with Retry-After.
 Prompts containing a --fail-prompt string (or a --fail-rate share, chosen by hash) end as status "failed".
 T2V videos come from --replay-cache (official VBench sampled videos, matched by prompt) when available, otherwise
@@ -221,6 +222,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._content(m.group(1))
         if not self._auth():
             return
+        if self.path.rstrip("/") == "/v1/models":
+            return self._send(200, {"object": "list", "data": [{"id": "mock-video", "object": "model"}]})
         m = re.match(r"^/v1/videos/(video_\w+)(/content)?(\?.*)?$", self.path)
         if not m or m.group(1) not in JOBS:
             return self._send(404, {"error": {"message": "no such video"}})

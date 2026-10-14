@@ -8,27 +8,25 @@
 装在服务器的 `/opt/t2v_batch`，命令是 `t2v-batch`。结果在 `/opt/t2v_runs/<运行名>/`。
 
 ## 1. 配置被测模型（一次）
-1. 复制 [`models.example/openai_compatible.json`](models.example/openai_compatible.json) 到服务器的 `/etc/t2v_eval/models/<模型名>.json`，填写：
+**在网页上做**（`ea-webui`，打开方式见仓库 README）：「批量评测」页 →「被测模型」→「添加模型」，填：
 
 | 字段 | 说明 |
 |---|---|
-| `base_url` | 例如 `https://api.xxx.com/v1` |
-| `model` | 平台上的模型名 |
-| `api_key_env` | 存放 key 的变量名，key 本身放在下一步的文件里 |
-| `t2v` / `i2v` | 每次请求都带的参数，例如 `"seconds": "4"`、`"size": "1280x720"`，原样发给 API |
-| `request_format` | `multipart`（OpenAI 的格式）或 `json` |
-| `i2v.image_mode` | 输入图怎么发：`file`（上传文件）或 `data_url`（base64） |
-| `paths`、`id_field`、`status_field`、`result_url_field` | 平台和 OpenAI 不完全一样时再改：接口路径、返回里任务 id、状态、视频链接所在的字段（可以写 `data.task_id` 这样的路径） |
-| `concurrency` | 同时进行的任务数，按平台的并发上限填 |
-| `price_per_video`、`avg_seconds_per_video` | 只用来估算花费和时间 |
+| 名称 | 在网页和命令里用的名字 |
+| 模型名、base url | 平台上的模型名，以及平台的地址，例如 `https://api.xxx.com/v1` |
+| API key | 只保存在服务器的 `/etc/t2v_eval/secrets.env`（权限 600，不进 git 仓库），保存后网页上也看不到；编辑时留空表示不改 |
+| 请求格式 | `multipart`（OpenAI 的格式）或 `json` |
+| T2V / I2V 参数 | 每次请求都带的时长 `seconds`、分辨率 `size`，原样发给 API；I2V 的输入图用文件上传还是 base64 |
+| 并发数 | 按平台的并发上限填 |
+| 价格、每个视频的生成时间 | 只用来估算花费和时间 |
+| 高级设置（JSON） | 平台和 OpenAI 不完全一样时再改：接口路径 `paths`，返回里任务 id、状态、视频链接所在的字段 `id_field` / `status_field` / `result_url_field`（可以写 `data.task_id` 这样的路径），`extra_fields`、`headers` 等 |
 
-2. 把 key 写进 `/etc/t2v_eval/secrets.env`（权限 600，不进 git 仓库），一行一个：
-   ```
-   EXAMPLE_VIDEO_API_KEY=sk-...
-   ```
-3. `t2v-batch models` 列出已有的配置。
+保存后点「检查连接」：它请求一次 `GET {base url}/models`，不产生费用，能看出服务器连不连得上、key 有没有被拒绝。有的平台没有这个接口，这时 key 对不对要试跑才知道。
+
+不用网页也可以：把 [`models.example/openai_compatible.json`](models.example/openai_compatible.json) 复制成服务器上的 `/etc/t2v_eval/models/<名称>.json` 填好，key 以 `<api_key_env>=...` 写进 `secrets.env`。`t2v-batch models` 列出已有的配置。
 
 ## 2. 先估算，再小规模试跑
+网页上：选模型 →「填入试跑设置」→「估算」→「开始」。命令行：
 ```bash
 t2v-batch estimate --model <模型名> --suite t2v                 # 视频数、花费、时间，不发任何请求
 t2v-batch run --model <模型名> --suite t2v --per-dim 1 --samples 1 --run <模型名>-t2v-试跑
@@ -48,7 +46,7 @@ setsid nohup t2v-batch run --model <模型名> --suite i2v --ratio 16-9 --yes > 
 网页（`ea-webui`，打开方式见仓库 README）的「批量评测」页做的是同样的事：
 - **新建**：选模型、类型和题目范围，点「估算」看视频数、花费和时间；超过 200 个新视频要勾选确认才能开始。
 - **运行列表**：每个运行的生成和评测进度，可以「停止」或「继续」；「继续」会先估算剩下的部分。
-- **详情**：总分、每个维度的分数 / 等级 / 覆盖率、失败原因、日志。
+- **详情**：总分、每个维度的分数 / 等级 / 覆盖率、失败原因、日志；可以下载 `report.md`，也可以删除整个运行（视频、结果和报告一起删）。
 
 ## 让 agent 回答关于这个模型的问题
 T2V 的运行只要覆盖了全部提示词（没有用 `--per-dim`），就可以当成 agent 的被评模型：在「Agent 问答」页把被评模型填成 `run:<运行名>`。

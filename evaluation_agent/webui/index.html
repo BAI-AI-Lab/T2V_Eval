@@ -109,6 +109,10 @@ table.dims td.num { font-variant-numeric: tabular-nums; }
 .score-box b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 .confirm { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-weak); color: var(--warn);
   border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; }
+.mrow { border-top: 1px solid var(--line); padding: 10px 0; }
+.mrow:first-child { border-top: none; padding-top: 0; }
+.mform h3 { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
+textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 110px; }
 @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } .tabs { margin-left: 0; } }
 </style>
 </head>
@@ -180,6 +184,12 @@ table.dims td.num { font-variant-numeric: tabular-nums; }
 <main id="tab-batch" hidden>
   <div class="col">
     <section class="card">
+      <h2>被测模型 <button id="mAdd" style="margin-left:auto">添加模型</button></h2>
+      <div id="mList"><div class="empty">加载中…</div></div>
+      <div id="mFormBox"></div>
+    </section>
+
+    <section class="card">
       <h2>新建批量评测</h2>
       <div id="bModelsNote"></div>
       <div class="grid2">
@@ -199,7 +209,7 @@ table.dims td.num { font-variant-numeric: tabular-nums; }
       <div id="bMsg" class="small" style="margin-top:8px"></div>
       <div class="note">
         全套 = VBench 全部提示词 × 5 个视频（T2V 4720 个，I2V 5590 个），分数可以和排行榜比较。第一次接新 API 先点「填入试跑设置」，确认格式对得上再跑全量。
-        生成可以随时停，再点「继续」不会重复提交已提交的任务，也不会重复付费。模型配置在服务器的 <code>/etc/t2v_eval/models/</code>，key 在 <code>/etc/t2v_eval/secrets.env</code>。
+        生成可以随时停，再点「继续」不会重复提交已提交的任务，也不会重复付费。
       </div>
     </section>
   </div>
@@ -375,7 +385,7 @@ function showTab(name) {
   $("tab-agent").hidden = name !== "agent";
   $("tab-batch").hidden = name !== "batch";
   store.set("ea.tab", name);
-  if (name === "batch") { loadBatchModels(); loadBatchRuns(); }
+  if (name === "batch") { loadModelList(); loadBatchModels(); loadBatchRuns(); }
 }
 for (const t of document.querySelectorAll(".tab")) t.onclick = () => showTab(t.dataset.tab);
 
@@ -403,7 +413,7 @@ async function loadBatchModels() {
     const ms = await api("/api/batch/models"), cur = $("bModel").value;
     $("bModel").innerHTML = ms.map(m => `<option value="${esc(m.name)}">${esc(m.name)}${m.model ? `（${esc(m.model)}）` : ""}</option>`).join("");
     if (cur && ms.some(m => m.name === cur)) $("bModel").value = cur;
-    $("bModelsNote").innerHTML = ms.length ? "" : `<div class="banner warn">还没有被测模型的配置。把 <code>/opt/t2v_batch/models.example/openai_compatible.json</code> 复制到服务器的 <code>/etc/t2v_eval/models/&lt;名字&gt;.json</code> 填好，key 写进 <code>/etc/t2v_eval/secrets.env</code>。</div>`;
+    $("bModelsNote").innerHTML = ms.length ? "" : `<div class="banner warn">还没有被测模型。先在上面「被测模型」里点「添加模型」。</div>`;
   } catch (e) { $("bModelsNote").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
 }
 
@@ -416,11 +426,11 @@ $("bEstimate").onclick = async () => {
     const p = r.plan;
     $("bEstimateBox").innerHTML = `<div class="note" style="color:var(--text)">
       <div>运行 <code>${esc(r.run)}</code>：共 <b>${p.total}</b> 个视频，已完成 ${p.done}，之前失败 ${p.failed}，进行中 ${p.in_flight}，<b>待提交 ${p.to_submit}</b></div>
-      <div>预计花费：${r.cost != null ? `约 <b>${r.cost}</b>` : "未知（模型配置里没有 price_per_video）"}；预计生成时间：约 ${r.hours} 小时（按配置的并发数和每个视频的用时估算）</div>
+      <div>预计花费：${r.cost != null ? `约 <b>${r.cost}</b>` : "未知（模型配置里没有填价格）"}；预计生成时间：约 ${r.hours >= 1 ? `${r.hours} 小时` : `${Math.max(1, Math.round(r.hours * 60))} 分钟`}（按配置的并发数和每个视频的用时估算）</div>
       ${r.standard ? `<div>标准评测，分数可以和 VBench 排行榜比较。</div>` : `<div>不是标准评测：${esc(r.nonstandard_reasons.join("；"))}</div>`}
     </div>` + (r.needs_yes ? `
       <label class="confirm"><input type="checkbox" id="bConfirm"><span>我确认：会提交 <b>${r.plan.to_submit}</b> 个新视频，
-      ${r.cost != null ? `预计花费约 <b>${r.cost}</b>` : "花费未知（模型配置里没有 price_per_video）"}，约 ${r.hours} 小时。</span></label>` : "");
+      ${r.cost != null ? `预计花费约 <b>${r.cost}</b>` : "花费未知（模型配置里没有填价格）"}，约 ${r.hours >= 1 ? `${r.hours} 小时` : `${Math.max(1, Math.round(r.hours * 60))} 分钟`}。</span></label>` : "");
     $("bMsg").textContent = r.plan.to_submit || r.plan.in_flight ? "" : "没有要生成的新视频，开始后会直接评测。";
     const ready = () => { $("bStart").disabled = !!(r.needs_yes && !$("bConfirm").checked); };
     if (r.needs_yes) $("bConfirm").onchange = ready;
@@ -506,7 +516,13 @@ async function openBatchRun(run) {
   const stateZh = {done: "完成", running: "评测中", pending: "等待", failed: "失败", skipped: "跳过"};
   $("bDetail").innerHTML = `
     <div class="muted small">${esc(d.model)} · ${d.suite === "t2v" ? "文生视频" : "图生视频"} · 每条 ${d.samples} 个${d.per_dim ? ` · 每维度 ${d.per_dim} 条` : " · 全套"} · ${esc(d.created || "")}</div>
-    <h2 style="margin-top:6px">${esc(d.run)}</h2>
+    <div class="row" style="justify-content:space-between;margin-top:6px">
+      <h2 style="margin:0">${esc(d.run)}</h2>
+      <div class="row">
+        ${rep ? `<a href="/api/batch/run/${encodeURIComponent(d.run)}/report.md"><button>下载报告</button></a>` : ""}
+        ${d.active ? "" : `<button class="danger" id="bDelete">删除运行</button>`}
+      </div>
+    </div>
     ${rep && !rep.standard ? `<div class="banner warn">不是标准评测，分数不能直接和 VBench 排行榜比较：${esc(rep.nonstandard_reasons.join("；"))}</div>` : ""}
     ${d.fatal ? `<div class="banner bad">生成停止：${esc(d.fatal)}</div>` : ""}
     ${rep && rep.overall ? `<div class="scores">${keys.map(([k, n]) => `<div class="score-box"><span class="muted small">${n}</span><b>${pctf(rep.overall[k])}</b></div>`).join("")}</div>`
@@ -522,6 +538,14 @@ async function openBatchRun(run) {
     ${rep && rep.generation && rep.generation.failure_reasons.length ? `<details open><summary>生成失败的原因</summary>${rep.generation.failure_reasons.map(([why, n]) => `<div class="small">${n} 个：${esc(why)}</div>`).join("")}</details>` : ""}
     <details ${d.active ? "open" : ""}><summary>日志</summary><pre class="log">${esc(d.log.join("\n") || "（还没有输出）")}</pre></details>`;
   $("bDetail").dataset.run = run;
+  const del = $("bDelete");
+  if (del) del.onclick = async () => {
+    if (!confirm(`删除运行 ${run}？生成的视频、评测结果和报告都会删掉，不能恢复。`)) return;
+    try { await api("/api/batch/delete", {run}); } catch (e) { alert(e.message); return; }
+    bOpen = null; history.replaceState(null, "", "#batch");
+    $("bDetail").innerHTML = `<div class="empty">已删除 ${esc(run)}。</div>`;
+    loadBatchRuns();
+  };
   const ds = [...$("bDetail").querySelectorAll("details")];
   if (openState && openState.length === ds.length) ds.forEach((x, i) => { x.open = openState[i]; });
   const pre = $("bDetail").querySelector("details:last-of-type pre");
@@ -533,6 +557,113 @@ setInterval(() => {
   loadBatchRuns();
   if (bOpen && bOpenActive) openBatchRun(bOpen);
 }, 5000);
+
+// ---------- model configs
+async function loadModelList() {
+  let ms;
+  try { ms = await api("/api/models"); } catch (e) { $("mList").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  $("mList").innerHTML = ms.length ? ms.map(m => `
+    <div class="mrow" data-name="${esc(m.name)}">
+      <div class="row" style="justify-content:space-between">
+        <div><b>${esc(m.name)}</b> <span class="muted small">${esc(m.model || "")}</span></div>
+        <div class="row">
+          ${m.error ? `<span class="pill bad">${esc(m.error)}</span>` : m.key_set ? `<span class="pill ok">key 已设置</span>` : `<span class="pill warn">还没有 key</span>`}
+          <button data-act="edit">编辑</button><button data-act="check">检查连接</button><button class="danger" data-act="delete">删除</button>
+        </div>
+      </div>
+      <div class="muted small">${esc(m.base_url || "")}${m.concurrency ? ` · 并发 ${m.concurrency}` : ""}${m.price_per_video != null ? ` · 每个视频 ${m.price_per_video}` : " · 没填价格"}</div>
+      <div class="mcheck"></div>
+    </div>`).join("") : `<div class="empty">还没有被测模型。点「添加模型」，填平台给的 base url、模型名和 API key。</div>`;
+  for (const row of document.querySelectorAll(".mrow")) {
+    const name = row.dataset.name;
+    row.querySelector('[data-act="edit"]').onclick = async () => {
+      try { openModelForm(await api("/api/models/" + encodeURIComponent(name))); } catch (e) { alert(e.message); }
+    };
+    row.querySelector('[data-act="check"]').onclick = async () => {
+      const box = row.querySelector(".mcheck");
+      box.innerHTML = `<div class="muted small" style="margin-top:6px">检查中…</div>`;
+      try {
+        const r = await api("/api/models/check", {name});
+        box.innerHTML = `<div class="banner ${r.level}" style="margin:6px 0 0">${esc(r.message)}</div>`;
+      } catch (e) { box.innerHTML = `<div class="banner bad" style="margin:6px 0 0">${esc(e.message)}</div>`; }
+    };
+    row.querySelector('[data-act="delete"]').onclick = async () => {
+      if (!confirm(`删除模型配置 ${name}？它的 API key 也会从服务器上删掉（已经跑完的运行不受影响）。`)) return;
+      try { await api("/api/models/delete", {name}); } catch (e) { alert(e.message); }
+      $("mFormBox").innerHTML = "";
+      loadModelList(); loadBatchModels();
+    };
+  }
+}
+
+function openModelForm(m) {
+  const editing = !!m.name;
+  const v = x => esc(x ?? "");
+  $("mFormBox").innerHTML = `
+    <div class="mform" style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px">
+      <h3>${editing ? `编辑 ${esc(m.name)}` : "添加模型"}</h3>
+      <div class="grid2">
+        <label class="field">名称（在这个网页里用）<input id="fName" value="${v(m.name)}" placeholder="例如 kling-v2"></label>
+        <label class="field">模型名（平台上的名字）<input id="fModel" value="${v(m.model)}" placeholder="例如 sora-2"></label>
+        <label class="field" style="grid-column:1/-1">base url<input id="fBase" value="${v(m.base_url)}" placeholder="https://api.example.com/v1"></label>
+        <label class="field" style="grid-column:1/-1">API key<input id="fKey" type="password" autocomplete="new-password"
+          placeholder="${m.key_set ? "已设置。留空 = 不改" : "平台给的 key"}"></label>
+        <label class="field">请求格式<select id="fFmt"><option value="multipart">multipart（OpenAI 的格式）</option><option value="json">json</option></select></label>
+        <label class="field">并发数（平台允许同时进行的任务数）<input id="fConc" value="${v(m.concurrency ?? 4)}" inputmode="numeric"></label>
+      </div>
+      <h3>文生视频（T2V）每次请求带的参数</h3>
+      <div class="grid2">
+        <label class="field">时长 seconds<input id="fTs" value="${v(m.t2v_seconds)}" placeholder="例如 4"></label>
+        <label class="field">分辨率 size<input id="fTz" value="${v(m.t2v_size)}" placeholder="例如 1280x720"></label>
+      </div>
+      <h3>图生视频（I2V）每次请求带的参数</h3>
+      <div class="grid2">
+        <label class="field">时长 seconds<input id="fIs" value="${v(m.i2v_seconds)}" placeholder="例如 4"></label>
+        <label class="field">分辨率 size<input id="fIz" value="${v(m.i2v_size)}" placeholder="例如 1280x720"></label>
+        <label class="field">输入图怎么发<select id="fImg"><option value="file">上传文件（file）</option><option value="data_url">base64（data_url）</option></select></label>
+      </div>
+      <h3>估算用</h3>
+      <div class="grid2">
+        <label class="field">每个视频的价格（元，可空）<input id="fPrice" value="${v(m.price_per_video)}" inputmode="decimal"></label>
+        <label class="field">每个视频大约生成多少秒<input id="fAvg" value="${v(m.avg_seconds_per_video ?? 120)}" inputmode="numeric"></label>
+      </div>
+      <details ${Object.keys(m.advanced || {}).length ? "open" : ""}><summary>高级设置（平台和 OpenAI 格式不一样时再改）</summary>
+        <div class="muted small" style="margin:6px 0">JSON。常用：<code>paths</code>（接口路径）、<code>id_field</code> / <code>status_field</code> / <code>result_url_field</code>（返回里任务 id、状态、视频链接的字段，可以写 <code>data.task_id</code>）、<code>extra_fields</code>（每次都带的其他参数）、<code>headers</code>、<code>poll_interval_s</code>、<code>job_timeout_s</code>。</div>
+        <textarea class="json" id="fAdv">${v(JSON.stringify(m.advanced || {}, null, 1))}</textarea>
+      </details>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="fSave">保存</button><button id="fCancel">取消</button>
+        <span id="fMsg" class="small"></span>
+      </div>
+      <div class="note">key 只保存在服务器上（权限 600，不进 git 仓库），保存后网页上也看不到。保存后可以点「检查连接」，不会产生费用。</div>
+    </div>`;
+  $("fFmt").value = m.request_format || "multipart";
+  $("fImg").value = m.i2v_image_mode || "file";
+  $("fCancel").onclick = () => { $("mFormBox").innerHTML = ""; };
+  $("fSave").onclick = async () => {
+    let advanced;
+    try { advanced = JSON.parse($("fAdv").value.trim() || "{}"); }
+    catch (e) { $("fMsg").innerHTML = errHtml(new Error("高级设置不是合法的 JSON：" + e.message)); return; }
+    const body = {original: editing ? m.name : "", name: $("fName").value.trim(), model: $("fModel").value.trim(),
+      base_url: $("fBase").value.trim(), api_key: $("fKey").value, request_format: $("fFmt").value,
+      concurrency: $("fConc").value.trim(), t2v_seconds: $("fTs").value.trim(), t2v_size: $("fTz").value.trim(),
+      i2v_seconds: $("fIs").value.trim(), i2v_size: $("fIz").value.trim(), i2v_image_mode: $("fImg").value,
+      t2v_extra: m.t2v_extra || {}, i2v_extra: m.i2v_extra || {},
+      price_per_video: $("fPrice").value.trim(), avg_seconds_per_video: $("fAvg").value.trim(), advanced};
+    $("fSave").disabled = true;
+    try {
+      const r = await api("/api/models/save", body);
+      $("mFormBox").innerHTML = `<div class="banner ok" style="margin-top:12px">已保存 ${esc(r.name)}${r.key_set ? "，key 已设置" : "，还没有 key"}。</div>`;
+      await loadModelList(); await loadBatchModels();
+      $("bModel").value = r.name; bInvalidate();
+    } catch (e) { $("fMsg").innerHTML = errHtml(e); $("fSave").disabled = false; }
+  };
+  $("mFormBox").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+$("mAdd").onclick = async () => {
+  try { openModelForm(await api("/api/models/template")); } catch (e) { alert(e.message); }
+};
 
 $("examples").innerHTML = EXAMPLES.map(q => `<button class="chip">${esc(q)}</button>`).join("");
 for (const b of document.querySelectorAll("#examples .chip")) b.onclick = () => { $("question").value = b.textContent; };
