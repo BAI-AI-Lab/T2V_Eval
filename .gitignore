@@ -1,0 +1,19 @@
+# secrets and server-local settings never go in the repo
+*.env
+.env*
+srv.sh
+tunnel*.sh
+*.pem
+id_rsa*
+id_ed25519*
+
+# runtime output
+__pycache__/
+*.pyc
+*.log
+eval_vbench_results/
+evaluation_results/
+*.mp4
+
+.DS_Store
+._*

@@ -1,2 +1,61 @@
 # T2V_Eval
-T2V models evaluation services for BAI AI lab with several testing agents prepared
+
+BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，部署在实验室的 4×RTX 4090 服务器上：
+
+- **VBench**（1.0 的 16 个维度）和 **VBench-I2V**（9 个维度）：全量评测。
+- **Evaluation Agent / Open-EA**（VBench 团队，ACL 2025）：用一句英文提问，agent 自己挑维度和提示词、抽少量视频打分、写结论。全部在本机运行，不需要任何 API key。
+- **网页界面**：在浏览器里启停服务、提问、看日志和历史结果（含视频动图预览）。
+
+这个仓库只放**我们自己写的代码和对上游的补丁**。上游代码、Python 环境和模型权重都在服务器上，不在仓库里。
+
+## 快速开始（网页）
+在你自己电脑的终端里运行（`<用户>@<服务器地址> -p <SSH端口>` 是你平时登录服务器用的那部分）：
+```bash
+ssh -t -L 7860:127.0.0.1:7860 <用户>@<服务器地址> -p <SSH端口> 'ea-webui start; exec bash -l'
+```
+然后用浏览器打开 http://localhost:7860 。终端窗口要保持打开。
+
+网页只监听服务器的 127.0.0.1、没有登录，只能通过 SSH 隧道访问，不要改成对外监听。
+
+命令行用法、各维度说明、已知问题都在 [`vbench/USAGE_SERVER.md`](vbench/USAGE_SERVER.md)（服务器上是 `/opt/VBench/USAGE_SERVER.md`）。
+
+## 目录
+| 目录 | 装到服务器的位置 | 内容 |
+|---|---|---|
+| `vbench/` | `/opt/VBench` | 环境安装脚本、权重下载和校验、自检脚本、I2V 补丁、`tools/remote_zip.py`（从 Google Drive 压缩包里按需取单个文件）、使用说明 |
+| `vbench_demo/` | `/opt/vbench_demo` | I2V 演示：两个模型的官方视频对比 |
+| `evaluation_agent/` | `/opt/Evaluation-Agent` | `open_ea.sh`（启停语言模型服务、提问）、网页界面（`webui/`、`ea_webui.sh`）、`modelscope-official` 回放模型、补丁、自检和抽样分析脚本 |
+| `models/` | `/opt/models` | 语言模型下载：ModelScope 下载器、EA-3B 的 HF CDN 下载器和链接刷新脚本 |
+| `deploy/` | — | `install.sh`：把仓库里的文件装到上面这些位置 |
+| `scripts/` | — | `check_patches.sh`：检查补丁能否打到固定的上游版本上 |
+
+上游版本固定在：Vchitect/VBench `fd18b3d`（见 `vbench/SOURCE_COMMIT.txt`），Vchitect/Evaluation-Agent `ff16975`（见 `evaluation_agent/UPSTREAM_COMMIT`）。补丁文件里含有上游代码片段，遵循上游各自的许可证。
+
+## 部署
+在服务器上：
+```bash
+git clone git@github.com:BAI-AI-Lab/T2V_Eval.git && cd T2V_Eval
+sudo deploy/install.sh --check   # 先看会改哪些文件
+sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/backups/t2v_eval/<时间>/
+```
+- 只安装 git 里跟踪的文件。可以重复运行，没有改动时什么都不做。
+- 会检查并补打两组上游补丁，并把 `ea-webui` 链接到 `/usr/local/bin`。
+- 改了网页的代码之后，要在没人用的时候运行 `ea-webui stop && ea-webui start` 才会生效。
+
+## 升级上游版本
+1. 改 `scripts/check_patches.sh` 里的 commit，以及 `vbench/SOURCE_COMMIT.txt` 或 `evaluation_agent/UPSTREAM_COMMIT`。
+2. 运行 `scripts/check_patches.sh`。打不上就重新做补丁。
+3. 在服务器上更新上游代码，再运行 `deploy/install.sh`。
+
+## 不要提交的东西
+- 密码、token、私钥，以及服务器地址和端口。
+- 服务器专用的设置放在服务器的 `/etc/t2v_eval.env`，例如 `EA_SSH_LOGIN="<用户>@<地址> -p <端口>"`，`ea-webui` 会读它。
+- CI 会用 gitleaks 扫描每个提交（规则在 `.gitleaks.toml`）。
+
+## CI
+每个 PR 和 `main` 上的每次 push 都会跑：
+- **lint**：Python 语法检查、`bash -n`、ShellCheck（只报错误级别）。
+- **patches**：`scripts/check_patches.sh`。
+- **secrets**：gitleaks。
+
+**下一步（CD）：** 合并到 `main` 后自动在服务器上运行 `deploy/install.sh`。这需要给 GitHub Actions 一个能登录服务器的方式（部署用的 SSH key 或 self-hosted runner），要先和管理员定好服务器的登录方式再加。
