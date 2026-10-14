@@ -1,0 +1,47 @@
+diff -ru a/eval_agent/eval_tools/vbench/aesthetic_quality.py b/eval_agent/eval_tools/vbench/aesthetic_quality.py
+--- a/eval_agent/eval_tools/vbench/aesthetic_quality.py
++++ b/eval_agent/eval_tools/vbench/aesthetic_quality.py
+@@ -66,7 +66,7 @@
+ 
+ def compute_aesthetic_quality(video_pairs):
+     device = torch.device("cuda")
+-    vit_path = 'ViT-L/14'
++    vit_path = f'{CACHE_DIR}/clip_model/ViT-L-14.pt'
+     aes_path = f'{CACHE_DIR}/aesthetic_model/emb_reader'
+     aesthetic_model = get_aesthetic_model(aes_path).to(device)
+     clip_model, preprocess = clip.load(vit_path, device=device)
+diff -ru a/eval_agent/eval_tools/vbench/appearance_style.py b/eval_agent/eval_tools/vbench/appearance_style.py
+--- a/eval_agent/eval_tools/vbench/appearance_style.py
++++ b/eval_agent/eval_tools/vbench/appearance_style.py
+@@ -6,7 +6,7 @@
+ import torch
+ import clip
+ from PIL import Image
+-from vbench.utils import load_video, load_dimension_info, clip_transform, read_frames_decord_by_fps, clip_transform_Image
++from vbench.utils import load_video, load_dimension_info, clip_transform, read_frames_decord_by_fps, clip_transform_Image, CACHE_DIR
+ 
+ def get_text_features(model, input_text, tokenizer, text_feature_dict={}):
+     if input_text in text_feature_dict:
+@@ -71,7 +71,7 @@
+ 
+ def compute_appearance_style(video_pairs):
+     device = torch.device("cuda")
+-    submodules_list = {"name": 'ViT-B/32'}
++    submodules_list = {"name": f'{CACHE_DIR}/clip_model/ViT-B-32.pt'}
+     clip_model, preprocess = clip.load(device=device, **submodules_list)
+     results = appearance_style(clip_model, video_pairs, device)
+     return results
+diff -ru a/eval_agent/tools.py b/eval_agent/tools.py
+--- a/eval_agent/tools.py
++++ b/eval_agent/tools.py
+@@ -34,6 +34,10 @@
+         elif model_name == "show1":
+             from eval_models.show1.show1_predict import Show1
+             self.predictor = Show1()
++        elif model_name == "modelscope-official":
++            # not a generator: serves VBench's own sampled ModelScope videos for the chosen prompts
++            from eval_models.official_replay.official_replay_predict import OfficialReplay
++            self.predictor = OfficialReplay("modelscope-t2v")
+             
+         elif model_name == "SDXL-1":
+             from eval_models.SD.sd_predict import SDXL
