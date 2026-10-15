@@ -596,6 +596,26 @@ async function loadModelList() {
   }
 }
 
+// size presets for the model form; platforms that spell it differently (e.g. 1280*720) use 自定义
+const SIZES = [["1280x720", "1280x720 横屏"], ["720x1280", "720x1280 竖屏"], ["1920x1080", "1920x1080 横屏"],
+  ["1080x1920", "1080x1920 竖屏"], ["1792x1024", "1792x1024 横屏"], ["1024x1792", "1024x1792 竖屏"],
+  ["1024x1024", "1024x1024 方形"], ["", "不传（平台默认）"]];
+
+function sizeField(id, value) {
+  value = value ?? "";
+  const known = SIZES.some(([s]) => s === value);
+  return `<label class="field">分辨率 size<select id="${id}">
+      ${SIZES.map(([s, label]) => `<option value="${esc(s)}"${known && s === value ? " selected" : ""}>${esc(label)}</option>`).join("")}
+      <option value="custom"${known ? "" : " selected"}>自定义…</option></select>
+    <input id="${id}C" value="${esc(known ? "" : value)}" placeholder="平台要求的写法，例如 1280*720" ${known ? "hidden" : ""}></label>`;
+}
+
+function bindSize(id) {
+  $(id).onchange = () => { $(id + "C").hidden = $(id).value !== "custom"; if (!$(id + "C").hidden) $(id + "C").focus(); };
+}
+
+const sizeValue = id => $(id).value === "custom" ? $(id + "C").value.trim() : $(id).value;
+
 function openModelForm(m) {
   const editing = !!m.name;
   const v = x => esc(x ?? "");
@@ -614,12 +634,12 @@ function openModelForm(m) {
       <h3>文生视频（T2V）每次请求带的参数</h3>
       <div class="grid2">
         <label class="field">时长 seconds<input id="fTs" value="${v(m.t2v_seconds)}" placeholder="例如 4"></label>
-        <label class="field">分辨率 size<input id="fTz" value="${v(m.t2v_size)}" placeholder="例如 1280x720"></label>
+        ${sizeField("fTz", m.t2v_size)}
       </div>
       <h3>图生视频（I2V）每次请求带的参数</h3>
       <div class="grid2">
         <label class="field">时长 seconds<input id="fIs" value="${v(m.i2v_seconds)}" placeholder="例如 4"></label>
-        <label class="field">分辨率 size<input id="fIz" value="${v(m.i2v_size)}" placeholder="例如 1280x720"></label>
+        ${sizeField("fIz", m.i2v_size)}
         <label class="field">输入图怎么发<select id="fImg"><option value="file">上传文件（file）</option><option value="data_url">base64（data_url）</option></select></label>
       </div>
       <h3>估算用</h3>
@@ -639,6 +659,7 @@ function openModelForm(m) {
     </div>`;
   $("fFmt").value = m.request_format || "multipart";
   $("fImg").value = m.i2v_image_mode || "file";
+  bindSize("fTz"); bindSize("fIz");
   $("fCancel").onclick = () => { $("mFormBox").innerHTML = ""; };
   $("fSave").onclick = async () => {
     let advanced;
@@ -646,8 +667,8 @@ function openModelForm(m) {
     catch (e) { $("fMsg").innerHTML = errHtml(new Error("高级设置不是合法的 JSON：" + e.message)); return; }
     const body = {original: editing ? m.name : "", name: $("fName").value.trim(), model: $("fModel").value.trim(),
       base_url: $("fBase").value.trim(), api_key: $("fKey").value, request_format: $("fFmt").value,
-      concurrency: $("fConc").value.trim(), t2v_seconds: $("fTs").value.trim(), t2v_size: $("fTz").value.trim(),
-      i2v_seconds: $("fIs").value.trim(), i2v_size: $("fIz").value.trim(), i2v_image_mode: $("fImg").value,
+      concurrency: $("fConc").value.trim(), t2v_seconds: $("fTs").value.trim(), t2v_size: sizeValue("fTz"),
+      i2v_seconds: $("fIs").value.trim(), i2v_size: sizeValue("fIz"), i2v_image_mode: $("fImg").value,
       t2v_extra: m.t2v_extra || {}, i2v_extra: m.i2v_extra || {},
       price_per_video: $("fPrice").value.trim(), avg_seconds_per_video: $("fAvg").value.trim(), advanced};
     $("fSave").disabled = true;
