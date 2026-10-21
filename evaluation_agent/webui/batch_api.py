@@ -209,6 +209,20 @@ def run_detail(run, clean_log):
                  "report": _load(os.path.join(d, "report.json")), "log": clean_log(log)[-150:]}
 
 
+def compare(body):
+    """B - A per dimension with paired 95% intervals: t2v-batch compare --json."""
+    a, b = str(body.get("a", "")), str(body.get("b", ""))
+    for r in (a, b):
+        if not SAFE.match(r) or not os.path.exists(os.path.join(RUNS, r, "run.json")):
+            return 400, {"error": f"没有这个运行：{r}"}
+    if a == b:
+        return 400, {"error": "请选两个不同的运行"}
+    r = subprocess.run(CMD + ["compare", "--run", a, "--vs", b, "--json"], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        return 400, {"error": (r.stderr or r.stdout).strip()[-800:]}
+    return 200, json.loads(r.stdout)
+
+
 def replayable_runs():
     """Finished T2V runs over the whole prompt list: the agent can use them as the model `run:<name>`."""
     out = []

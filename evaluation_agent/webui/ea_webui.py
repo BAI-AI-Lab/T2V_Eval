@@ -597,6 +597,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*batch_api.stop(body))
             if self.path == "/api/batch/delete":
                 return self._send(*batch_api.delete_run(body))
+            if self.path == "/api/batch/compare":
+                return self._send(*batch_api.compare(body))
             if self.path == "/api/models/save":
                 return self._send(*model_config.save(body))
             if self.path == "/api/models/delete":

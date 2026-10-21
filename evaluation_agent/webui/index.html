@@ -104,9 +104,11 @@ table.dims { width: 100%; border-collapse: collapse; font-size: 13px; margin-top
 table.dims th, table.dims td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); }
 table.dims th { color: var(--muted); font-weight: 500; font-size: 12px; }
 table.dims td.num { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { table.dims { display: block; overflow-x: auto; } }
 .scores { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .score-box { background: var(--accent-weak); border-radius: 10px; padding: 10px 14px; min-width: 110px; }
 .score-box b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.warn-text { color: var(--warn); }
 .confirm { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-weak); color: var(--warn);
   border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; }
 .mrow { border-top: 1px solid var(--line); padding: 10px 0; }
@@ -222,6 +224,16 @@ textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; 
     </section>
     <section class="card" id="bDetail">
       <div class="empty">点上面的一个运行查看进度和报告。</div>
+    </section>
+    <section class="card">
+      <h2>对比两个运行</h2>
+      <div class="muted small">B − A，每个维度给出配对的 95% 区间。两个运行最好用同一套题目、同样的每条视频数。</div>
+      <div class="row" style="margin-top:8px">
+        <label class="field">A<select id="cmpA"></select></label>
+        <label class="field">B<select id="cmpB"></select></label>
+        <button class="primary" id="cmpGo">对比</button>
+      </div>
+      <div id="cmpOut"></div>
     </section>
   </div>
 </main>
@@ -392,6 +404,9 @@ for (const t of document.querySelectorAll(".tab")) t.onclick = () => showTab(t.d
 // ---------- batch evaluation
 let bEst = null, bOpen = null, bOpenActive = false;
 const pctf = x => x == null ? "—" : (100 * x).toFixed(2) + "%";
+const ciText = ci => ci ? `[${(100 * ci[0]).toFixed(2)}, ${(100 * ci[1]).toFixed(2)}]` : "";
+const signedPt = x => x == null ? "—" : (x >= 0 ? "+" : "") + (100 * x).toFixed(2);
+const verdictOf = ci => !ci ? "题目太少" : ci[0] > 0 ? "B 更高" : ci[1] < 0 ? "A 更高" : "差别不显著";
 const PHASE = {generating: ["warn", "生成中"], evaluating: ["warn", "评测中"], done: ["ok", "完成"],
                stopped: ["", "已停止"], new: ["", "未开始"], partial: ["bad", "有维度失败"]};
 const errHtml = e => `<span style="color:var(--bad)">${esc(e.message)}</span>`;
@@ -406,6 +421,14 @@ for (const id of ["bModel", "bSuite", "bSamples", "bPerDim", "bRatio", "bRun"]) 
   $(id).addEventListener("change", bInvalidate);
 }
 $("bSuite").addEventListener("change", () => { $("bRatioWrap").hidden = $("bSuite").value !== "i2v"; });
+const DIM_ZH = {subject_consistency: "主体一致性", background_consistency: "背景一致性", temporal_flickering: "时间闪烁",
+  motion_smoothness: "运动平滑度", dynamic_degree: "动态程度", aesthetic_quality: "美学质量", imaging_quality: "成像质量",
+  object_class: "物体类别", multiple_objects: "多物体", human_action: "人物动作", color: "颜色", spatial_relationship: "空间关系",
+  scene: "场景", temporal_style: "时间风格", appearance_style: "外观风格", overall_consistency: "整体一致性",
+  i2v_subject: "主体与输入图一致", i2v_background: "背景与输入图一致", camera_motion: "镜头运动"};
+// saturated or near-chance on current models (see batch/report.py SANITY_ONLY)
+const SANITY_DIMS = ["subject_consistency", "motion_smoothness", "overall_consistency", "background_consistency"];
+$("cmpGo").onclick = runCompare;
 $("bTrial").onclick = () => { $("bPerDim").value = "1"; $("bSamples").value = "1"; bInvalidate(); };
 
 async function loadBatchModels() {
@@ -482,6 +505,39 @@ async function loadBatchRuns() {
       else openBatchRun(row.run);
     };
   }
+  fillCompare(rows);
+}
+
+function fillCompare(rows) {
+  const done = rows.filter(r => r.phase === "done" || r.phase === "partial");
+  for (const id of ["cmpA", "cmpB"]) {
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = done.length ? done.map(r => `<option value="${esc(r.run)}">${esc(r.run)}（${esc(r.model)} · ${r.suite === "t2v" ? "T2V" : "I2V"}）</option>`).join("")
+                                : `<option value="">（还没有评测完的运行）</option>`;
+    if (done.some(r => r.run === keep)) sel.value = keep;
+    else if (id === "cmpB" && done.length > 1) sel.selectedIndex = 1;
+  }
+}
+
+async function runCompare() {
+  const a = $("cmpA").value, b = $("cmpB").value;
+  if (!a || !b) return;
+  $("cmpOut").innerHTML = `<div class="muted small" style="margin-top:8px">计算中…</div>`;
+  let c;
+  try { c = await api("/api/batch/compare", {a, b}); }
+  catch (e) { $("cmpOut").innerHTML = `<div class="banner bad" style="margin-top:8px">${esc(e.message)}</div>`; return; }
+  const names = {total: "总分", quality: "质量分", semantic: "语义分", i2v: "图生视频一致性分"};
+  const row = (label, x, flag) => `<tr><td>${label}${flag ? ` <span class="small warn-text">仅作检查</span>` : ""}</td>
+    <td class="num">${pctf(x.a)}</td><td class="num">${pctf(x.b)}</td>
+    <td class="num">${signedPt(x.diff)} <span class="muted small">${x.ci ? `[${signedPt(x.ci[0])}, ${signedPt(x.ci[1])}]` : ""}</span></td>
+    <td style="white-space:nowrap">${verdictOf(x.ci)}</td></tr>`;
+  $("cmpOut").innerHTML = `
+    ${c.warnings.map(w => `<div class="banner warn" style="margin-top:8px">${esc(w)}</div>`).join("")}
+    <table class="dims" style="margin-top:8px"><tr><th></th><th>A</th><th>B</th><th>B − A（百分点）[95% 区间]</th><th>结论</th></tr>
+      ${c.totals ? Object.entries(c.totals).map(([k, x]) => row(`<b>${names[k] || k}</b>`, x)).join("") : ""}
+      ${Object.entries(c.dims).map(([d, x]) => row(`${esc(DIM_ZH[d] || d)} <span class="muted small">${esc(d)}</span>`, x, SANITY_DIMS.includes(d))).join("")}
+    </table>
+    <div class="muted small" style="margin-top:6px">区间来自配对的聚类 bootstrap：同一条提示词在两个运行里权重相同，题目难易带来的波动会抵消。区间不含 0 才算显著。同时比较 16 个维度时，偶尔有一个维度因为巧合显得显著是正常的。</div>`;
 }
 
 async function stopBatch(run) {
@@ -525,17 +581,20 @@ async function openBatchRun(run) {
     </div>
     ${rep && !rep.standard ? `<div class="banner warn">不是标准评测，分数不能直接和 VBench 排行榜比较：${esc(rep.nonstandard_reasons.join("；"))}</div>` : ""}
     ${d.fatal ? `<div class="banner bad">生成停止：${esc(d.fatal)}</div>` : ""}
-    ${rep && rep.overall ? `<div class="scores">${keys.map(([k, n]) => `<div class="score-box"><span class="muted small">${n}</span><b>${pctf(rep.overall[k])}</b></div>`).join("")}</div>`
+    ${rep && rep.overall ? `<div class="scores">${keys.map(([k, n]) => `<div class="score-box"><span class="muted small">${n}</span><b>${pctf(rep.overall[k])}</b><span class="muted small">${ciText((rep.overall_ci || {})[k])}</span></div>`).join("")}</div>`
       : rep ? `<div class="note">总分要等全部维度都有分：缺 ${esc(rep.missing_dimensions.join(", "))}</div>` : ""}
     ${progRow("生成", g.done, g.total)}
     <div class="muted small" style="margin-top:4px">失败 ${g.failed ?? 0} · 进行中 ${g.in_flight ?? 0} · 待提交 ${g.to_submit ?? "?"}${g.videos_per_hour ? ` · 每小时 ${g.videos_per_hour} 个` : ""}${g.eta_s ? ` · 预计还要 ${(g.eta_s / 3600).toFixed(1)} 小时` : ""}</div>
-    ${dims.length ? `<table class="dims"><tr><th>维度</th><th>分数</th><th>等级</th><th>视频（评测/生成/应有）</th><th>状态</th></tr>
-      ${dims.map(x => `<tr><td>${esc(x.name)} <span class="muted small">${esc(x.dimension)}</span></td>
-        <td class="num">${pctf(x.score)}</td><td class="tier ${tierClass(x.tier)}">${esc(x.tier || "—")}</td>
+    ${dims.length ? `<table class="dims"><tr><th>维度</th><th>分数 [95% 区间]</th><th>等级</th><th>视频（评测/生成/应有）</th><th>状态</th></tr>
+      ${dims.map(x => `<tr><td>${esc(x.name)} <span class="muted small">${esc(x.dimension)}</span>
+          ${x.sanity_only ? `<div class="small warn-text" title="${esc(x.sanity_only)}">仅作检查：${esc(x.sanity_only)}</div>` : ""}
+          ${x.ci_note ? `<div class="muted small">${esc(x.ci_note)}</div>` : ""}</td>
+        <td class="num">${pctf(x.score)} <span class="muted small">${ciText(x.ci)}</span></td><td class="tier ${tierClass(x.tier)}">${esc(x.tier || "—")}</td>
         <td class="num">${x.videos_expected != null ? `${x.videos_evaluated ?? "—"}/${x.videos_generated}/${x.videos_expected}` : "—"}</td>
         <td>${esc(stateZh[(evs[x.dimension] || {}).state || x.state] || (evs[x.dimension] || {}).state || x.state || "")}${(evs[x.dimension] || {}).seconds ? ` · ${evs[x.dimension].seconds}s` : ""}</td></tr>`).join("")}
       </table>` : ""}
-    ${rep && rep.generation && rep.generation.failure_reasons.length ? `<details open><summary>生成失败的原因</summary>${rep.generation.failure_reasons.map(([why, n]) => `<div class="small">${n} 个：${esc(why)}</div>`).join("")}</details>` : ""}
+    ${rep && rep.overall_ci !== undefined ? `<div class="muted small" style="margin-top:6px">区间按提示词做聚类 bootstrap，只说明换一批同类题目时分数会变化多少。标「仅作检查」的维度在近期模型上已经饱和或接近随机，不要用来区分模型。</div>` : ""}
+    ${rep && rep.generation && (rep.generation.failure_reasons || []).length ? `<details open><summary>生成失败的原因</summary>${rep.generation.failure_reasons.map(([why, n]) => `<div class="small">${n} 个：${esc(why)}</div>`).join("")}</details>` : ""}
     <details ${d.active ? "open" : ""}><summary>日志</summary><pre class="log">${esc(d.log.join("\n") || "（还没有输出）")}</pre></details>`;
   $("bDetail").dataset.run = run;
   const del = $("bDelete");

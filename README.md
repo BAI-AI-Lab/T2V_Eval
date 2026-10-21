@@ -7,6 +7,8 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 - **网页界面**：在浏览器里启停服务、提问、看日志和历史结果（含视频动图预览）。
 - **批量评测**（网页上的「批量评测」页，命令行是 `t2v-batch`）：在网页上添加被测模型的视频 API（base url、模型名、API key）后，按 VBench 全部题目批量生成视频，再在所有维度上评一遍、出报告。跑完的 T2V 运行可以当成 agent 的被评模型 `run:<运行名>`。见 [`batch/README.md`](batch/README.md)。
 
+改动记录见 [`LOGBOOK.md`](LOGBOOK.md)：每次改了什么、为什么改、怎么验证的。改进计划在 issue [#35](https://github.com/BAI-AI-Lab/T2V_Eval/issues/35)。
+
 这个仓库只放**我们自己写的代码和对上游的补丁**。上游代码、Python 环境和模型权重都在服务器上，不在仓库里。
 
 ## 评测维度
@@ -38,6 +40,11 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 | `overall_consistency` 整体一致性 | 视频整体是否符合提示词的语义和风格 | ViCLIP 视频-文本相似度 |
 
 不是用官方提示词生成的视频（自定义视频）只能评视频质量里除 `temporal_flickering` 以外的 6 个维度。
+
+**哪些维度已经区分不出模型：**
+- 在近期模型的视频上，`subject_consistency`、`motion_smoothness`、`overall_consistency` 判断视频好坏的准确率只有 54.0%、50.2%、54.4%，随机水平是 48.2%、46.2%、48.6%（UVE, arXiv 2503.09949 表 4）。
+- `background_consistency` 多数模型都在 97% 以上（VideoScore, arXiv 2406.15252）。
+- 批量评测报告把这 4 个维度标为「仅作检查」。它们仍然计入 VBench 总分，以便和排行榜比较，但不要用来区分模型。
 
 ### VBench-I2V（图生视频，9 个维度，和 VBench-I2V 排行榜一致）
 **视频与输入图的一致性**（I2V 专属 3 个）：
@@ -131,6 +138,9 @@ sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/
 - **lint**：Python 语法检查、`bash -n`、ShellCheck（只报错误级别）。
 - **patches**：`scripts/check_patches.sh`。
 - **secrets**：gitleaks。
-- **batch**：用模拟 API 测试批量生成的安全规则（`batch/tests/test_generate_mock.py`，不需要 GPU）。
+- **batch**：
+  - 用模拟 API 测试批量生成的安全规则（`batch/tests/test_generate_mock.py`）。
+  - 在模拟的 benchmark 上检查报告区间的覆盖率和运行对比（`batch/tests/test_stats.py`）。
+  - 两者都不需要 GPU。
 
 **下一步（CD）：** 合并到 `main` 后自动在服务器上运行 `deploy/install.sh`。这需要给 GitHub Actions 一个能登录服务器的方式（部署用的 SSH key 或 self-hosted runner），要先和管理员定好服务器的登录方式再加。
