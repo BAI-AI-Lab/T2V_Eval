@@ -100,6 +100,8 @@ agent 能评 VBench 16 个维度里除 `temporal_flickering` 以外的 15 个。
 - **结论段仍由规划模型自由撰写：** 措辞可能和证据表不一致，以证据表为准。
 - 无论哪个版本，都**不能代替 VBench 全量评测**。打分代码已和官方 VBench 逐行核对过。
 
+**回归测试：** `evaluation_agent/regress/` 用 17 个已知答案的问题，对比两个版本的等级准确率、区间覆盖率和 pass^k。改 agent 之前和之后各跑一次，见 USAGE_SERVER 的「Agent 回归测试」。
+
 详细说明（实测对比、补丁、自检脚本）见 [`vbench/USAGE_SERVER.md`](vbench/USAGE_SERVER.md) 的「用法四」。
 
 ## 快速开始（网页）

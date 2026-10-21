@@ -164,6 +164,40 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
   - 同一种子抽样顺序相同，跨轮不重复。
   - 过去 15 条 EA-3B 的原始输出都符合约束格式。
 
+### Agent 回归测试（`/opt/Evaluation-Agent/regress/`）
+用来检查改了 agent（runner、规划模型、提示词）以后，是变好了还是变坏了。
+
+**题目和标准答案：**
+- 题目在 `regress/golden.jsonl`：17 个问题，每个维度至少一个，其中几个是原版实测时出过错的问法。
+- 被评模型都是 `modelscope-official`，标准答案是 VBench 论文里 ModelScope 的全量分数（就是 agent 回放的那批官方视频）。
+- `run:<运行名>` 的问题会用那次批量评测的报告作为标准答案。
+
+**怎么跑：**
+```bash
+source /opt/miniforge3/bin/activate /opt/venvs/vbench
+/opt/Evaluation-Agent/open_ea.sh start                      # 先启动语言模型服务
+cd /opt/Evaluation-Agent/regress
+EVAL_GPU=1 python regress.py run --trials 3                 # 两个版本 × 17 题 × 3 次；可以 --only spatial_1,color 只跑几题
+python regress.py score                                     # 离线打分，写 report.md / report.json
+/opt/Evaluation-Agent/open_ea.sh stop
+```
+- 结果在 `/var/log/open-ea/regress/<版本>/<题目>/t<次>/`。
+- 已跑完的试跑会跳过，中断后用同样的命令接着跑。
+
+**指标：**
+- 按估计值得到的等级：完全对的比例、差一级以内的比例。
+- 改进版专有：区间盖住全量分数的比例、区间平均跨几个等级、定到单一等级的比例。
+- 是否看了问题相关的维度。
+- pass^k：k 次全对的问题比例（τ-bench, arXiv 2406.12045）。
+- 每次评测的视频数和秒数。
+
+**排除基础设施故障：** 因为取不到视频（比如 Drive 配额）而停下或崩溃的试跑单独计数，不算进上面的指标。
+
+**耗时和配额：**
+- 改进版每题约 5–8 分钟、几十个视频，原版每题 1–2 分钟。
+- 全套（17 题 × 3 次 × 2 个版本）预计 5–7 小时，要从 Google Drive 取几千个视频。
+- Drive 配额一天大约只够几百个，全套要分几天跑。2026-10-22 第一次跑到一半就用完了配额。
+
 ### Open-EA 实测（2026-10-15，被评模型 modelscope-official）
 两个问题都跑通，用时 20 秒和 95 秒。和 VBench 论文里 ModelScope 的全量分数比（等级按 agent 自带的 `vbench_dimension_scores.tsv` 划分）：
 
