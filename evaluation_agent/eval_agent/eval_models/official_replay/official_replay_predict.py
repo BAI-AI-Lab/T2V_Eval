@@ -1,9 +1,10 @@
 """Replay the official VBench sampled videos of a model instead of generating new ones.
 
 The Open-EA prompt agent only picks prompts from VBench_full_info.json, and VBench publishes the
-videos it sampled for exactly those prompts. For each prompt this serves the lowest-numbered
-official sample (normally `<prompt>-0.mp4`), pulled from the Google Drive archive by HTTP range
-request (see /opt/VBench/tools/remote_zip.py) and cached locally.
+videos it sampled for exactly those prompts. By default this serves the lowest-numbered official
+sample of a prompt (normally `<prompt>-0.mp4`); `predict(..., sample=i)` serves sample i, which the
+harness runner (t2v_agent.py) uses to draw from all 5. Videos are pulled from the Google Drive archive
+by HTTP range request (see /opt/VBench/tools/remote_zip.py) and cached locally.
 """
 import collections
 import os
@@ -36,10 +37,15 @@ class OfficialReplay:
             samples.sort()
         self.cache = os.path.join(CACHE_DIR, archive)
 
-    def predict(self, prompt, save_name):
+    def samples(self, prompt):
+        """The official sample indices that exist for this prompt."""
+        return sorted({i for i, _ in self.index.get(_key(prompt), [])})  # a prompt can sit in several folders
+
+    def predict(self, prompt, save_name, sample=None):
         if _key(prompt) not in self.index:
             raise KeyError(f"no official {self.archive_name} video for prompt: {prompt}")
-        member = self.index[_key(prompt)][0][1]
+        hits = self.index[_key(prompt)]
+        member = hits[0][1] if sample is None else dict(hits)[sample]
         cached = os.path.join(self.cache, member)
         if not (os.path.exists(cached) and os.path.getsize(cached) == self.archive.entries[member][3]):
             self.archive.extract(member, cached)

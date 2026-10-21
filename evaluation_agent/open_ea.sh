@@ -2,6 +2,8 @@
 # Open-EA (the fully local Evaluation Agent) on this server.
 #   open_ea.sh start                 start EA-3B (planner) + Qwen2.5-3B-Instruct (prompt picker) with vLLM, both on GPU $LLM_GPU
 #   open_ea.sh ask "<question>" [model]   run one evaluation on GPU $EVAL_GPU (default model: modelscope-official)
+#                                    EA_RUNNER=harness (default): t2v_agent.py, random sampling + confidence intervals
+#                                    EA_RUNNER=upstream: the original eval_agent_for_vbench_open.py, for comparison
 #   open_ea.sh stop                  stop both vLLM servers and free the GPU
 #   open_ea.sh status
 set -euo pipefail
@@ -37,7 +39,12 @@ case "${1:-}" in
     source /opt/miniforge3/bin/activate /opt/venvs/vbench
     set -u
     cd "$ROOT/eval_agent"
-    CUDA_VISIBLE_DEVICES=$EVAL_GPU python eval_agent_for_vbench_open.py --user_query "$2" --model "${3:-modelscope-official}"
+    case "${EA_RUNNER:-harness}" in
+      harness) script=t2v_agent.py ;;
+      upstream) script=eval_agent_for_vbench_open.py ;;
+      *) echo "EA_RUNNER must be harness or upstream" >&2; exit 1 ;;
+    esac
+    CUDA_VISIBLE_DEVICES=$EVAL_GPU python "$script" --user_query "$2" --model "${3:-modelscope-official}"
     ;;
   stop)
     pkill -f "vllm serve /opt/models/" && echo stopped || echo "nothing running"

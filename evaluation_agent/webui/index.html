@@ -109,6 +109,8 @@ table.dims td.num { font-variant-numeric: tabular-nums; }
 .score-box { background: var(--accent-weak); border-radius: 10px; padding: 10px 14px; min-width: 110px; }
 .score-box b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
 .warn-text { color: var(--warn); }
+.round .row { flex-wrap: wrap; }
+.round .pill { white-space: normal; }
 .confirm { display: flex; gap: 8px; align-items: flex-start; background: var(--warn-weak); color: var(--warn);
   border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-size: 13px; }
 .mrow { border-top: 1px solid var(--line); padding: 10px 0; }
@@ -156,12 +158,16 @@ textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; 
         <label class="field">被评模型<input id="model" list="models" value="modelscope-official" size="22"></label>
         <datalist id="models"></datalist>
         <label class="field">打分用的 GPU<select id="evalGpu"></select></label>
+        <label class="field">agent 版本<select id="runner">
+          <option value="harness">改进版：随机抽样 + 置信区间（默认）</option>
+          <option value="upstream">原版：由语言模型挑题（只用来对比）</option></select></label>
         <button class="primary" id="btnAsk" style="margin-top:18px">开始评测</button>
       </div>
       <div id="askMsg" class="small" style="margin-top:8px"></div>
       <div class="note">问题要和 VBench 的 15 个维度相关（主体一致性、颜色、空间关系、多物体、人物动作、美学质量等）。
         <code>modelscope-official</code> 用的是 VBench 官方给 ModelScope 生成好的视频。
-        agent 每轮只看 3 个左右的视频，结论偏乐观，适合快速摸底，不能代替全量评测。</div>
+        改进版随机抽视频，每次最多评 24 个视频再汇报，并给出对全量分数的 95% 区间；区间跨好几档时，等级就写「未定」。
+        原版由语言模型挑题、每轮只看 3 个左右的视频，结论偏乐观，只用来对比。两者都不能代替全量评测。</div>
     </section>
   </div>
 
@@ -362,12 +368,26 @@ async function openRun(model, dir) {
   try { d = await api(`/api/run/${encodeURIComponent(model)}/${encodeURIComponent(dir)}`); }
   catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const enc = s => encodeURIComponent(s);
+  const STOP = {tier_decided: "区间已落进一个等级", call_budget: "达到本轮视频上限", population_exhausted: "这个维度的视频都评完了",
+                full_results: "直接用批量评测的全部结果"};
+  const tierSpan = h => !h.tiers || !h.tiers.length ? "" : h.decided
+    ? `<span class="tier ${tierClass(h.tiers[0])}">${esc(h.tiers[0])}</span>`
+    : `<span class="tier">${esc(h.tiers[0])} – ${esc(h.tiers[h.tiers.length - 1])}</span>（未定）`;
+  const harnessPill = h => h.mode === "full_results"
+    ? `<span class="pill" title="${esc(STOP.full_results)}">精确 ${fmt(h.estimate)}（全部 ${h.n} 个视频）· ${tierSpan(h)}</span>`
+    : `<span class="pill" title="95% 置信区间，对每一轮都成立">到本轮为止 ${fmt(h.estimate)} [${fmt(h.ci[0])}, ${fmt(h.ci[1])}] · ${tierSpan(h)}</span>
+       <span class="pill">视频 ${h.n}/${h.population} · ${esc(STOP[h.stop] || h.stop || "")}</span>`;
+  const evidence = (d.final.evidence || []).length ? `<table class="dims"><tr><th>维度</th><th>估计 [95% 区间]</th><th>等级</th><th>视频</th></tr>
+    ${d.final.evidence.map(h => `<tr><td>${esc(h.dimension)}</td>
+      <td class="num">${fmt(h.estimate)}${h.mode === "full_results" ? "（精确）" : ` <span class="muted small">[${fmt(h.ci[0])}, ${fmt(h.ci[1])}]</span>`}</td>
+      <td>${tierSpan(h)}</td><td class="num">${h.n}/${h.population}</td></tr>`).join("")}</table>
+    <div class="muted small" style="margin-top:4px">这张表由代码根据抽样结果生成，不是语言模型写的。等级「未定」表示区间跨了好几档，单看这些视频不能下等级结论。</div>` : "";
   const rounds = d.rounds.map(r => `
     <div class="round">
       <div class="row" style="justify-content:space-between">
         <h3>第 ${esc(r.round)} 轮 · ${esc(r.tool_zh)} <span class="muted small">${esc(r.tool)}</span></h3>
         <div class="row">
-          <span class="pill">本轮 ${fmt(r.overall)} · <span class="tier ${tierClass(r.tier)}">${esc(r.tier || "")}</span></span>
+          ${r.harness ? harnessPill(r.harness) : `<span class="pill">本轮 ${fmt(r.overall)} · <span class="tier ${tierClass(r.tier)}">${esc(r.tier || "")}</span></span>`}
           ${r.paper != null ? `<span class="pill" title="VBench 论文：全部提示词 × 每条 5 个视频">论文全量 ${fmt(r.paper)} · <span class="tier ${tierClass(r.paper_tier)}">${esc(r.paper_tier || "")}</span></span>` : ""}
         </div>
       </div>
@@ -383,11 +403,15 @@ async function openRun(model, dir) {
         </div>`).join("")}</div>
     </div>`).join("");
   box.innerHTML = `
-    <div class="muted small">${esc(d.time || "")} · 被评模型 <code>${esc(d.model)}</code>${d.final.elapsed ? ` · 用时 ${Math.round(d.final.elapsed)} 秒` : ""}</div>
+    <div class="muted small">${esc(d.time || "")} · 被评模型 <code>${esc(d.model)}</code>${d.final.elapsed ? ` · 用时 ${Math.round(d.final.elapsed)} 秒` : ""}
+      · ${d.harness ? `改进版（抽样种子 <code>${esc(d.harness.seed)}</code>）` : "原版"}</div>
     <h2 style="margin-top:6px">${esc(d.question)}</h2>
     ${d.complete ? `<div class="summary"><b>agent 的结论</b><div style="margin-top:4px">${esc(d.final.summary)}</div></div>`
                  : `<div class="banner bad">这次评测没有跑完，下面是已经完成的轮次。</div>`}
-    ${d.model === "modelscope-official" ? `<div class="note">「论文全量」是 VBench 论文里 ModelScope 用全部提示词、每条 5 个视频算出的分数；agent 每轮只看几个视频，两者可以差好几个等级。</div>` : ""}
+    ${evidence}
+    ${d.model === "modelscope-official" ? `<div class="note">「论文全量」是 VBench 论文里 ModelScope 用全部提示词、每条 5 个视频算出的分数。${d.harness
+      ? "改进版的区间是对这个全量分数的 95% 置信区间。"
+      : "原版 agent 每轮只看几个视频、由语言模型挑题，两者可以差好几个等级。"}</div>` : ""}
     ${rounds || `<div class="empty">没有打分记录。</div>`}`;
 }
 
@@ -765,7 +789,8 @@ $("btnAsk").onclick = async () => {
   msg.textContent = "";
   $("btnAsk").disabled = true;
   try {
-    const r = await api("/api/ask", {question: $("question").value, model: $("model").value.trim(), gpu: $("evalGpu").value});
+    const r = await api("/api/ask", {question: $("question").value, model: $("model").value.trim(), gpu: $("evalGpu").value,
+                                     runner: $("runner").value});
     jobId = r.id; lastJobRunning = true;
     msg.innerHTML = `<span style="color:var(--ok)">已提交。</span>`;
     $("jobErr").hidden = true; $("jobHint").innerHTML = "";
