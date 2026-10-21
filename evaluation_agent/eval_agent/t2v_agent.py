@@ -81,6 +81,7 @@ class HarnessAgent(OpenEvalAgent):
                 use_history=True, temp=args.temperature, base_url=args.planner_base_url,
                 model_name=args.planner_model)
         self.args = args
+        self.exit_code = 0  # 3: stopped because videos could not be obtained
         self.seed = args.seed or hashlib.sha256(os.urandom(16)).hexdigest()[:12]
         self.tiers = load_tiers(args.score_table)
         self.samples = {}   # dim -> DimensionSample
@@ -114,23 +115,32 @@ class HarnessAgent(OpenEvalAgent):
             s = self.samples[tool] = DimensionSample(tool, load_prompts(FULL_INFO, tool), self.available,
                                                      self.seed, self.args.alpha)
         bounds = self.tiers[tool]
-        new, stop = [], None
+        new, stop, failures = [], None, []
         while True:
             batch = s.next_batch(min(self.args.batch, self.args.max_videos - len(new)))
             if not batch:
                 stop = "population_exhausted"
                 break
-            pairs = []
+            pairs, got = [], []
             for prompt, sample in batch:
-                path = self.fetch(prompt, sample, folder)
+                try:
+                    path = self.fetch(prompt, sample, folder)
+                except Exception as e:  # noqa: BLE001 -- e.g. Google Drive quota, a failed generation
+                    # skipping is unbiased as long as the failure does not depend on the video's score
+                    failures.append({"prompt": prompt, "sample": sample, "error": f"{type(e).__name__}: {e}"[:300]})
+                    continue
                 pair = {"prompt": prompt, "content_path": path}
                 if s.aux.get(prompt) is not None:
                     pair["auxiliary_info"] = s.aux[prompt]
                 pairs.append(pair)
+                got.append((prompt, sample))
+            if not pairs:
+                stop = "videos_unavailable"
+                break
             scored = self.tools.eval(tool, pairs)["score"][1]
             by_path = {os.path.realpath(r["video_path"]): r for r in scored}
             records = []
-            for (prompt, sample), pair in zip(batch, pairs):
+            for (prompt, sample), pair in zip(got, pairs):
                 r = by_path.get(os.path.realpath(pair["content_path"]))
                 if r is not None:  # e.g. color drops videos where no object is detected
                     records.append({"prompt": prompt, "sample": sample, "video_path": pair["content_path"],
@@ -145,6 +155,9 @@ class HarnessAgent(OpenEvalAgent):
                 stop = "call_budget"
                 break
         ev = evidence(s, bounds, stop)
+        if failures:
+            ev["unavailable"] = len(failures)
+            ev["unavailable_examples"] = failures[:3]
         return ev, new
 
     def full_dimension(self, tool, folder):
@@ -170,6 +183,11 @@ class HarnessAgent(OpenEvalAgent):
 
     def observation(self, tool, ev, records):
         display, reference = self._format_reference_table(self._scores, tool)
+        if ev["estimate"] is None:
+            why = (ev.get("unavailable_examples") or [{}])[0].get("error", "unknown error")
+            return (f"<information>Scoring Reference Table of '{display}': {reference}\n\nResults:\n"
+                    f"- No video of this dimension could be obtained, so it was not scored ({why}).\n"
+                    f"- Do not draw conclusions about this dimension.\n</information>")
         if ev["mode"] == "full_results":
             listed = [{"prompt": r["prompt"], "video_results": r["prompt_mean"]} for r in records]
         else:
@@ -222,6 +240,17 @@ class HarnessAgent(OpenEvalAgent):
             plan["selected_prompts"] = [{"prompt": r["prompt"], "sample": r["sample"]} for r in records]
             plan["observation"] = self.observation(tool, ev, records)
             transcript.append(plan)
+            if ev["estimate"] is None:
+                # an infrastructure failure (e.g. Google Drive quota), not a property of the model: stop here rather
+                # than let the planner read "no data" as "the model failed" (it did, in testing)
+                why = (ev.get("unavailable_examples") or [{}])[0].get("error", "no videos")
+                transcript.append({"stopped": "videos_unavailable", "dimension": tool, "error": why,
+                                   "elapsed_seconds": time.time() - started, "evidence": list(self.evidence.values())})
+                save_json(transcript, result_file)
+                print(f"Stopped: no video of {tool} could be obtained ({why}).")
+                print(f"Partial results saved to {result_file}")
+                self.exit_code = 3
+                return transcript
             save_json(transcript, result_file)
             planner_input = plan["observation"]
             rounds += 1
@@ -232,8 +261,10 @@ def main():
     args.output_dir = args.output_dir.resolve()
     args.score_table = args.score_table.resolve()
     os.chdir(SCRIPT_DIR)  # the model and metric adapters resolve their assets relative to eval_agent/
-    HarnessAgent(args).run(args.user_query)
+    agent = HarnessAgent(args)
+    agent.run(args.user_query)
+    return agent.exit_code
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

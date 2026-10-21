@@ -369,17 +369,19 @@ async function openRun(model, dir) {
   catch (e) { box.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const enc = s => encodeURIComponent(s);
   const STOP = {tier_decided: "区间已落进一个等级", call_budget: "达到本轮视频上限", population_exhausted: "这个维度的视频都评完了",
-                full_results: "直接用批量评测的全部结果"};
+                full_results: "直接用批量评测的全部结果", videos_unavailable: "取不到视频，停止"};
   const tierSpan = h => !h.tiers || !h.tiers.length ? "" : h.decided
     ? `<span class="tier ${tierClass(h.tiers[0])}">${esc(h.tiers[0])}</span>`
     : `<span class="tier">${esc(h.tiers[0])} – ${esc(h.tiers[h.tiers.length - 1])}</span>（未定）`;
-  const harnessPill = h => h.mode === "full_results"
+  const harnessPill = h => !h.ci
+    ? `<span class="pill bad" title="${esc(((h.unavailable_examples || [])[0] || {}).error || "")}">没有取到视频，这个维度没有分数</span>`
+    : h.mode === "full_results"
     ? `<span class="pill" title="${esc(STOP.full_results)}">精确 ${fmt(h.estimate)}（全部 ${h.n} 个视频）· ${tierSpan(h)}</span>`
     : `<span class="pill" title="95% 置信区间，对每一轮都成立">到本轮为止 ${fmt(h.estimate)} [${fmt(h.ci[0])}, ${fmt(h.ci[1])}] · ${tierSpan(h)}</span>
-       <span class="pill">视频 ${h.n}/${h.population} · ${esc(STOP[h.stop] || h.stop || "")}</span>`;
+       <span class="pill">视频 ${h.n}/${h.population} · ${esc(STOP[h.stop] || h.stop || "")}${h.unavailable ? ` · ${h.unavailable} 个取不到` : ""}</span>`;
   const evidence = (d.final.evidence || []).length ? `<table class="dims"><tr><th>维度</th><th>估计 [95% 区间]</th><th>等级</th><th>视频</th></tr>
     ${d.final.evidence.map(h => `<tr><td>${esc(h.dimension)}</td>
-      <td class="num">${fmt(h.estimate)}${h.mode === "full_results" ? "（精确）" : ` <span class="muted small">[${fmt(h.ci[0])}, ${fmt(h.ci[1])}]</span>`}</td>
+      <td class="num">${!h.ci ? "没有取到视频" : `${fmt(h.estimate)}${h.mode === "full_results" ? "（精确）" : ` <span class="muted small">[${fmt(h.ci[0])}, ${fmt(h.ci[1])}]</span>`}`}</td>
       <td>${tierSpan(h)}</td><td class="num">${h.n}/${h.population}</td></tr>`).join("")}</table>
     <div class="muted small" style="margin-top:4px">这张表由代码根据抽样结果生成，不是语言模型写的。等级「未定」表示区间跨了好几档，单看这些视频不能下等级结论。</div>` : "";
   const rounds = d.rounds.map(r => `
@@ -407,7 +409,9 @@ async function openRun(model, dir) {
       · ${d.harness ? `改进版（抽样种子 <code>${esc(d.harness.seed)}</code>）` : "原版"}</div>
     <h2 style="margin-top:6px">${esc(d.question)}</h2>
     ${d.complete ? `<div class="summary"><b>agent 的结论</b><div style="margin-top:4px">${esc(d.final.summary)}</div></div>`
-                 : `<div class="banner bad">这次评测没有跑完，下面是已经完成的轮次。</div>`}
+                 : d.final.stopped === "videos_unavailable"
+                   ? `<div class="banner bad">这次评测提前停下了：取不到被评模型的视频，所以没有生成结论。这是取视频的问题（比如 Google Drive 配额用完了），不代表模型的表现。<div class="small" style="margin-top:4px">错误：<code>${esc(d.final.error || "")}</code></div></div>`
+                   : `<div class="banner bad">这次评测没有跑完，下面是已经完成的轮次。</div>`}
     ${evidence}
     ${d.model === "modelscope-official" ? `<div class="note">「论文全量」是 VBench 论文里 ModelScope 用全部提示词、每条 5 个视频算出的分数。${d.harness
       ? "改进版的区间是对这个全量分数的 95% 置信区间。"

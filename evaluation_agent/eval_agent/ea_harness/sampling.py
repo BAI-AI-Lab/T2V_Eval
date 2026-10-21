@@ -132,6 +132,8 @@ def describe(ev, alpha=0.05):
                 f"- Tier: {ev['tiers'][0]}."]
     lines = [f"- Videos scored for this dimension so far: {ev['n']}, drawn uniformly at random without replacement "
              f"from its {ev['population']} benchmark videos (prompts x samples), so the average is unbiased."]
+    if ev.get("unavailable"):
+        lines.append(f"- {ev['unavailable']} drawn videos could not be obtained this round and were skipped.")
     if ev["ci"]:
         lo, hi = ev["ci"]
         lines.append(f"- {pct}% confidence interval for the full-benchmark score: [{lo:.4f}, {hi:.4f}] "

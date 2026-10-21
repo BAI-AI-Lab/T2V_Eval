@@ -149,6 +149,9 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
 
 - **只约束标签结构，不约束维度名字：** 同一个空间关系问题各采样 30 次，EA-3B 选「空间关系 / 场景 / 无法识别」的次数分别是：不约束 25/3/2，只约束结构 25/3/2，名字白名单 19/11/0。白名单会把模型想写的非标准名字（例如 "Basic Spatial Relationships"）推到别的合法名字上，所以没有用。
 - **vLLM 字段名：** vLLM 0.31 会执行 `structured_outputs: {"regex": ...}`，而旧字段名 `guided_regex` 被悄悄忽略、不报错，所以只用前者。
+- **取不到视频时：**
+  - 比如 Google Drive 配额用完。抽到的视频取不到就跳过，并记在 `harness.unavailable` 里；跳过和视频的分数无关，估计不会偏。
+  - 一个维度一个视频都取不到时，整次评测停下（`stopped: videos_unavailable`，退出码 3），不让规划模型把「没有数据」写成「模型不行」。
 - **`color` 维度：** 检测不到物体的视频不计入平均，事先不知道有多少个，所以改用放回抽样版本的区间，更保守。
 - **结果文件：** 第一项多了 `harness`（种子、批大小等）；每轮多了 `harness`（估计、区间、等级范围、视频数、停止原因）；最后一步多了 `evidence`。`eval_results.score` 仍是 `[估计, 本轮的视频]`，旧的读取代码照常能用。
 - **实测（2026-10-22，modelscope-official，GPU 1 打分）：**
