@@ -23,7 +23,7 @@ import model_config
 
 ROOT = "/opt/Evaluation-Agent"
 AGENT = f"{ROOT}/eval_agent"
-RESULTS = f"{AGENT}/eval_vbench_results"
+RESULTS = os.environ.get("EA_RESULTS_DIR", f"{AGENT}/eval_vbench_results")
 OPEN_EA = f"{ROOT}/open_ea.sh"
 LOG_DIR = "/var/log/open-ea"
 JOB_DIR = f"{LOG_DIR}/webui_jobs"
@@ -112,7 +112,8 @@ def gpus():
 
 def external_runs(own_pid):
     """Open-EA runs started from a terminal (not by this UI)."""
-    out = subprocess.run(["pgrep", "-f", "python eval_agent_for_vbench_open.py"], capture_output=True, text=True).stdout
+    out = subprocess.run(["pgrep", "-f", r"python (eval_agent_for_vbench_open|t2v_agent)\.py"],
+                         capture_output=True, text=True).stdout
     pids = [int(p) for p in out.split()]
     if own_pid:
         own = set(subprocess.run(["pgrep", "-s", str(own_pid)], capture_output=True, text=True).stdout.split())
@@ -264,12 +265,18 @@ def stop_llm(reason=""):
     return 200, {"ok": True, "message": (r.stdout or r.stderr).strip()}
 
 
-def ask(question, model, eval_gpu):
+RUNNERS = ("harness", "upstream")  # open_ea.sh EA_RUNNER: t2v_agent.py (default) or the original runner
+
+
+def ask(question, model, eval_gpu, runner="harness"):
     question = " ".join(str(question or "").split())
     if not question or len(question) > 500:
         return 400, {"error": "问题不能为空，最多 500 个字符"}
     if model not in MODELS and model not in batch_api.replayable_runs():
         return 400, {"error": f"未注册的被评模型：{model}"}
+    runner = runner or "harness"
+    if runner not in RUNNERS:
+        return 400, {"error": f"agent 版本只能是 {' / '.join(RUNNERS)}"}
     with S.lock:
         if job_running():
             return 409, {"error": "已经有一个评测在跑，等它结束再提交"}
@@ -280,7 +287,8 @@ def ask(question, model, eval_gpu):
         os.makedirs(JOB_DIR, exist_ok=True)
         job_id = time.strftime("%Y%m%d-%H%M%S")
         log_path = f"{JOB_DIR}/{job_id}.log"
-        proc = subprocess.Popen([OPEN_EA, "ask", question, model], env={**os.environ, "EVAL_GPU": str(eval_gpu)},
+        proc = subprocess.Popen([OPEN_EA, "ask", question, model],
+                                env={**os.environ, "EVAL_GPU": str(eval_gpu), "EA_RUNNER": runner},
                                 cwd=ROOT, stdout=open(log_path, "w"), stderr=subprocess.STDOUT,
                                 stdin=subprocess.DEVNULL, start_new_session=True)
         S.job = {"id": job_id, "question": question, "model": model, "eval_gpu": eval_gpu, "proc": proc,
@@ -378,6 +386,7 @@ def runs():
                 row["summary"] = last.get("summary")
                 row["elapsed"] = last.get("elapsed_seconds")
                 row["complete"] = bool(last.get("summary"))
+                row["runner"] = "harness" if (data[0] or {}).get("harness") else "upstream"
             rows.append(row)
     rows.sort(key=lambda r: r["dir"], reverse=True)
     return rows
@@ -396,7 +405,8 @@ def run_detail(model, run_dir):
         res = step.get("eval_results")
         if not res:
             final = {"thought": step.get("thought"), "summary": step.get("summary"),
-                     "elapsed": step.get("elapsed_seconds")}
+                     "elapsed": step.get("elapsed_seconds"),
+                     "evidence": step.get("evidence") or final.get("evidence")}
             continue
         tool = step.get("tool")
         score = res.get("score") if isinstance(res, dict) else None
@@ -411,9 +421,11 @@ def run_detail(model, run_dir):
         paper = PAPER_MODELSCOPE.get(tool) if model == "modelscope-official" else None
         rounds.append({"round": step.get("round"), "tool": tool, "tool_zh": DIM_ZH.get(tool, tool),
                        "thought": step.get("thought"), "overall": overall, "tier": tier_of(tool, overall),
-                       "paper": paper, "paper_tier": tier_of(tool, paper), "videos": videos})
+                       "paper": paper, "paper_tier": tier_of(tool, paper), "videos": videos,
+                       "harness": step.get("harness")})
     return 200, {"model": model, "dir": run_dir, "time": run_time(run_dir),
                  "question": (data[0] or {}).get("user_query"), "rounds": rounds, "final": final,
+                 "harness": (data[0] or {}).get("harness"),
                  "complete": bool(final.get("summary"))}
 
 
@@ -588,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/llm/stop":
                 return self._send(*stop_llm())
             if self.path == "/api/ask":
-                return self._send(*ask(body.get("question"), body.get("model"), gpu))
+                return self._send(*ask(body.get("question"), body.get("model"), gpu, body.get("runner")))
             if self.path == "/api/batch/estimate":
                 return self._send(*batch_api.estimate(body))
             if self.path == "/api/batch/start":

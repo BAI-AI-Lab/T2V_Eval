@@ -2,7 +2,8 @@
 about a model that was batch-generated without calling its API again.
 
 For each prompt the agent picks, this serves the lowest-numbered video of that prompt from
-/opt/t2v_runs/<run>/videos/ (VBench naming, `<prompt>-<i>.mp4`). Only T2V runs over the whole prompt list
+/opt/t2v_runs/<run>/videos/ (VBench naming, `<prompt>-<i>.mp4`); `predict(..., sample=i)` serves
+sample i (the harness runner, t2v_agent.py, draws from all of them). Only T2V runs over the whole prompt list
 are useful: the agent can pick any VBench prompt.
 """
 import collections
@@ -32,9 +33,14 @@ class RunReplay:
         for samples in self.index.values():
             samples.sort()
 
-    def predict(self, prompt, save_name):
+    def samples(self, prompt):
+        """The sample indices this run has a video for."""
+        return sorted({i for i, _ in self.index.get(_key(prompt), [])})  # a prompt can sit in several folders
+
+    def predict(self, prompt, save_name, sample=None):
         hits = self.index.get(_key(prompt))
         if not hits:
             raise KeyError(f"batch run {self.run} has no video for prompt: {prompt} "
                            "(it failed, or the run covered only part of the prompt list)")
-        shutil.copyfile(os.path.join(self.videos, hits[0][1]), save_name)
+        name = hits[0][1] if sample is None else dict(hits)[sample]
+        shutil.copyfile(os.path.join(self.videos, name), save_name)

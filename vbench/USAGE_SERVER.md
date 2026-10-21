@@ -137,6 +137,30 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
 ```
 结果（每轮选的维度、提示词、分数和最后的结论）保存在 `eval_agent/eval_vbench_results/modelscope-official/<时间>-<问题>/eval_results.json`。
 
+### 改进版 runner（`t2v_agent.py`，默认）
+`open_ea.sh ask` 默认用 `eval_agent/t2v_agent.py`；`EA_RUNNER=upstream` 换回原版 `eval_agent_for_vbench_open.py`。两者用同一个规划模型 EA-3B、同样 15 个打分工具、同样的结果格式，网页都能显示。改进版的不同：
+
+| 改了什么 | 怎么做 | 依据 |
+|---|---|---|
+| 谁来挑视频（#12、#14） | 代码从这个维度全部「提示词 × 5 个样本」里，按带种子的随机顺序不放回地抽；不再用 Qwen2.5-3B 挑题；同一维度的后续轮次接着抽，不会重复 | Kossen et al., Active Testing, ICML 2021：有选择地挑测试题会让估计有偏；tinyBenchmarks（ICML 2024）用均匀随机抽样作为无偏基线 |
+| 区间和停止（#13） | 每批 8 个视频后，算对全量分数的 95% 置信序列（不放回抽样版本）；区间落进一个等级就停，每次最多 24 个视频 | Waudby-Smith & Ramdas, Confidence sequences for sampling without replacement, NeurIPS 2020；Estimating means of bounded random variables by betting, JRSS-B 2024。实现是 confseq（MIT）里 `betting_cs` 的精简版 `ea_harness/confseq_lite.py`，和原版逐点一致 |
+| `run:` 运行（#15） | 这个维度已评测过时，直接读 `/opt/t2v_runs/<运行>/eval/<维度>/` 的逐视频结果，给出精确分数、最弱和最强的 5 条提示词 | — |
+| 规划输出（#19） | vLLM structured outputs 约束 `<think>…</think><tool>…</tool>` 或 `<summary>…</summary>` 的标签结构 | XGrammar（MLSys 2025）是 vLLM 默认的约束解码后端 |
+
+- **只约束标签结构，不约束维度名字：** 同一个空间关系问题各采样 30 次，EA-3B 选「空间关系 / 场景 / 无法识别」的次数分别是：不约束 25/3/2，只约束结构 25/3/2，名字白名单 19/11/0。白名单会把模型想写的非标准名字（例如 "Basic Spatial Relationships"）推到别的合法名字上，所以没有用。
+- **vLLM 字段名：** vLLM 0.31 会执行 `structured_outputs: {"regex": ...}`，而旧字段名 `guided_regex` 被悄悄忽略、不报错，所以只用前者。
+- **`color` 维度：** 检测不到物体的视频不计入平均，事先不知道有多少个，所以改用放回抽样版本的区间，更保守。
+- **结果文件：** 第一项多了 `harness`（种子、批大小等）；每轮多了 `harness`（估计、区间、等级范围、视频数、停止原因）；最后一步多了 `evidence`。`eval_results.score` 仍是 `[估计, 本轮的视频]`，旧的读取代码照常能用。
+- **实测（2026-10-22，modelscope-official，GPU 1 打分）：**
+  - 问空间关系：3 轮共 72 个视频，用时 7 分钟，估计 0.286，区间 [0.109, 0.380]，等级 Low–Very Low。论文分数 0.3368 在区间内。
+  - 另一个问题被规划模型带到了「场景」：72 个视频，估计 0.352，区间 [0.251, 0.524]，论文 0.3926 也在区间内。
+  - `run:` 查询（全量规模的模拟运行）：3 个维度用时 6 秒。
+- **自检：** `python /opt/Evaluation-Agent/tests/test_harness.py`，不需要 GPU，CI 也会跑。
+  - 和 confseq 的参考值一致。
+  - 按停止规则中途停下时，模拟 300 次的覆盖率是 97.3%。
+  - 同一种子抽样顺序相同，跨轮不重复。
+  - 过去 15 条 EA-3B 的原始输出都符合约束格式。
+
 ### Open-EA 实测（2026-10-15，被评模型 modelscope-official）
 两个问题都跑通，用时 20 秒和 95 秒。和 VBench 论文里 ModelScope 的全量分数比（等级按 agent 自带的 `vbench_dimension_scores.tsv` 划分）：
 

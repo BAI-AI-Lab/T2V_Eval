@@ -60,3 +60,5 @@ jobs:
         run: python batch/tests/test_generate_mock.py
       - name: Report intervals and run comparison (coverage on simulated benchmarks)
         run: python batch/tests/test_stats.py
+      - name: Agent harness (confidence sequences, sampling, planner format, run results)
+        run: python evaluation_agent/tests/test_harness.py
