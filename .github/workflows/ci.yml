@@ -58,3 +58,5 @@ jobs:
         run: pip install requests numpy opencv-python-headless
       - name: Batch generation against the mock API (resume, failures, rate limits, request formats)
         run: python batch/tests/test_generate_mock.py
+      - name: Report intervals and run comparison (coverage on simulated benchmarks)
+        run: python batch/tests/test_stats.py

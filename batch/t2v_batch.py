@@ -6,6 +6,7 @@ every dimension with VBench and write a report.
   t2v-batch generate --model M --suite t2v [--yes]   resumable; rerun the same command to continue
   t2v-batch evaluate --run RUN                       all dimensions, one per free GPU (resumable)
   t2v-batch report   --run RUN
+  t2v-batch compare  --run A --vs B [--json]         B - A per dimension with 95% intervals (same prompts)
   t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
   t2v-batch status   --run RUN | list | stop --run RUN
 
@@ -258,6 +259,12 @@ def cmd_report(args):
     print(report.write(run_dir(args.run)))
 
 
+def cmd_compare(args):
+    import report
+    c = report.compare(run_dir(args.run), run_dir(args.vs))
+    print(json.dumps(c, ensure_ascii=False, indent=1) if args.json else report.compare_markdown(c))
+
+
 def cmd_run(args):
     args.run = args.run or default_run(args)
     rc = cmd_generate(args)
@@ -298,6 +305,10 @@ def main():
     p.add_argument("--dims", default=None, help="comma-separated subset of dimensions")
     for name in ("report", "status", "stop"):
         sub.add_parser(name).add_argument("--run", required=True)
+    p = sub.add_parser("compare")
+    p.add_argument("--run", required=True, help="run A")
+    p.add_argument("--vs", required=True, help="run B; differences are B - A")
+    p.add_argument("--json", action="store_true")
     sub.add_parser("list")
     args = ap.parse_args()
     sys.exit(globals()[f"cmd_{args.cmd}"](args) or 0)
