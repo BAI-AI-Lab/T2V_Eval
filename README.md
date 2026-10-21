@@ -9,6 +9,48 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 
 这个仓库只放**我们自己写的代码和对上游的补丁**。上游代码、Python 环境和模型权重都在服务器上，不在仓库里。
 
+## 评测维度
+每个维度单独打分，分数越高越好。下面「怎么算」一栏写的是 VBench 官方代码用的模型或方法。
+
+### VBench（文生视频，16 个维度）
+**视频质量**：不看提示词，只看视频本身。
+| 维度 | 评什么 | 怎么算 |
+|---|---|---|
+| `subject_consistency` 主体一致性 | 主体（人、动物、物体）在整段视频里外观是否保持不变 | 相邻帧、首帧与各帧的 DINO 特征相似度 |
+| `background_consistency` 背景一致性 | 背景是否保持稳定 | 帧间 CLIP 特征相似度 |
+| `temporal_flickering` 时间闪烁 | 静态画面里有没有局部细节的闪烁 | 相邻帧像素的平均绝对差；只用静态视频，先过滤掉有运动的 |
+| `motion_smoothness` 运动平滑度 | 运动是否连贯、符合物理 | 用 AMT 插帧模型补出中间帧，和真实帧比较 |
+| `dynamic_degree` 动态程度 | 视频是否真的在动，而不是几乎静止 | RAFT 光流，算有明显运动的视频占比 |
+| `aesthetic_quality` 美学质量 | 构图、色彩、光影等观感 | 逐帧用 LAION 美学评分模型（基于 CLIP） |
+| `imaging_quality` 成像质量 | 过曝、噪声、模糊等失真 | 逐帧用 MUSIQ 画质模型 |
+
+**与提示词的一致性**：每个维度有专门的提示词。
+| 维度 | 评什么 | 怎么算 |
+|---|---|---|
+| `object_class` 物体类别 | 提示词要求的物体有没有生成出来 | GRiT 检测 |
+| `multiple_objects` 多物体 | 提示词里的多个物体是否同时出现 | GRiT 检测 |
+| `human_action` 人物动作 | 人物动作是否符合提示词 | UMT 动作识别（Kinetics 类别） |
+| `color` 颜色 | 物体颜色是否符合提示词 | GRiT 检测并描述物体颜色 |
+| `spatial_relationship` 空间关系 | 左右、上下等位置关系是否正确 | GRiT 检测框的相对位置 |
+| `scene` 场景 | 场景是否符合提示词 | Tag2Text 生成描述，和提示词对比 |
+| `appearance_style` 画面风格 | 油画、水彩等风格是否符合提示词 | 逐帧 CLIP 图文相似度 |
+| `temporal_style` 时间风格 | 镜头运动、慢动作等时间上的风格是否符合提示词 | ViCLIP 视频-文本相似度 |
+| `overall_consistency` 整体一致性 | 视频整体是否符合提示词的语义和风格 | ViCLIP 视频-文本相似度 |
+
+不是用官方提示词生成的视频（自定义视频）只能评视频质量里除 `temporal_flickering` 以外的 6 个维度。
+
+### VBench-I2V（图生视频，9 个维度，和 VBench-I2V 排行榜一致）
+**视频与输入图的一致性**（I2V 专属 3 个）：
+| 维度 | 评什么 | 怎么算 |
+|---|---|---|
+| `i2v_subject` 主体一致性（对输入图） | 视频里的主体是否和输入图里的一致 | 输入图与各帧的 DINO 特征相似度 |
+| `i2v_background` 背景一致性（对输入图） | 视频的背景是否和输入图一致 | 输入图与各帧的 DreamSim 相似度 |
+| `camera_motion` 镜头运动 | 镜头是否按提示词运动（左右摇、上下摇、推拉、静止） | CoTracker 跟踪点的运动方向 |
+
+**视频质量**（6 个）：`subject_consistency`、`background_consistency`、`motion_smoothness`、`dynamic_degree`、`aesthetic_quality`、`imaging_quality`，含义同上表。
+
+I2V 官方提示词和图片共 1,118 条，图片有 1:1、8:5、7:4、16:9、3:2 五种裁剪比例，按被测模型的默认比例选。用法见 [`vbench/USAGE_SERVER.md`](vbench/USAGE_SERVER.md) 的「用法三」。
+
 ## Evaluation Agent 简介
 [Evaluation Agent](https://github.com/Vchitect/Evaluation-Agent) 是 VBench 团队的评测 agent（ACL 2025）。VBench 全量评测要把每个维度的全部提示词各生成 5 个视频；agent 只抽少量视频，几十秒到几分钟就能给出一个初步判断。
 
@@ -17,6 +59,8 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 2. 从这个维度的官方提示词里挑 3–9 条；
 3. 让被评模型生成这几条的视频（每条 1 个），用 VBench 打分；
 4. 根据分数决定下一轮查什么，最后写一段结论。每一轮的维度、提示词、分数、等级和理由都会保存下来。
+
+agent 能评 VBench 16 个维度里除 `temporal_flickering` 以外的 15 个。
 
 **两个版本：**
 | 版本 | 规划用的模型 | 状态 |
