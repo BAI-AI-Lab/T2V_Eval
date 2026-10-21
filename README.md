@@ -9,6 +9,33 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 
 这个仓库只放**我们自己写的代码和对上游的补丁**。上游代码、Python 环境和模型权重都在服务器上，不在仓库里。
 
+## Evaluation Agent 简介
+[Evaluation Agent](https://github.com/Vchitect/Evaluation-Agent) 是 VBench 团队的评测 agent（ACL 2025）。VBench 全量评测要把每个维度的全部提示词各生成 5 个视频；agent 只抽少量视频，几十秒到几分钟就能给出一个初步判断。
+
+**怎么工作：** 你用一句英文提问，例如 `How well does the model preserve subject consistency?`，agent 会：
+1. 选一个 VBench 维度；
+2. 从这个维度的官方提示词里挑 3–9 条；
+3. 让被评模型生成这几条的视频（每条 1 个），用 VBench 打分；
+4. 根据分数决定下一轮查什么，最后写一段结论。每一轮的维度、提示词、分数、等级和理由都会保存下来。
+
+**两个版本：**
+| 版本 | 规划用的模型 | 状态 |
+|---|---|---|
+| Open-EA（全本地，默认） | EA-3B（规划）+ Qwen2.5-3B-Instruct（挑提示词），用 vLLM 在本机跑 | 可用，不需要 API key |
+| 原版 | GPT-4o（OpenAI API） | 代码和环境就绪，需要 `OPENAI_API_KEY`，还没用真实 key 跑过 |
+
+**被评模型：**
+- `modelscope-official`（默认）：不现场生成，直接取 VBench 官方为 ModelScope 生成好的视频。网页上会把 agent 的分数和论文全量分数并排显示。
+- `run:<运行名>`：取一次跑完的批量评测（T2V、覆盖全部提示词）里已经生成的视频，不再调用模型 API。
+
+**怎么用：**
+- 网页（推荐）：按下面「快速开始」打开网页，进「Agent 问答」页，先启动语言模型服务（选 GPU），再提问。可以看实时日志、历史结果、每个视频的动图预览。网页启动的服务空闲 30 分钟后自动停止。
+- 命令行：`/opt/Evaluation-Agent/open_ea.sh start | ask "<问题>" [被评模型] | stop | status`。两个语言模型服务在 GPU 0 上约占 19 GB 显存，打分在 GPU 1 上。用完一定要 `stop`。
+
+**注意：** agent 每轮只看 3 个左右的视频，挑的多是常见物体，结论普遍偏乐观（实测中有的维度比论文全量分数高好几个等级）。规划模型写的理由也不一定和实际评的内容对得上。它适合快速摸底、找明显短板，**不能代替 VBench 全量评测**。打分代码已和官方 VBench 逐行核对过，差别来自抽样。
+
+详细说明（实测对比、补丁、自检脚本）见 [`vbench/USAGE_SERVER.md`](vbench/USAGE_SERVER.md) 的「用法四」。
+
 ## 快速开始（网页）
 在你自己电脑的终端里运行（`<用户>@<服务器地址> -p <SSH端口>` 是你平时登录服务器用的那部分）：
 ```bash
