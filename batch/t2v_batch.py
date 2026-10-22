@@ -10,7 +10,8 @@ every dimension with VBench and write a report.
   t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
   t2v-batch status   --run RUN | list | stop --run RUN
 
-Options for a run: --samples (default 5, as VBench), --per-dim K (only the first K prompts of each
+Options for a run: --prompts (T2V prompt list: vbench, composite_v1 or a .json path; see datasets/),
+--samples (default 5, as VBench), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time).
 
 Exit codes of generate / run: 0 all videos done (or failed for good), 1 some not finished (rerun to continue),
@@ -95,8 +96,10 @@ def open_run(args, create, write=True):
     if args.per_dim:
         reasons.append(f"只用了每个维度的前 {args.per_dim} 条提示词")
     if args.full_info:
-        reasons.append(f"用的是自定义题目列表 {args.full_info}")
+        reasons.append(f"用的是自定义题库 {suites.prompt_set_name(args.full_info)}，分数和等级都不能和 VBench 排行榜比较，"
+                       f"只能和同一题库的其他运行比较")
     meta = {"run": os.path.basename(d), "model": args.model, "model_config": public_cfg(cfg), **want,
+            "prompts": suites.prompt_set_name(args.full_info) if args.suite == "t2v" else None,
             "created": time.strftime("%Y-%m-%d %H:%M:%S"), "standard": not reasons, "nonstandard_reasons": reasons}
     if write:
         os.makedirs(os.path.join(d, "logs"), exist_ok=True)
@@ -285,7 +288,9 @@ def main():
         p.add_argument("--samples", type=int, default=suites.SAMPLES_STANDARD)
         p.add_argument("--per-dim", type=int, default=None, help="only the first K prompts of each dimension")
         p.add_argument("--ratio", choices=suites.I2V_RATIOS, default="16-9", help="I2V input image crop")
-        p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # alternative prompt list (tests)
+        p.add_argument("--prompts", default=None,
+                       help=f"T2V prompt list: vbench (default), {', '.join(suites.PROMPT_SETS)}, or a .json path")
+        p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # same as --prompts <path> (tests)
         p.add_argument("--run", default=None, help="run name or directory")
 
     sub.add_parser("models")
@@ -311,6 +316,13 @@ def main():
     p.add_argument("--json", action="store_true")
     sub.add_parser("list")
     args = ap.parse_args()
+    if getattr(args, "prompts", None):
+        if args.suite != "t2v":
+            sys.exit("--prompts is for T2V runs")
+        try:
+            args.full_info = suites.resolve_prompts(args.prompts)
+        except ValueError as e:
+            sys.exit(str(e))
     sys.exit(globals()[f"cmd_{args.cmd}"](args) or 0)
 
 

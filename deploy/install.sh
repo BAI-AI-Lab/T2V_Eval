@@ -43,24 +43,25 @@ done
 [ $changed = 0 ] && echo "files: all up to date"
 [ $CHECK = 0 ] && [ $changed -gt 0 ] && echo "replaced files backed up under $BACKUP"
 
-# VBench-I2V patches (originals kept in /opt/VBench/.orig_upstream/)
-diff=$REPO/vbench/PATCHES_I2V.diff
-if [ -f "$diff" ]; then
+# VBench patches (originals kept in /opt/VBench/.orig_upstream/): I2V fixes, and auxiliary_info labels for custom prompt lists
+for diff in "$REPO"/vbench/PATCHES_*.diff; do
+  [ -f "$diff" ] || continue
+  name=$(basename "$diff" .diff); name=${name#PATCHES_}
   if (cd /opt/VBench && patch -p1 -R --dry-run -s -f < "$diff" > /dev/null); then
-    echo "patches: VBench-I2V already applied"
+    echo "patches: VBench $name already applied"
   elif (cd /opt/VBench && patch -p1 --dry-run -s -f < "$diff" > /dev/null); then
-    echo "patches: VBench-I2V not applied yet"
+    echo "patches: VBench $name not applied yet"
     if [ $CHECK = 0 ]; then
       for f in $(sed -n 's#^+++ b/##p' "$diff"); do
         [ -e "/opt/VBench/.orig_upstream/$f" ] || install -D -m 644 "/opt/VBench/$f" "/opt/VBench/.orig_upstream/$f"
       done
-      (cd /opt/VBench && patch -p1 -s < "$diff") && echo "patches: VBench-I2V applied"
+      (cd /opt/VBench && patch -p1 -s < "$diff") && echo "patches: VBench $name applied"
     fi
   else
-    echo "patches: VBench-I2V neither applies nor is applied; upstream files differ from the pinned commit" >&2
+    echo "patches: VBench $name neither applies nor is applied; upstream files differ from the pinned commit" >&2
     exit 1
   fi
-fi
+done
 
 # Evaluation Agent patches (apply_patches.py is idempotent and keeps originals in .orig_upstream/)
 if [ -f /opt/Evaluation-Agent/apply_patches.py ]; then

@@ -4,6 +4,47 @@
 
 ---
 
+## 2026-10-22 · 组合题题库 composite_v1（#39）
+分支 `feat/composite-prompts`，基于 `feat/agent-regress`。
+
+**为什么**：
+- 标准 VBench 每个模型要 4720 个视频，成本上万元。
+- 只测 100 条原题时，每个维度只有 6–9 条题，误差太大。
+- 现有的 `--per-dim` 只取每个维度列表的前几条，不是随机抽的，所以有偏。
+
+**改了什么**
+- **`batch/datasets/make_composite.py`**：由结构化参数生成 100 条组合题，分四类：
+  - 颜色 40 条：物体 + 颜色 + 空间关系 + 场景 + 镜头运动。
+  - 风格 30 条：物体 + 空间关系 + 场景 + 风格 + 镜头运动。
+  - 动作 20 条：人物动作 + 镜头运动。
+  - 静态 10 条：用于时间闪烁。
+  - 标签只用 VBench 自己的类别，`auxiliary_info` 直接由参数写出。同一个种子结果相同。
+  - 另外生成 `composite_v1_atomic`：20 条组合题拆开后的 59 条单项题，给试点做对照。
+- **`vbench/PATCHES_COMPOSITE.diff`**：`color.py` 和 `human_action.py` 改为优先读 `auxiliary_info` 里的物体和动作标签。`install.sh` 和 `check_patches.sh` 都改成依次处理 `vbench/PATCHES_*.diff`。
+- **`t2v-batch --prompts vbench|composite_v1|composite_v1_atomic|<路径>`**：
+  - 以前的隐藏参数 `--full-info` 只在生成视频时用了自定义题库，打分时 VBench 仍然到自己的题库里找视频。现在会把题库传给 `evaluate.py`（`--full_json_dir`）。
+  - 时间闪烁改为逐个视频做静态过滤。
+- **报告**：自定义题库不给等级，并注明「只能和同一题库比较」。`compare` 遇到题库不同的两个运行会给出提示。
+- **网页「批量评测」页**：新增「题库」下拉框，运行列表里显示用的是哪个题库。
+- **Agent**：用自定义题库的运行不能当 `run:` 被评模型（agent 只在 VBench 原题上抽样）。
+- **人工审题**：第一版里有 couch on the top of an umbrella、boat in a barn、"A person is squat" 这类不合理的题。为此加了合理性规则：分组配对、上下关系只用小物体和能承托或遮挡的物体、场景介词、通顺的动作写法。
+
+**怎么验证的**
+- **`batch/tests/test_composite.py`**（已加进 CI）：
+  - 题目数、没有重复、每个维度的条数。
+  - 每个维度的标注格式，标签都在 VBench 词表里（`tests/vbench_vocab.json`）。
+  - 颜色和风格不同题、上下关系只用小物体。
+  - 颜色、关系、风格、镜头运动各自用得均匀。
+  - 题目里没有会破坏文件名的字符。
+  - 仓库里的 json 和生成器输出一致。
+- **补丁的等价性**（服务器 GPU 1）：用缓存的官方 ModelScope 视频，改成组合题文件名后再评。
+  - 打补丁后，颜色 0.9375、动作 0.6667，逐个视频和原题完全一致。
+  - 不打补丁时，颜色直接崩溃、动作悄悄变成 0.0。
+- **mock 端到端**（`--prompts composite_v1 --per-dim 2 --samples 1`，8 个视频）：16 个维度都按组合题找到了各自的视频，评测数和应有数一致，报告不给等级。
+  - 颜色维度在 mock 视频上报除零，因为合成视频里检测不到物体，物体类别也是 0 分，这是 VBench 已知的行为。
+
+**还没做**：用真实模型做试点（20 条组合题 + 59 条单项题，每条 2 个视频，约 160 个视频），需要接上真实的视频 API。
+
 ## 2026-10-22 · Agent 回归测试集（#18）
 分支 `feat/agent-regress`，基于 `feat/agent-harness`。
 

@@ -90,6 +90,9 @@ class HarnessAgent(OpenEvalAgent):
         self.full_run = False
         if self.run_name:
             meta = json.load(open(os.path.join(run_results.RUNS, self.run_name, "run.json")))
+            if meta.get("full_info"):
+                raise SystemExit(f"batch run {self.run_name} uses its own prompt list ({meta['full_info']}); the agent "
+                                 "works on VBench's prompt list only")
             self.full_run = meta.get("suite") == "t2v" and not meta.get("per_dim") and meta.get("samples") == SAMPLES
 
     # ---- which videos the model can provide

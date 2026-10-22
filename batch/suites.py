@@ -7,6 +7,11 @@ import json
 import os
 
 VBENCH = os.environ.get("T2V_VBENCH", "/opt/VBench")
+HERE = os.path.dirname(os.path.abspath(__file__))
+# prompt lists other than VBench's own, by name (datasets/make_composite.py builds composite_v1)
+PROMPT_SETS = {"composite_v1": os.path.join(HERE, "datasets", "composite_v1.json"),
+               # single-aspect twins of the first 5 prompts of each composite type (20 in all), for the pilot in #39
+               "composite_v1_atomic": os.path.join(HERE, "datasets", "composite_v1_atomic.json")}
 # I2V input images: <root>/<ratio>/<image_name>
 I2V_IMAGES = os.environ.get("T2V_I2V_IMAGES", f"{VBENCH}/vbench2_beta_i2v/data/crop")
 
@@ -31,6 +36,23 @@ def default_full_info(suite):
     return f"{VBENCH}/vbench2_beta_i2v/vbench2_i2v_full_info.json"
 
 
+def resolve_prompts(name_or_path):
+    """None for VBench's own list, else the path of a custom prompt list (a PROMPT_SETS name or a .json path)."""
+    if not name_or_path or name_or_path == "vbench":
+        return None
+    if name_or_path in PROMPT_SETS:
+        return PROMPT_SETS[name_or_path]
+    if name_or_path.endswith(".json") and os.path.exists(name_or_path):
+        return os.path.abspath(name_or_path)
+    raise ValueError(f"unknown prompt set {name_or_path} (one of: vbench, {', '.join(PROMPT_SETS)}, or a .json path)")
+
+
+def prompt_set_name(full_info):
+    if not full_info:
+        return "vbench"
+    return next((k for k, v in PROMPT_SETS.items() if os.path.abspath(v) == os.path.abspath(full_info)), full_info)
+
+
 def video_name(prompt, sample):
     return f"{prompt}-{sample}.mp4"
 
@@ -49,8 +71,13 @@ def load_prompts(suite, full_info=None):
     return list(merged.values())
 
 
-def dims_of(suite):
-    return T2V_DIMS if suite == "t2v" else I2V_DIMS
+def dims_of(suite, full_info=None):
+    """The suite's dimensions; with a custom prompt list, only those some prompt of the list is scored on."""
+    dims = T2V_DIMS if suite == "t2v" else I2V_DIMS
+    if not full_info:
+        return dims
+    used = {d for e in json.load(open(full_info, encoding="utf-8")) for d in e["dimension"]}
+    return [d for d in dims if d in used]
 
 
 def select(prompts, suite, per_dim=None):
@@ -80,4 +107,4 @@ def expected_per_dim(suite, samples, per_dim=None, full_info=None):
     """dimension -> list of expected video file names, for the coverage table in the report."""
     prompts = select(load_prompts(suite, full_info), suite, per_dim)
     return {d: [video_name(p["prompt"], i) for p in prompts if d in p["dimension"] for i in range(samples)]
-            for d in dims_of(suite)}
+            for d in dims_of(suite, full_info)}

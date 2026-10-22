@@ -27,5 +27,5 @@ check() {  # repo commit patch_file
   rm -rf "$tmp"
 }
 
-check Vchitect/VBench "$VBENCH_COMMIT" vbench/PATCHES_I2V.diff
+for d in vbench/PATCHES_*.diff; do check Vchitect/VBench "$VBENCH_COMMIT" "$d"; done
 check Vchitect/Evaluation-Agent "$EA_COMMIT" evaluation_agent/PATCHES_SERVER.diff
