@@ -1,0 +1,52 @@
+diff -ru a/vbench/color.py b/vbench/color.py
+--- a/vbench/color.py
++++ b/vbench/color.py
+@@ -63,8 +63,11 @@
+             raise "Auxiliary info is not in json, please check your json."
+         # print(info)
+         color_info = info['auxiliary_info']['color']
+-        object_info = info['prompt']
+-        object_info = object_info.replace('a ','').replace('an ','').replace(color_info,'').strip()
++        # a prompt list may name the object in auxiliary_info (prompts that are more than "a <color> <object>")
++        object_info = info['auxiliary_info'].get('object')
++        if not object_info:
++            object_info = info['prompt']
++            object_info = object_info.replace('a ','').replace('an ','').replace(color_info,'').strip()
+         for video_path in info['video_list']:
+             video_arrays = load_video(video_path, num_frames=16, return_tensor=False)
+             _, h, w, _ = video_arrays.shape
+diff -ru a/vbench/human_action.py b/vbench/human_action.py
+--- a/vbench/human_action.py
++++ b/vbench/human_action.py
+@@ -41,7 +41,7 @@
+     return results
+ 
+ 
+-def human_action(umt_path, video_list, device):
++def human_action(umt_path, video_list, device, labels=None):
+     state_dict = torch.load(umt_path, map_location='cpu')
+     model = create_model(
+         "vit_large_patch16_224",
+@@ -76,6 +76,8 @@
+     for video_path in tqdm(video_list, disable=get_rank() > 0):
+         cor_num_per_video = 0
+         video_label_ls = video_path.split('/')[-1].lower().split('-')[0].split("person is ")[-1].split('_')[0]
++        if labels and video_path in labels:  # the action named in auxiliary_info, when the prompt list gives one
++            video_label_ls = labels[video_path]
+         cnt += 1
+         images = load_video(video_path, data_transform, num_frames=16)
+         images = images.unsqueeze(0)
+@@ -112,9 +114,11 @@
+ 
+ def compute_human_action(json_dir, device, submodules_list, **kwargs):
+     umt_path = submodules_list[0]
+-    video_list, _ = load_dimension_info(json_dir, dimension='human_action', lang='en')
++    video_list, prompt_dict_ls = load_dimension_info(json_dir, dimension='human_action', lang='en')
++    labels = {v: p['auxiliary_info']['action'] for p in prompt_dict_ls
++              if isinstance(p.get('auxiliary_info'), dict) and p['auxiliary_info'].get('action') for v in p['video_list']}
+     video_list = distribute_list_to_rank(video_list)
+-    all_results, video_results = human_action(umt_path, video_list, device)
++    all_results, video_results = human_action(umt_path, video_list, device, labels)
+     if get_world_size() > 1:
+         video_results = gather_list_of_dict(video_results)
+         all_results = sum([d['cor_num_per_video'] for d in video_results]) / len(video_results)

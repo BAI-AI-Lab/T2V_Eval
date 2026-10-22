@@ -405,6 +405,7 @@ def run_detail(model, run_dir):
         res = step.get("eval_results")
         if not res:
             final = {"thought": step.get("thought"), "summary": step.get("summary"),
+                     "stopped": step.get("stopped") or final.get("stopped"), "error": step.get("error") or final.get("error"),
                      "elapsed": step.get("elapsed_seconds"),
                      "evidence": step.get("evidence") or final.get("evidence")}
             continue

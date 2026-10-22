@@ -19,6 +19,7 @@ MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
 LOG_DIR = "/var/log/open-ea/webui_batch"
 SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
 RATIOS = ["1-1", "8-5", "7-4", "16-9", "3-2"]
+PROMPT_SETS = ["vbench", "composite_v1", "composite_v1_atomic"]  # t2v-batch --prompts; composite_v1 is batch/datasets/composite_v1.json
 PROCS = {}  # run name -> Popen started by this UI
 LOCK = threading.Lock()
 
@@ -64,6 +65,13 @@ def options(body):
     if not SAFE.match(run):
         raise ValueError("运行名只能用字母、数字和 . _ -")
     args = ["--model", model, "--suite", suite, "--samples", str(samples), "--run", run]
+    prompts = body.get("prompts") or "vbench"
+    if prompts not in PROMPT_SETS:
+        raise ValueError(f"题库只能是 {' / '.join(PROMPT_SETS)}")
+    if prompts != "vbench":
+        if suite != "t2v":
+            raise ValueError("自定义题库只用于文生视频")
+        args += ["--prompts", prompts]
     if per_dim:
         args += ["--per-dim", str(per_dim)]
     if suite == "i2v":
@@ -177,6 +185,7 @@ def _summary(run):
         phase = "new"
     return {"run": run, "model": meta.get("model"), "suite": meta.get("suite"), "samples": meta.get("samples"),
             "per_dim": meta.get("per_dim"), "ratio": meta.get("ratio"), "created": meta.get("created"),
+            "prompts": meta.get("prompts") or ("vbench" if meta.get("suite") == "t2v" and not meta.get("full_info") else None),
             "standard": rep["standard"] if rep else meta.get("standard"), "phase": phase, "active": is_active,
             "generated": gen.get("done"), "total": gen.get("total"), "failed": gen.get("failed"),
             "eval_done": sum(v.get("state") in ("done", "skipped") for v in ev.values()), "eval_total": len(ev),
@@ -227,6 +236,7 @@ def replayable_runs():
     """Finished T2V runs over the whole prompt list: the agent can use them as the model `run:<name>`."""
     out = []
     for r in runs():
-        if r["suite"] == "t2v" and not r["per_dim"] and (r["generated"] or 0) > 0:
+        # VBench's own prompt list only: the agent samples from that list and grades against its tier table
+        if r["suite"] == "t2v" and not r["per_dim"] and r.get("prompts") == "vbench" and (r["generated"] or 0) > 0:
             out.append("run:" + r["run"])
     return out

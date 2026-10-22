@@ -1,0 +1,4532 @@
+[
+ {
+  "prompt_en": "an orange book on the top of a dining table in a corridor, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "book"
+   },
+   "multiple_objects": {
+    "object": "book and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "book",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "corridor"
+    }
+   },
+   "color": {
+    "color": "orange",
+    "object": "book"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "book",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "corridor",
+   "camera": "tilt down",
+   "color": "orange",
+   "style": null
+  },
+  "id": "c001"
+ },
+ {
+  "prompt_en": "a blue vase on the left of a bowl in a kitchen, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "vase"
+   },
+   "multiple_objects": {
+    "object": "vase and bowl"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "vase",
+     "object_b": "bowl",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "kitchen"
+    }
+   },
+   "color": {
+    "color": "blue",
+    "object": "vase"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "vase",
+   "object_b": "bowl",
+   "relationship": "on the left of",
+   "scene": "kitchen",
+   "camera": "featuring a steady and smooth perspective",
+   "color": "blue",
+   "style": null
+  },
+  "id": "c002"
+ },
+ {
+  "prompt_en": "a pink umbrella on the right of a bicycle in a barn, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "umbrella"
+   },
+   "multiple_objects": {
+    "object": "umbrella and bicycle"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "umbrella",
+     "object_b": "bicycle",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "barn"
+    }
+   },
+   "color": {
+    "color": "pink",
+    "object": "umbrella"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "umbrella",
+   "object_b": "bicycle",
+   "relationship": "on the right of",
+   "scene": "barn",
+   "camera": "with an intense shaking effect",
+   "color": "pink",
+   "style": null
+  },
+  "id": "c003"
+ },
+ {
+  "prompt_en": "a white skateboard on the bottom of a bench on a driveway, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   },
+   "multiple_objects": {
+    "object": "skateboard and bench"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "skateboard",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "driveway"
+    }
+   },
+   "color": {
+    "color": "white",
+    "object": "skateboard"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "skateboard",
+   "object_b": "bench",
+   "relationship": "on the bottom of",
+   "scene": "driveway",
+   "camera": "zoom out",
+   "color": "white",
+   "style": null
+  },
+  "id": "c004"
+ },
+ {
+  "prompt_en": "a black kite on the left of a sheep in a valley, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "kite"
+   },
+   "multiple_objects": {
+    "object": "kite and sheep"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "kite",
+     "object_b": "sheep",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "valley"
+    }
+   },
+   "color": {
+    "color": "black",
+    "object": "kite"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "kite",
+   "object_b": "sheep",
+   "relationship": "on the left of",
+   "scene": "valley",
+   "camera": "in super slow motion",
+   "color": "black",
+   "style": null
+  },
+  "id": "c005"
+ },
+ {
+  "prompt_en": "a purple cup on the right of a bottle in a restaurant, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cup"
+   },
+   "multiple_objects": {
+    "object": "cup and bottle"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cup",
+     "object_b": "bottle",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "restaurant"
+    }
+   },
+   "color": {
+    "color": "purple",
+    "object": "cup"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "cup",
+   "object_b": "bottle",
+   "relationship": "on the right of",
+   "scene": "restaurant",
+   "camera": "pan left",
+   "color": "purple",
+   "style": null
+  },
+  "id": "c006"
+ },
+ {
+  "prompt_en": "a green backpack on the bottom of an umbrella at a gas station, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "backpack"
+   },
+   "multiple_objects": {
+    "object": "backpack and umbrella"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "backpack",
+     "object_b": "umbrella",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "gas station"
+    }
+   },
+   "color": {
+    "color": "green",
+    "object": "backpack"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "backpack",
+   "object_b": "umbrella",
+   "relationship": "on the bottom of",
+   "scene": "gas station",
+   "camera": "pan right",
+   "color": "green",
+   "style": null
+  },
+  "id": "c007"
+ },
+ {
+  "prompt_en": "a red teddy bear on the top of a couch in a nursery, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "teddy bear"
+   },
+   "multiple_objects": {
+    "object": "teddy bear and couch"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "teddy bear",
+     "object_b": "couch",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "nursery"
+    }
+   },
+   "color": {
+    "color": "red",
+    "object": "teddy bear"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "teddy bear",
+   "object_b": "couch",
+   "relationship": "on the top of",
+   "scene": "nursery",
+   "camera": "tilt up",
+   "color": "red",
+   "style": null
+  },
+  "id": "c008"
+ },
+ {
+  "prompt_en": "a yellow chair on the left of a handbag in a basement, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "chair"
+   },
+   "multiple_objects": {
+    "object": "chair and handbag"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "chair",
+     "object_b": "handbag",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "basement"
+    }
+   },
+   "color": {
+    "color": "yellow",
+    "object": "chair"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "chair",
+   "object_b": "handbag",
+   "relationship": "on the left of",
+   "scene": "basement",
+   "camera": "racking focus",
+   "color": "yellow",
+   "style": null
+  },
+  "id": "c009"
+ },
+ {
+  "prompt_en": "a red toaster on the top of a dining table in a food court, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "toaster"
+   },
+   "multiple_objects": {
+    "object": "toaster and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "toaster",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "food court"
+    }
+   },
+   "color": {
+    "color": "red",
+    "object": "toaster"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "toaster",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "food court",
+   "camera": "zoom in",
+   "color": "red",
+   "style": null
+  },
+  "id": "c010"
+ },
+ {
+  "prompt_en": "a purple suitcase on the right of a bus downtown, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "suitcase"
+   },
+   "multiple_objects": {
+    "object": "suitcase and bus"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "suitcase",
+     "object_b": "bus",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "downtown"
+    }
+   },
+   "color": {
+    "color": "purple",
+    "object": "suitcase"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "suitcase",
+   "object_b": "bus",
+   "relationship": "on the right of",
+   "scene": "downtown",
+   "camera": "pan left",
+   "color": "purple",
+   "style": null
+  },
+  "id": "c011"
+ },
+ {
+  "prompt_en": "a black frisbee on the bottom of a bench on a farm, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "frisbee"
+   },
+   "multiple_objects": {
+    "object": "frisbee and bench"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "frisbee",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "farm"
+    }
+   },
+   "color": {
+    "color": "black",
+    "object": "frisbee"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "frisbee",
+   "object_b": "bench",
+   "relationship": "on the bottom of",
+   "scene": "farm",
+   "camera": "in super slow motion",
+   "color": "black",
+   "style": null
+  },
+  "id": "c012"
+ },
+ {
+  "prompt_en": "a yellow truck on the right of a horse on a golf course, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "truck"
+   },
+   "multiple_objects": {
+    "object": "truck and horse"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "truck",
+     "object_b": "horse",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "golf course"
+    }
+   },
+   "color": {
+    "color": "yellow",
+    "object": "truck"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "truck",
+   "object_b": "horse",
+   "relationship": "on the right of",
+   "scene": "golf course",
+   "camera": "with an intense shaking effect",
+   "color": "yellow",
+   "style": null
+  },
+  "id": "c013"
+ },
+ {
+  "prompt_en": "a green clock on the left of a laptop in an indoor library, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "clock"
+   },
+   "multiple_objects": {
+    "object": "clock and laptop"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "clock",
+     "object_b": "laptop",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "indoor library"
+    }
+   },
+   "color": {
+    "color": "green",
+    "object": "clock"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "clock",
+   "object_b": "laptop",
+   "relationship": "on the left of",
+   "scene": "indoor library",
+   "camera": "zoom out",
+   "color": "green",
+   "style": null
+  },
+  "id": "c014"
+ },
+ {
+  "prompt_en": "a pink wine glass on the bottom of a dining table in a bar, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "wine glass"
+   },
+   "multiple_objects": {
+    "object": "wine glass and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "wine glass",
+     "object_b": "dining table",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bar"
+    }
+   },
+   "color": {
+    "color": "pink",
+    "object": "wine glass"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "wine glass",
+   "object_b": "dining table",
+   "relationship": "on the bottom of",
+   "scene": "bar",
+   "camera": "racking focus",
+   "color": "pink",
+   "style": null
+  },
+  "id": "c015"
+ },
+ {
+  "prompt_en": "an orange backpack on the top of a car in a parking lot, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "backpack"
+   },
+   "multiple_objects": {
+    "object": "backpack and car"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "backpack",
+     "object_b": "car",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "parking lot"
+    }
+   },
+   "color": {
+    "color": "orange",
+    "object": "backpack"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "backpack",
+   "object_b": "car",
+   "relationship": "on the top of",
+   "scene": "parking lot",
+   "camera": "pan right",
+   "color": "orange",
+   "style": null
+  },
+  "id": "c016"
+ },
+ {
+  "prompt_en": "a blue bowl on the top of a dining table in a bakery shop, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bowl"
+   },
+   "multiple_objects": {
+    "object": "bowl and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bowl",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bakery shop"
+    }
+   },
+   "color": {
+    "color": "blue",
+    "object": "bowl"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "bowl",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "bakery shop",
+   "camera": "tilt down",
+   "color": "blue",
+   "style": null
+  },
+  "id": "c017"
+ },
+ {
+  "prompt_en": "a white frisbee on the left of a cat on a mountain, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "frisbee"
+   },
+   "multiple_objects": {
+    "object": "frisbee and cat"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "frisbee",
+     "object_b": "cat",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "mountain"
+    }
+   },
+   "color": {
+    "color": "white",
+    "object": "frisbee"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "frisbee",
+   "object_b": "cat",
+   "relationship": "on the left of",
+   "scene": "mountain",
+   "camera": "tilt up",
+   "color": "white",
+   "style": null
+  },
+  "id": "c018"
+ },
+ {
+  "prompt_en": "an orange cell phone on the bottom of a bed in an art gallery, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cell phone"
+   },
+   "multiple_objects": {
+    "object": "cell phone and bed"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cell phone",
+     "object_b": "bed",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "art gallery"
+    }
+   },
+   "color": {
+    "color": "orange",
+    "object": "cell phone"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "cell phone",
+   "object_b": "bed",
+   "relationship": "on the bottom of",
+   "scene": "art gallery",
+   "camera": "featuring a steady and smooth perspective",
+   "color": "orange",
+   "style": null
+  },
+  "id": "c019"
+ },
+ {
+  "prompt_en": "a red motorcycle on the right of a traffic light in an alley, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "motorcycle"
+   },
+   "multiple_objects": {
+    "object": "motorcycle and traffic light"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "motorcycle",
+     "object_b": "traffic light",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "alley"
+    }
+   },
+   "color": {
+    "color": "red",
+    "object": "motorcycle"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "motorcycle",
+   "object_b": "traffic light",
+   "relationship": "on the right of",
+   "scene": "alley",
+   "camera": "zoom in",
+   "color": "red",
+   "style": null
+  },
+  "id": "c020"
+ },
+ {
+  "prompt_en": "a pink bottle on the bottom of a dining table in a cafeteria, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bottle"
+   },
+   "multiple_objects": {
+    "object": "bottle and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bottle",
+     "object_b": "dining table",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "cafeteria"
+    }
+   },
+   "color": {
+    "color": "pink",
+    "object": "bottle"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "bottle",
+   "object_b": "dining table",
+   "relationship": "on the bottom of",
+   "scene": "cafeteria",
+   "camera": "pan left",
+   "color": "pink",
+   "style": null
+  },
+  "id": "c021"
+ },
+ {
+  "prompt_en": "a blue kite on the right of a cow on a beach, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "kite"
+   },
+   "multiple_objects": {
+    "object": "kite and cow"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "kite",
+     "object_b": "cow",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "beach"
+    }
+   },
+   "color": {
+    "color": "blue",
+    "object": "kite"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "kite",
+   "object_b": "cow",
+   "relationship": "on the right of",
+   "scene": "beach",
+   "camera": "featuring a steady and smooth perspective",
+   "color": "blue",
+   "style": null
+  },
+  "id": "c022"
+ },
+ {
+  "prompt_en": "a green skateboard on the top of a car on a street, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   },
+   "multiple_objects": {
+    "object": "skateboard and car"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "skateboard",
+     "object_b": "car",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "street"
+    }
+   },
+   "color": {
+    "color": "green",
+    "object": "skateboard"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "skateboard",
+   "object_b": "car",
+   "relationship": "on the top of",
+   "scene": "street",
+   "camera": "in super slow motion",
+   "color": "green",
+   "style": null
+  },
+  "id": "c023"
+ },
+ {
+  "prompt_en": "a black cup on the left of a potted plant in an office, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cup"
+   },
+   "multiple_objects": {
+    "object": "cup and potted plant"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cup",
+     "object_b": "potted plant",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "office"
+    }
+   },
+   "color": {
+    "color": "black",
+    "object": "cup"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "cup",
+   "object_b": "potted plant",
+   "relationship": "on the left of",
+   "scene": "office",
+   "camera": "with an intense shaking effect",
+   "color": "black",
+   "style": null
+  },
+  "id": "c024"
+ },
+ {
+  "prompt_en": "a white kite on the top of a truck on a forest road, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "kite"
+   },
+   "multiple_objects": {
+    "object": "kite and truck"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "kite",
+     "object_b": "truck",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "forest road"
+    }
+   },
+   "color": {
+    "color": "white",
+    "object": "kite"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "kite",
+   "object_b": "truck",
+   "relationship": "on the top of",
+   "scene": "forest road",
+   "camera": "zoom out",
+   "color": "white",
+   "style": null
+  },
+  "id": "c025"
+ },
+ {
+  "prompt_en": "a yellow suitcase on the left of a fire hydrant on a campus, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "suitcase"
+   },
+   "multiple_objects": {
+    "object": "suitcase and fire hydrant"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "suitcase",
+     "object_b": "fire hydrant",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "campus"
+    }
+   },
+   "color": {
+    "color": "yellow",
+    "object": "suitcase"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "suitcase",
+   "object_b": "fire hydrant",
+   "relationship": "on the left of",
+   "scene": "campus",
+   "camera": "zoom in",
+   "color": "yellow",
+   "style": null
+  },
+  "id": "c026"
+ },
+ {
+  "prompt_en": "a purple vase on the bottom of a chair in a classroom, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "vase"
+   },
+   "multiple_objects": {
+    "object": "vase and chair"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "vase",
+     "object_b": "chair",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "classroom"
+    }
+   },
+   "color": {
+    "color": "purple",
+    "object": "vase"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "vase",
+   "object_b": "chair",
+   "relationship": "on the bottom of",
+   "scene": "classroom",
+   "camera": "pan right",
+   "color": "purple",
+   "style": null
+  },
+  "id": "c027"
+ },
+ {
+  "prompt_en": "a pink toaster on the right of an orange in a restaurant, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "toaster"
+   },
+   "multiple_objects": {
+    "object": "toaster and orange"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "toaster",
+     "object_b": "orange",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "restaurant"
+    }
+   },
+   "color": {
+    "color": "pink",
+    "object": "toaster"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "toaster",
+   "object_b": "orange",
+   "relationship": "on the right of",
+   "scene": "restaurant",
+   "camera": "tilt up",
+   "color": "pink",
+   "style": null
+  },
+  "id": "c028"
+ },
+ {
+  "prompt_en": "a black frisbee on the bottom of a bench at a campsite, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "frisbee"
+   },
+   "multiple_objects": {
+    "object": "frisbee and bench"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "frisbee",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "campsite"
+    }
+   },
+   "color": {
+    "color": "black",
+    "object": "frisbee"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "frisbee",
+   "object_b": "bench",
+   "relationship": "on the bottom of",
+   "scene": "campsite",
+   "camera": "tilt down",
+   "color": "black",
+   "style": null
+  },
+  "id": "c029"
+ },
+ {
+  "prompt_en": "a white bed on the right of a tv in a bedroom, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bed"
+   },
+   "multiple_objects": {
+    "object": "bed and tv"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bed",
+     "object_b": "tv",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bedroom"
+    }
+   },
+   "color": {
+    "color": "white",
+    "object": "bed"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "bed",
+   "object_b": "tv",
+   "relationship": "on the right of",
+   "scene": "bedroom",
+   "camera": "racking focus",
+   "color": "white",
+   "style": null
+  },
+  "id": "c030"
+ },
+ {
+  "prompt_en": "a blue wine glass on the top of a dining table in a kitchen, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "wine glass"
+   },
+   "multiple_objects": {
+    "object": "wine glass and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "wine glass",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "kitchen"
+    }
+   },
+   "color": {
+    "color": "blue",
+    "object": "wine glass"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "wine glass",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "kitchen",
+   "camera": "pan left",
+   "color": "blue",
+   "style": null
+  },
+  "id": "c031"
+ },
+ {
+  "prompt_en": "an orange bicycle on the left of a dog at a crosswalk, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bicycle"
+   },
+   "multiple_objects": {
+    "object": "bicycle and dog"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bicycle",
+     "object_b": "dog",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "crosswalk"
+    }
+   },
+   "color": {
+    "color": "orange",
+    "object": "bicycle"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "bicycle",
+   "object_b": "dog",
+   "relationship": "on the left of",
+   "scene": "crosswalk",
+   "camera": "zoom out",
+   "color": "orange",
+   "style": null
+  },
+  "id": "c032"
+ },
+ {
+  "prompt_en": "a yellow clock on the right of a dog in a classroom, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "clock"
+   },
+   "multiple_objects": {
+    "object": "clock and dog"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "clock",
+     "object_b": "dog",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "classroom"
+    }
+   },
+   "color": {
+    "color": "yellow",
+    "object": "clock"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "clock",
+   "object_b": "dog",
+   "relationship": "on the right of",
+   "scene": "classroom",
+   "camera": "tilt up",
+   "color": "yellow",
+   "style": null
+  },
+  "id": "c033"
+ },
+ {
+  "prompt_en": "a purple umbrella on the left of a bird on a golf course, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "umbrella"
+   },
+   "multiple_objects": {
+    "object": "umbrella and bird"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "umbrella",
+     "object_b": "bird",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "golf course"
+    }
+   },
+   "color": {
+    "color": "purple",
+    "object": "umbrella"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "umbrella",
+   "object_b": "bird",
+   "relationship": "on the left of",
+   "scene": "golf course",
+   "camera": "featuring a steady and smooth perspective",
+   "color": "purple",
+   "style": null
+  },
+  "id": "c034"
+ },
+ {
+  "prompt_en": "a green bowl on the top of a dining table in a bakery shop, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bowl"
+   },
+   "multiple_objects": {
+    "object": "bowl and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bowl",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bakery shop"
+    }
+   },
+   "color": {
+    "color": "green",
+    "object": "bowl"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "bowl",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "bakery shop",
+   "camera": "zoom in",
+   "color": "green",
+   "style": null
+  },
+  "id": "c035"
+ },
+ {
+  "prompt_en": "a red skateboard on the bottom of a bench on a driveway, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   },
+   "multiple_objects": {
+    "object": "skateboard and bench"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "skateboard",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "driveway"
+    }
+   },
+   "color": {
+    "color": "red",
+    "object": "skateboard"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "skateboard",
+   "object_b": "bench",
+   "relationship": "on the bottom of",
+   "scene": "driveway",
+   "camera": "tilt down",
+   "color": "red",
+   "style": null
+  },
+  "id": "c036"
+ },
+ {
+  "prompt_en": "an orange cup on the left of a banana in a bar, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cup"
+   },
+   "multiple_objects": {
+    "object": "cup and banana"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cup",
+     "object_b": "banana",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bar"
+    }
+   },
+   "color": {
+    "color": "orange",
+    "object": "cup"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "cup",
+   "object_b": "banana",
+   "relationship": "on the left of",
+   "scene": "bar",
+   "camera": "racking focus",
+   "color": "orange",
+   "style": null
+  },
+  "id": "c037"
+ },
+ {
+  "prompt_en": "a black laptop on the bottom of a bed in a basement, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "laptop"
+   },
+   "multiple_objects": {
+    "object": "laptop and bed"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "laptop",
+     "object_b": "bed",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "basement"
+    }
+   },
+   "color": {
+    "color": "black",
+    "object": "laptop"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "laptop",
+   "object_b": "bed",
+   "relationship": "on the bottom of",
+   "scene": "basement",
+   "camera": "with an intense shaking effect",
+   "color": "black",
+   "style": null
+  },
+  "id": "c038"
+ },
+ {
+  "prompt_en": "a yellow motorcycle on the right of a stop sign in a parking lot, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "motorcycle"
+   },
+   "multiple_objects": {
+    "object": "motorcycle and stop sign"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "motorcycle",
+     "object_b": "stop sign",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "parking lot"
+    }
+   },
+   "color": {
+    "color": "yellow",
+    "object": "motorcycle"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "motorcycle",
+   "object_b": "stop sign",
+   "relationship": "on the right of",
+   "scene": "parking lot",
+   "camera": "pan right",
+   "color": "yellow",
+   "style": null
+  },
+  "id": "c039"
+ },
+ {
+  "prompt_en": "a purple kite on the top of a truck in a barn, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "color",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "kite"
+   },
+   "multiple_objects": {
+    "object": "kite and truck"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "kite",
+     "object_b": "truck",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "barn"
+    }
+   },
+   "color": {
+    "color": "purple",
+    "object": "kite"
+   }
+  },
+  "spec": {
+   "type": "color",
+   "object_a": "kite",
+   "object_b": "truck",
+   "relationship": "on the top of",
+   "scene": "barn",
+   "camera": "in super slow motion",
+   "color": "purple",
+   "style": null
+  },
+  "id": "c040"
+ },
+ {
+  "prompt_en": "a parking meter on the left of a traffic light in an alley, in cyberpunk style, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "parking meter"
+   },
+   "multiple_objects": {
+    "object": "parking meter and traffic light"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "parking meter",
+     "object_b": "traffic light",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "alley"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "in cyberpunk style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "parking meter",
+   "object_b": "traffic light",
+   "relationship": "on the left of",
+   "scene": "alley",
+   "camera": "in super slow motion",
+   "color": null,
+   "style": "in cyberpunk style"
+  },
+  "id": "c041"
+ },
+ {
+  "prompt_en": "a potted plant on the bottom of a chair in an office, animated style, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "potted plant"
+   },
+   "multiple_objects": {
+    "object": "potted plant and chair"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "potted plant",
+     "object_b": "chair",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "office"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "animated style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "potted plant",
+   "object_b": "chair",
+   "relationship": "on the bottom of",
+   "scene": "office",
+   "camera": "racking focus",
+   "color": null,
+   "style": "animated style"
+  },
+  "id": "c042"
+ },
+ {
+  "prompt_en": "a cat on the top of a truck in a valley, oil painting, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cat"
+   },
+   "multiple_objects": {
+    "object": "cat and truck"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cat",
+     "object_b": "truck",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "valley"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "oil painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cat",
+   "object_b": "truck",
+   "relationship": "on the top of",
+   "scene": "valley",
+   "camera": "zoom out",
+   "color": null,
+   "style": "oil painting"
+  },
+  "id": "c043"
+ },
+ {
+  "prompt_en": "a sandwich on the right of a cake in a cafeteria, pixel art, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "sandwich"
+   },
+   "multiple_objects": {
+    "object": "sandwich and cake"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "sandwich",
+     "object_b": "cake",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "cafeteria"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "pixel art"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "sandwich",
+   "object_b": "cake",
+   "relationship": "on the right of",
+   "scene": "cafeteria",
+   "camera": "pan left",
+   "color": null,
+   "style": "pixel art"
+  },
+  "id": "c044"
+ },
+ {
+  "prompt_en": "a bird on the left of a horse at a campsite, by Hokusai, in the style of Ukiyo, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bird"
+   },
+   "multiple_objects": {
+    "object": "bird and horse"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bird",
+     "object_b": "horse",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "campsite"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "by Hokusai, in the style of Ukiyo"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bird",
+   "object_b": "horse",
+   "relationship": "on the left of",
+   "scene": "campsite",
+   "camera": "tilt up",
+   "color": null,
+   "style": "by Hokusai, in the style of Ukiyo"
+  },
+  "id": "c045"
+ },
+ {
+  "prompt_en": "a parking meter on the right of a stop sign at a gas station, black and white, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "parking meter"
+   },
+   "multiple_objects": {
+    "object": "parking meter and stop sign"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "parking meter",
+     "object_b": "stop sign",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "gas station"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "black and white"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "parking meter",
+   "object_b": "stop sign",
+   "relationship": "on the right of",
+   "scene": "gas station",
+   "camera": "zoom in",
+   "color": null,
+   "style": "black and white"
+  },
+  "id": "c046"
+ },
+ {
+  "prompt_en": "a pizza on the top of a dining table in a food court, watercolor painting, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "pizza"
+   },
+   "multiple_objects": {
+    "object": "pizza and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "pizza",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "food court"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "watercolor painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "pizza",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "food court",
+   "camera": "with an intense shaking effect",
+   "color": null,
+   "style": "watercolor painting"
+  },
+  "id": "c047"
+ },
+ {
+  "prompt_en": "a cell phone on the bottom of a bed in an indoor library, Van Gogh style, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cell phone"
+   },
+   "multiple_objects": {
+    "object": "cell phone and bed"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cell phone",
+     "object_b": "bed",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "indoor library"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "Van Gogh style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cell phone",
+   "object_b": "bed",
+   "relationship": "on the bottom of",
+   "scene": "indoor library",
+   "camera": "pan right",
+   "color": null,
+   "style": "Van Gogh style"
+  },
+  "id": "c048"
+ },
+ {
+  "prompt_en": "a handbag on the right of a tv in a bedroom, surrealism style, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "handbag"
+   },
+   "multiple_objects": {
+    "object": "handbag and tv"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "handbag",
+     "object_b": "tv",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bedroom"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "surrealism style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "handbag",
+   "object_b": "tv",
+   "relationship": "on the right of",
+   "scene": "bedroom",
+   "camera": "tilt down",
+   "color": null,
+   "style": "surrealism style"
+  },
+  "id": "c049"
+ },
+ {
+  "prompt_en": "a bird on the bottom of an umbrella on a mountain, by Hokusai, in the style of Ukiyo, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bird"
+   },
+   "multiple_objects": {
+    "object": "bird and umbrella"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bird",
+     "object_b": "umbrella",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "mountain"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "by Hokusai, in the style of Ukiyo"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bird",
+   "object_b": "umbrella",
+   "relationship": "on the bottom of",
+   "scene": "mountain",
+   "camera": "featuring a steady and smooth perspective",
+   "color": null,
+   "style": "by Hokusai, in the style of Ukiyo"
+  },
+  "id": "c050"
+ },
+ {
+  "prompt_en": "an apple on the top of a dining table in a cafeteria, watercolor painting, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "apple"
+   },
+   "multiple_objects": {
+    "object": "apple and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "apple",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "cafeteria"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "watercolor painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "apple",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "cafeteria",
+   "camera": "pan left",
+   "color": null,
+   "style": "watercolor painting"
+  },
+  "id": "c051"
+ },
+ {
+  "prompt_en": "a bus on the left of a fire hydrant at a crosswalk, surrealism style, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bus"
+   },
+   "multiple_objects": {
+    "object": "bus and fire hydrant"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bus",
+     "object_b": "fire hydrant",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "crosswalk"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "surrealism style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bus",
+   "object_b": "fire hydrant",
+   "relationship": "on the left of",
+   "scene": "crosswalk",
+   "camera": "featuring a steady and smooth perspective",
+   "color": null,
+   "style": "surrealism style"
+  },
+  "id": "c052"
+ },
+ {
+  "prompt_en": "a dog on the bottom of a bench on a street, oil painting, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "dog"
+   },
+   "multiple_objects": {
+    "object": "dog and bench"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "dog",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "street"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "oil painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "dog",
+   "object_b": "bench",
+   "relationship": "on the bottom of",
+   "scene": "street",
+   "camera": "zoom in",
+   "color": null,
+   "style": "oil painting"
+  },
+  "id": "c053"
+ },
+ {
+  "prompt_en": "a refrigerator on the right of a donut in a kitchen, Van Gogh style, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "refrigerator"
+   },
+   "multiple_objects": {
+    "object": "refrigerator and donut"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "refrigerator",
+     "object_b": "donut",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "kitchen"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "Van Gogh style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "refrigerator",
+   "object_b": "donut",
+   "relationship": "on the right of",
+   "scene": "kitchen",
+   "camera": "tilt down",
+   "color": null,
+   "style": "Van Gogh style"
+  },
+  "id": "c054"
+ },
+ {
+  "prompt_en": "a cat on the top of a truck on a farm, in cyberpunk style, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cat"
+   },
+   "multiple_objects": {
+    "object": "cat and truck"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cat",
+     "object_b": "truck",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "farm"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "in cyberpunk style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cat",
+   "object_b": "truck",
+   "relationship": "on the top of",
+   "scene": "farm",
+   "camera": "pan right",
+   "color": null,
+   "style": "in cyberpunk style"
+  },
+  "id": "c055"
+ },
+ {
+  "prompt_en": "a book on the left of a couch in an art gallery, pixel art, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "book"
+   },
+   "multiple_objects": {
+    "object": "book and couch"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "book",
+     "object_b": "couch",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "art gallery"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "pixel art"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "book",
+   "object_b": "couch",
+   "relationship": "on the left of",
+   "scene": "art gallery",
+   "camera": "zoom out",
+   "color": null,
+   "style": "pixel art"
+  },
+  "id": "c056"
+ },
+ {
+  "prompt_en": "a cat on the bottom of an umbrella on a forest road, black and white, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cat"
+   },
+   "multiple_objects": {
+    "object": "cat and umbrella"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cat",
+     "object_b": "umbrella",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "forest road"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "black and white"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cat",
+   "object_b": "umbrella",
+   "relationship": "on the bottom of",
+   "scene": "forest road",
+   "camera": "in super slow motion",
+   "color": null,
+   "style": "black and white"
+  },
+  "id": "c057"
+ },
+ {
+  "prompt_en": "a teddy bear on the right of a vase in a corridor, animated style, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "teddy bear"
+   },
+   "multiple_objects": {
+    "object": "teddy bear and vase"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "teddy bear",
+     "object_b": "vase",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "corridor"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "animated style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "teddy bear",
+   "object_b": "vase",
+   "relationship": "on the right of",
+   "scene": "corridor",
+   "camera": "tilt up",
+   "color": null,
+   "style": "animated style"
+  },
+  "id": "c058"
+ },
+ {
+  "prompt_en": "a donut on the top of a dining table in a restaurant, watercolor painting, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "donut"
+   },
+   "multiple_objects": {
+    "object": "donut and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "donut",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "restaurant"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "watercolor painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "donut",
+   "object_b": "dining table",
+   "relationship": "on the top of",
+   "scene": "restaurant",
+   "camera": "racking focus",
+   "color": null,
+   "style": "watercolor painting"
+  },
+  "id": "c059"
+ },
+ {
+  "prompt_en": "a suitcase on the left of a car on a campus, black and white, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "suitcase"
+   },
+   "multiple_objects": {
+    "object": "suitcase and car"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "suitcase",
+     "object_b": "car",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "campus"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "black and white"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "suitcase",
+   "object_b": "car",
+   "relationship": "on the left of",
+   "scene": "campus",
+   "camera": "with an intense shaking effect",
+   "color": null,
+   "style": "black and white"
+  },
+  "id": "c060"
+ },
+ {
+  "prompt_en": "a banana on the bottom of a dining table in a bar, by Hokusai, in the style of Ukiyo, tilt down",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "banana"
+   },
+   "multiple_objects": {
+    "object": "banana and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "banana",
+     "object_b": "dining table",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "bar"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "by Hokusai, in the style of Ukiyo"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "banana",
+   "object_b": "dining table",
+   "relationship": "on the bottom of",
+   "scene": "bar",
+   "camera": "tilt down",
+   "color": null,
+   "style": "by Hokusai, in the style of Ukiyo"
+  },
+  "id": "c061"
+ },
+ {
+  "prompt_en": "a cow on the right of a sheep on a beach, pixel art, pan right",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cow"
+   },
+   "multiple_objects": {
+    "object": "cow and sheep"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cow",
+     "object_b": "sheep",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "beach"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "pixel art"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cow",
+   "object_b": "sheep",
+   "relationship": "on the right of",
+   "scene": "beach",
+   "camera": "pan right",
+   "color": null,
+   "style": "pixel art"
+  },
+  "id": "c062"
+ },
+ {
+  "prompt_en": "a traffic light on the left of a parking meter downtown, surrealism style, featuring a steady and smooth perspective",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "traffic light"
+   },
+   "multiple_objects": {
+    "object": "traffic light and parking meter"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "traffic light",
+     "object_b": "parking meter",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "downtown"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "surrealism style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "traffic light",
+   "object_b": "parking meter",
+   "relationship": "on the left of",
+   "scene": "downtown",
+   "camera": "featuring a steady and smooth perspective",
+   "color": null,
+   "style": "surrealism style"
+  },
+  "id": "c063"
+ },
+ {
+  "prompt_en": "a handbag on the top of a couch in a nursery, oil painting, zoom in",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "handbag"
+   },
+   "multiple_objects": {
+    "object": "handbag and couch"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "handbag",
+     "object_b": "couch",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "nursery"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "oil painting"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "handbag",
+   "object_b": "couch",
+   "relationship": "on the top of",
+   "scene": "nursery",
+   "camera": "zoom in",
+   "color": null,
+   "style": "oil painting"
+  },
+  "id": "c064"
+ },
+ {
+  "prompt_en": "a bus on the right of a backpack at a gas station, Van Gogh style, with an intense shaking effect",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bus"
+   },
+   "multiple_objects": {
+    "object": "bus and backpack"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bus",
+     "object_b": "backpack",
+     "relationship": "on the right of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "gas station"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "Van Gogh style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bus",
+   "object_b": "backpack",
+   "relationship": "on the right of",
+   "scene": "gas station",
+   "camera": "with an intense shaking effect",
+   "color": null,
+   "style": "Van Gogh style"
+  },
+  "id": "c065"
+ },
+ {
+  "prompt_en": "a clock on the top of a chair in a basement, in cyberpunk style, zoom out",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "clock"
+   },
+   "multiple_objects": {
+    "object": "clock and chair"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "clock",
+     "object_b": "chair",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "basement"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "in cyberpunk style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "clock",
+   "object_b": "chair",
+   "relationship": "on the top of",
+   "scene": "basement",
+   "camera": "zoom out",
+   "color": null,
+   "style": "in cyberpunk style"
+  },
+  "id": "c066"
+ },
+ {
+  "prompt_en": "a cake on the bottom of a dining table in a food court, animated style, tilt up",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cake"
+   },
+   "multiple_objects": {
+    "object": "cake and dining table"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cake",
+     "object_b": "dining table",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "food court"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "animated style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "cake",
+   "object_b": "dining table",
+   "relationship": "on the bottom of",
+   "scene": "food court",
+   "camera": "tilt up",
+   "color": null,
+   "style": "animated style"
+  },
+  "id": "c067"
+ },
+ {
+  "prompt_en": "a bicycle on the left of a sheep on a farm, surrealism style, in super slow motion",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bicycle"
+   },
+   "multiple_objects": {
+    "object": "bicycle and sheep"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bicycle",
+     "object_b": "sheep",
+     "relationship": "on the left of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "farm"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "surrealism style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bicycle",
+   "object_b": "sheep",
+   "relationship": "on the left of",
+   "scene": "farm",
+   "camera": "in super slow motion",
+   "color": null,
+   "style": "surrealism style"
+  },
+  "id": "c068"
+ },
+ {
+  "prompt_en": "a backpack on the top of a car downtown, Van Gogh style, racking focus",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "backpack"
+   },
+   "multiple_objects": {
+    "object": "backpack and car"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "backpack",
+     "object_b": "car",
+     "relationship": "on the top of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "downtown"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "Van Gogh style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "backpack",
+   "object_b": "car",
+   "relationship": "on the top of",
+   "scene": "downtown",
+   "camera": "racking focus",
+   "color": null,
+   "style": "Van Gogh style"
+  },
+  "id": "c069"
+ },
+ {
+  "prompt_en": "a bird on the bottom of an umbrella in a barn, animated style, pan left",
+  "dimension": [
+   "object_class",
+   "multiple_objects",
+   "spatial_relationship",
+   "scene",
+   "temporal_style",
+   "appearance_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bird"
+   },
+   "multiple_objects": {
+    "object": "bird and umbrella"
+   },
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bird",
+     "object_b": "umbrella",
+     "relationship": "on the bottom of"
+    }
+   },
+   "scene": {
+    "scene": {
+     "scene": "barn"
+    }
+   },
+   "appearance_style": {
+    "appearance_style": "animated style"
+   }
+  },
+  "spec": {
+   "type": "style",
+   "object_a": "bird",
+   "object_b": "umbrella",
+   "relationship": "on the bottom of",
+   "scene": "barn",
+   "camera": "pan left",
+   "color": null,
+   "style": "animated style"
+  },
+  "id": "c070"
+ },
+ {
+  "prompt_en": "A person is roller skating, pan right",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "roller skating"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "roller skating",
+   "camera": "pan right"
+  },
+  "id": "c071"
+ },
+ {
+  "prompt_en": "A person is hula hooping, pan left",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "hula hooping"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "hula hooping",
+   "camera": "pan left"
+  },
+  "id": "c072"
+ },
+ {
+  "prompt_en": "A person is doing squats, zoom out",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "squat"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "squat",
+   "camera": "zoom out"
+  },
+  "id": "c073"
+ },
+ {
+  "prompt_en": "A person is skateboarding, featuring a steady and smooth perspective",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "skateboarding"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "skateboarding",
+   "camera": "featuring a steady and smooth perspective"
+  },
+  "id": "c074"
+ },
+ {
+  "prompt_en": "A person is writing, racking focus",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "writing"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "writing",
+   "camera": "racking focus"
+  },
+  "id": "c075"
+ },
+ {
+  "prompt_en": "A person is making the bed, zoom in",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "making bed"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "making bed",
+   "camera": "zoom in"
+  },
+  "id": "c076"
+ },
+ {
+  "prompt_en": "A person is sword fighting, with an intense shaking effect",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "sword fighting"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "sword fighting",
+   "camera": "with an intense shaking effect"
+  },
+  "id": "c077"
+ },
+ {
+  "prompt_en": "A person is eating a watermelon, in super slow motion",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "eating watermelon"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "eating watermelon",
+   "camera": "in super slow motion"
+  },
+  "id": "c078"
+ },
+ {
+  "prompt_en": "A person is brushing teeth, tilt down",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "brushing teeth"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "brushing teeth",
+   "camera": "tilt down"
+  },
+  "id": "c079"
+ },
+ {
+  "prompt_en": "A person is driving a car, tilt up",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "driving car"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "driving car",
+   "camera": "tilt up"
+  },
+  "id": "c080"
+ },
+ {
+  "prompt_en": "A person is peeling apples, zoom out",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "peeling apples"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "peeling apples",
+   "camera": "zoom out"
+  },
+  "id": "c081"
+ },
+ {
+  "prompt_en": "A person is flying a kite, featuring a steady and smooth perspective",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "flying kite"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "flying kite",
+   "camera": "featuring a steady and smooth perspective"
+  },
+  "id": "c082"
+ },
+ {
+  "prompt_en": "A person is milking a cow, tilt up",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "milking cow"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "milking cow",
+   "camera": "tilt up"
+  },
+  "id": "c083"
+ },
+ {
+  "prompt_en": "A person is sailing, with an intense shaking effect",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "sailing"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "sailing",
+   "camera": "with an intense shaking effect"
+  },
+  "id": "c084"
+ },
+ {
+  "prompt_en": "A person is washing dishes, racking focus",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "washing dishes"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "washing dishes",
+   "camera": "racking focus"
+  },
+  "id": "c085"
+ },
+ {
+  "prompt_en": "A person is rock climbing, tilt down",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "rock climbing"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "rock climbing",
+   "camera": "tilt down"
+  },
+  "id": "c086"
+ },
+ {
+  "prompt_en": "A person is folding clothes, pan right",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "folding clothes"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "folding clothes",
+   "camera": "pan right"
+  },
+  "id": "c087"
+ },
+ {
+  "prompt_en": "A person is using a computer, pan left",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "using computer"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "using computer",
+   "camera": "pan left"
+  },
+  "id": "c088"
+ },
+ {
+  "prompt_en": "A person is clapping, zoom in",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "clapping"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "clapping",
+   "camera": "zoom in"
+  },
+  "id": "c089"
+ },
+ {
+  "prompt_en": "A person is playing harp, in super slow motion",
+  "dimension": [
+   "human_action",
+   "temporal_style",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "motion_smoothness",
+   "dynamic_degree",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "human_action": {
+    "action": "playing harp"
+   }
+  },
+  "spec": {
+   "type": "action",
+   "action": "playing harp",
+   "camera": "in super slow motion"
+  },
+  "id": "c090"
+ },
+ {
+  "prompt_en": "In a still frame, a blue bottle in a bakery shop",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bottle"
+   },
+   "color": {
+    "color": "blue",
+    "object": "bottle"
+   },
+   "scene": {
+    "scene": {
+     "scene": "bakery shop"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "bottle",
+   "color": "blue",
+   "scene": "bakery shop"
+  },
+  "id": "c091"
+ },
+ {
+  "prompt_en": "In a still frame, a green book in a classroom",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "book"
+   },
+   "color": {
+    "color": "green",
+    "object": "book"
+   },
+   "scene": {
+    "scene": {
+     "scene": "classroom"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "book",
+   "color": "green",
+   "scene": "classroom"
+  },
+  "id": "c092"
+ },
+ {
+  "prompt_en": "In a still frame, a red teddy bear in a bedroom",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "teddy bear"
+   },
+   "color": {
+    "color": "red",
+    "object": "teddy bear"
+   },
+   "scene": {
+    "scene": {
+     "scene": "bedroom"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "teddy bear",
+   "color": "red",
+   "scene": "bedroom"
+  },
+  "id": "c093"
+ },
+ {
+  "prompt_en": "In a still frame, a white wine glass in a food court",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "wine glass"
+   },
+   "color": {
+    "color": "white",
+    "object": "wine glass"
+   },
+   "scene": {
+    "scene": {
+     "scene": "food court"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "wine glass",
+   "color": "white",
+   "scene": "food court"
+  },
+  "id": "c094"
+ },
+ {
+  "prompt_en": "In a still frame, a pink skateboard in an alley",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   },
+   "color": {
+    "color": "pink",
+    "object": "skateboard"
+   },
+   "scene": {
+    "scene": {
+     "scene": "alley"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "skateboard",
+   "color": "pink",
+   "scene": "alley"
+  },
+  "id": "c095"
+ },
+ {
+  "prompt_en": "In a still frame, a pink cell phone in an office",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cell phone"
+   },
+   "color": {
+    "color": "pink",
+    "object": "cell phone"
+   },
+   "scene": {
+    "scene": {
+     "scene": "office"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "cell phone",
+   "color": "pink",
+   "scene": "office"
+  },
+  "id": "c096"
+ },
+ {
+  "prompt_en": "In a still frame, a blue skateboard at a crosswalk",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   },
+   "color": {
+    "color": "blue",
+    "object": "skateboard"
+   },
+   "scene": {
+    "scene": {
+     "scene": "crosswalk"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "skateboard",
+   "color": "blue",
+   "scene": "crosswalk"
+  },
+  "id": "c097"
+ },
+ {
+  "prompt_en": "In a still frame, a purple laptop in an art gallery",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "laptop"
+   },
+   "color": {
+    "color": "purple",
+    "object": "laptop"
+   },
+   "scene": {
+    "scene": {
+     "scene": "art gallery"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "laptop",
+   "color": "purple",
+   "scene": "art gallery"
+  },
+  "id": "c098"
+ },
+ {
+  "prompt_en": "In a still frame, a green toaster in a bar",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "toaster"
+   },
+   "color": {
+    "color": "green",
+    "object": "toaster"
+   },
+   "scene": {
+    "scene": {
+     "scene": "bar"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "toaster",
+   "color": "green",
+   "scene": "bar"
+  },
+  "id": "c099"
+ },
+ {
+  "prompt_en": "In a still frame, an orange bowl in a kitchen",
+  "dimension": [
+   "temporal_flickering",
+   "object_class",
+   "color",
+   "scene",
+   "overall_consistency",
+   "subject_consistency",
+   "background_consistency",
+   "aesthetic_quality",
+   "imaging_quality"
+  ],
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bowl"
+   },
+   "color": {
+    "color": "orange",
+    "object": "bowl"
+   },
+   "scene": {
+    "scene": {
+     "scene": "kitchen"
+    }
+   }
+  },
+  "spec": {
+   "type": "static",
+   "object_a": "bowl",
+   "color": "orange",
+   "scene": "kitchen"
+  },
+  "id": "c100"
+ }
+]

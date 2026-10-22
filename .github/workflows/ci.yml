@@ -60,5 +60,9 @@ jobs:
         run: python batch/tests/test_generate_mock.py
       - name: Report intervals and run comparison (coverage on simulated benchmarks)
         run: python batch/tests/test_stats.py
+      - name: Composite prompt list (labels, balance, committed file up to date)
+        run: python batch/tests/test_composite.py
       - name: Agent harness (confidence sequences, sampling, planner format, run results)
         run: python evaluation_agent/tests/test_harness.py
+      - name: Agent regression suite grading (synthetic transcripts)
+        run: python evaluation_agent/tests/test_regress.py

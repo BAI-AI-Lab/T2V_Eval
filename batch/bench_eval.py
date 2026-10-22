@@ -66,6 +66,8 @@ def jobs_for(run_dir, meta, dims):
     videos = os.path.join(run_dir, "videos")
     ev = os.path.join(run_dir, "eval")
     jobs = []
+    # a custom prompt list must reach VBench too, or evaluate.py looks the videos up in its own list and finds none
+    custom = ["--full_json_dir", meta["full_info"]] if meta.get("full_info") else []
     for d in dims:
         out = os.path.join(ev, d)
         if meta["suite"] == "i2v":
@@ -76,9 +78,10 @@ def jobs_for(run_dir, meta, dims):
             if not up_to_date(out, fingerprint(videos)):  # static_filter adds to filtered_videos/, so start empty
                 shutil.rmtree(static, ignore_errors=True)
             scope = "temporal_flickering"
-            if meta["samples"] != suites.SAMPLES_STANDARD:
-                # VBench keeps a prompt only if all 5 of its videos are static; with fewer samples, filter the
-                # temporal_flickering videos we have one by one instead (the report marks this as non-standard)
+            if meta["samples"] != suites.SAMPLES_STANDARD or custom:
+                # VBench keeps a prompt only if all 5 of its videos are static, and reads the prompts from its own list;
+                # with fewer samples or another list, filter the temporal_flickering videos we have one by one instead
+                # (the report marks this as non-standard)
                 os.makedirs(static, exist_ok=True)
                 names = suites.expected_per_dim("t2v", meta["samples"], meta["per_dim"], meta.get("full_info"))[d]
                 scope = os.path.join(static, "scope.json")
@@ -86,17 +89,17 @@ def jobs_for(run_dir, meta, dims):
             steps = [vbench_cmd("static_filter.py", "--videos_path", videos, "--result_path", static,
                                 "--filter_scope", scope),
                      vbench_cmd("evaluate.py", "--videos_path", os.path.join(static, "filtered_videos"), "--dimension", d,
-                                "--output_path", out + "/", "--load_ckpt_from_local", "True")]
+                                "--output_path", out + "/", "--load_ckpt_from_local", "True", *custom)]
         else:
             steps = [vbench_cmd("evaluate.py", "--videos_path", videos, "--dimension", d,
-                                "--output_path", out + "/", "--load_ckpt_from_local", "True")]
+                                "--output_path", out + "/", "--load_ckpt_from_local", "True", *custom)]
         jobs.append({"dim": d, "out": out, "steps": steps, "log": os.path.join(run_dir, "logs", f"eval_{d}.log")})
     return jobs
 
 
 def evaluate(run_dir, gpus=None, dims=None, log=print):
     meta = json.load(open(os.path.join(run_dir, "run.json")))
-    dims = [d for d in (dims.split(",") if dims else suites.dims_of(meta["suite"]))]
+    dims = [d for d in (dims.split(",") if dims else suites.dims_of(meta["suite"], meta.get("full_info")))]
     videos = os.path.join(run_dir, "videos")
     for f in os.listdir(videos):  # VBench takes the file suffix from the first file it lists
         if not f.endswith(".mp4"):

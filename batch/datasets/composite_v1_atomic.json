@@ -1,0 +1,954 @@
+[
+ {
+  "prompt_en": "a book",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c001"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "book"
+   }
+  },
+  "id": "a001"
+ },
+ {
+  "prompt_en": "a book and a dining table",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c001"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "book and dining table"
+   }
+  },
+  "id": "a002"
+ },
+ {
+  "prompt_en": "a book on the top of a dining table, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c001"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "book",
+     "object_b": "dining table",
+     "relationship": "on the top of"
+    }
+   }
+  },
+  "id": "a003"
+ },
+ {
+  "prompt_en": "corridor",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c001"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "corridor"
+    }
+   }
+  },
+  "id": "a004"
+ },
+ {
+  "prompt_en": "an orange book",
+  "dimension": [
+   "color"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c001"
+  },
+  "auxiliary_info": {
+   "color": {
+    "color": "orange"
+   }
+  },
+  "id": "a005"
+ },
+ {
+  "prompt_en": "a vase",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c002"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "vase"
+   }
+  },
+  "id": "a006"
+ },
+ {
+  "prompt_en": "a vase and a bowl",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c002"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "vase and bowl"
+   }
+  },
+  "id": "a007"
+ },
+ {
+  "prompt_en": "a vase on the left of a bowl, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c002"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "vase",
+     "object_b": "bowl",
+     "relationship": "on the left of"
+    }
+   }
+  },
+  "id": "a008"
+ },
+ {
+  "prompt_en": "kitchen",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c002"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "kitchen"
+    }
+   }
+  },
+  "id": "a009"
+ },
+ {
+  "prompt_en": "a blue vase",
+  "dimension": [
+   "color"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c002"
+  },
+  "auxiliary_info": {
+   "color": {
+    "color": "blue"
+   }
+  },
+  "id": "a010"
+ },
+ {
+  "prompt_en": "an umbrella",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c003"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "umbrella"
+   }
+  },
+  "id": "a011"
+ },
+ {
+  "prompt_en": "an umbrella and a bicycle",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c003"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "umbrella and bicycle"
+   }
+  },
+  "id": "a012"
+ },
+ {
+  "prompt_en": "an umbrella on the right of a bicycle, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c003"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "umbrella",
+     "object_b": "bicycle",
+     "relationship": "on the right of"
+    }
+   }
+  },
+  "id": "a013"
+ },
+ {
+  "prompt_en": "barn",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c003"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "barn"
+    }
+   }
+  },
+  "id": "a014"
+ },
+ {
+  "prompt_en": "a pink umbrella",
+  "dimension": [
+   "color"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c003"
+  },
+  "auxiliary_info": {
+   "color": {
+    "color": "pink"
+   }
+  },
+  "id": "a015"
+ },
+ {
+  "prompt_en": "a skateboard",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c004"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "skateboard"
+   }
+  },
+  "id": "a016"
+ },
+ {
+  "prompt_en": "a skateboard and a bench",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c004"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "skateboard and bench"
+   }
+  },
+  "id": "a017"
+ },
+ {
+  "prompt_en": "a skateboard on the bottom of a bench, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c004"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "skateboard",
+     "object_b": "bench",
+     "relationship": "on the bottom of"
+    }
+   }
+  },
+  "id": "a018"
+ },
+ {
+  "prompt_en": "driveway",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c004"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "driveway"
+    }
+   }
+  },
+  "id": "a019"
+ },
+ {
+  "prompt_en": "a white skateboard",
+  "dimension": [
+   "color"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c004"
+  },
+  "auxiliary_info": {
+   "color": {
+    "color": "white"
+   }
+  },
+  "id": "a020"
+ },
+ {
+  "prompt_en": "a kite",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c005"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "kite"
+   }
+  },
+  "id": "a021"
+ },
+ {
+  "prompt_en": "a kite and a sheep",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c005"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "kite and sheep"
+   }
+  },
+  "id": "a022"
+ },
+ {
+  "prompt_en": "a kite on the left of a sheep, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c005"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "kite",
+     "object_b": "sheep",
+     "relationship": "on the left of"
+    }
+   }
+  },
+  "id": "a023"
+ },
+ {
+  "prompt_en": "valley",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c005"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "valley"
+    }
+   }
+  },
+  "id": "a024"
+ },
+ {
+  "prompt_en": "a black kite",
+  "dimension": [
+   "color"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c005"
+  },
+  "auxiliary_info": {
+   "color": {
+    "color": "black"
+   }
+  },
+  "id": "a025"
+ },
+ {
+  "prompt_en": "a parking meter",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c041"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "parking meter"
+   }
+  },
+  "id": "a026"
+ },
+ {
+  "prompt_en": "a parking meter and a traffic light",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c041"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "parking meter and traffic light"
+   }
+  },
+  "id": "a027"
+ },
+ {
+  "prompt_en": "a parking meter on the left of a traffic light, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c041"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "parking meter",
+     "object_b": "traffic light",
+     "relationship": "on the left of"
+    }
+   }
+  },
+  "id": "a028"
+ },
+ {
+  "prompt_en": "alley",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c041"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "alley"
+    }
+   }
+  },
+  "id": "a029"
+ },
+ {
+  "prompt_en": "a parking meter in an alley, in cyberpunk style",
+  "dimension": [
+   "appearance_style"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c041"
+  },
+  "auxiliary_info": {
+   "appearance_style": {
+    "appearance_style": "in cyberpunk style"
+   }
+  },
+  "id": "a030"
+ },
+ {
+  "prompt_en": "a potted plant",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c042"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "potted plant"
+   }
+  },
+  "id": "a031"
+ },
+ {
+  "prompt_en": "a potted plant and a chair",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c042"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "potted plant and chair"
+   }
+  },
+  "id": "a032"
+ },
+ {
+  "prompt_en": "a potted plant on the bottom of a chair, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c042"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "potted plant",
+     "object_b": "chair",
+     "relationship": "on the bottom of"
+    }
+   }
+  },
+  "id": "a033"
+ },
+ {
+  "prompt_en": "office",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c042"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "office"
+    }
+   }
+  },
+  "id": "a034"
+ },
+ {
+  "prompt_en": "a potted plant in an office, animated style",
+  "dimension": [
+   "appearance_style"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c042"
+  },
+  "auxiliary_info": {
+   "appearance_style": {
+    "appearance_style": "animated style"
+   }
+  },
+  "id": "a035"
+ },
+ {
+  "prompt_en": "a cat",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c043"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "cat"
+   }
+  },
+  "id": "a036"
+ },
+ {
+  "prompt_en": "a cat and a truck",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c043"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "cat and truck"
+   }
+  },
+  "id": "a037"
+ },
+ {
+  "prompt_en": "a cat on the top of a truck, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c043"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "cat",
+     "object_b": "truck",
+     "relationship": "on the top of"
+    }
+   }
+  },
+  "id": "a038"
+ },
+ {
+  "prompt_en": "a cat in a valley, oil painting",
+  "dimension": [
+   "appearance_style"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c043"
+  },
+  "auxiliary_info": {
+   "appearance_style": {
+    "appearance_style": "oil painting"
+   }
+  },
+  "id": "a039"
+ },
+ {
+  "prompt_en": "a sandwich",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c044"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "sandwich"
+   }
+  },
+  "id": "a040"
+ },
+ {
+  "prompt_en": "a sandwich and a cake",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c044"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "sandwich and cake"
+   }
+  },
+  "id": "a041"
+ },
+ {
+  "prompt_en": "a sandwich on the right of a cake, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c044"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "sandwich",
+     "object_b": "cake",
+     "relationship": "on the right of"
+    }
+   }
+  },
+  "id": "a042"
+ },
+ {
+  "prompt_en": "cafeteria",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c044"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "cafeteria"
+    }
+   }
+  },
+  "id": "a043"
+ },
+ {
+  "prompt_en": "a sandwich in a cafeteria, pixel art",
+  "dimension": [
+   "appearance_style"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c044"
+  },
+  "auxiliary_info": {
+   "appearance_style": {
+    "appearance_style": "pixel art"
+   }
+  },
+  "id": "a044"
+ },
+ {
+  "prompt_en": "a bird",
+  "dimension": [
+   "object_class"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c045"
+  },
+  "auxiliary_info": {
+   "object_class": {
+    "object": "bird"
+   }
+  },
+  "id": "a045"
+ },
+ {
+  "prompt_en": "a bird and a horse",
+  "dimension": [
+   "multiple_objects"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c045"
+  },
+  "auxiliary_info": {
+   "multiple_objects": {
+    "object": "bird and horse"
+   }
+  },
+  "id": "a046"
+ },
+ {
+  "prompt_en": "a bird on the left of a horse, front view",
+  "dimension": [
+   "spatial_relationship"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c045"
+  },
+  "auxiliary_info": {
+   "spatial_relationship": {
+    "spatial_relationship": {
+     "object_a": "bird",
+     "object_b": "horse",
+     "relationship": "on the left of"
+    }
+   }
+  },
+  "id": "a047"
+ },
+ {
+  "prompt_en": "campsite",
+  "dimension": [
+   "scene"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c045"
+  },
+  "auxiliary_info": {
+   "scene": {
+    "scene": {
+     "scene": "campsite"
+    }
+   }
+  },
+  "id": "a048"
+ },
+ {
+  "prompt_en": "a bird in a campsite, by Hokusai, in the style of Ukiyo",
+  "dimension": [
+   "appearance_style"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c045"
+  },
+  "auxiliary_info": {
+   "appearance_style": {
+    "appearance_style": "by Hokusai, in the style of Ukiyo"
+   }
+  },
+  "id": "a049"
+ },
+ {
+  "prompt_en": "A person is roller skating",
+  "dimension": [
+   "human_action"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c071"
+  },
+  "id": "a050"
+ },
+ {
+  "prompt_en": "A person is hula hooping",
+  "dimension": [
+   "human_action"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c072"
+  },
+  "id": "a051"
+ },
+ {
+  "prompt_en": "A person is squat",
+  "dimension": [
+   "human_action"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c073"
+  },
+  "id": "a052"
+ },
+ {
+  "prompt_en": "A person is skateboarding",
+  "dimension": [
+   "human_action"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c074"
+  },
+  "id": "a053"
+ },
+ {
+  "prompt_en": "A person is writing",
+  "dimension": [
+   "human_action"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c075"
+  },
+  "id": "a054"
+ },
+ {
+  "prompt_en": "In a still frame, a bottle",
+  "dimension": [
+   "temporal_flickering"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c091"
+  },
+  "id": "a055"
+ },
+ {
+  "prompt_en": "In a still frame, a book",
+  "dimension": [
+   "temporal_flickering"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c092"
+  },
+  "id": "a056"
+ },
+ {
+  "prompt_en": "In a still frame, a teddy bear",
+  "dimension": [
+   "temporal_flickering"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c093"
+  },
+  "id": "a057"
+ },
+ {
+  "prompt_en": "In a still frame, a wine glass",
+  "dimension": [
+   "temporal_flickering"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c094"
+  },
+  "id": "a058"
+ },
+ {
+  "prompt_en": "In a still frame, a skateboard",
+  "dimension": [
+   "temporal_flickering"
+  ],
+  "spec": {
+   "type": "atomic",
+   "source": "c095"
+  },
+  "id": "a059"
+ }
+]

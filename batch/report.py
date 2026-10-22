@@ -119,9 +119,10 @@ def build(run_dir):
     sp = os.path.join(run_dir, "evaluate_status.json")
     if os.path.exists(sp):
         status = json.load(open(sp)).get("dims", {})
-    table = tiers() if suite == "t2v" else {}  # the tier table comes from the T2V leaderboard
+    # the tier table comes from the T2V leaderboard on VBench's own prompts; it means nothing on another prompt list
+    table = tiers() if suite == "t2v" and not meta.get("full_info") else {}
     rows, scores = [], {}
-    for d in suites.dims_of(suite):
+    for d in suites.dims_of(suite, meta.get("full_info")):
         rf = result_file(os.path.join(run_dir, "eval", d))
         score = evaluated = None
         if rf:
@@ -155,6 +156,7 @@ def build(run_dir):
         reasons.append("时间闪烁是逐个视频过滤静态视频，不是 VBench「同一提示词 5 个视频都静态」的规则")
     totals = overall(suite, scores) if not missing else None
     return {"run": meta["run"], "model": meta["model"], "suite": suite, "samples": meta["samples"],
+            "prompts": suites.prompt_set_name(meta.get("full_info")) if suite == "t2v" else None,
             "per_dim": meta["per_dim"], "ratio": meta.get("ratio"), "created": meta["created"],
             "standard": not reasons, "nonstandard_reasons": reasons, "missing_dimensions": missing,
             "overall": totals, "overall_ci": total_ci if totals else None, "dimensions": rows, "generation": generation_summary(run_dir)}
@@ -171,9 +173,11 @@ def pct_ci(x, ci):
 def markdown(r):
     kind = "文生视频" if r["suite"] == "t2v" else "图生视频"
     prompts = "全套" if not r["per_dim"] else f"每个维度前 {r['per_dim']} 条"
+    if r.get("prompts") and r["prompts"] != "vbench":
+        prompts = f"自定义题库 `{r['prompts']}`，" + prompts
     lines = [f"# 评测报告：{r['model']}（{kind}）", "",
              f"- 运行：`{r['run']}`，创建于 {r['created']}",
-             f"- 题目：VBench {prompts}，每条 {r['samples']} 个视频" + (f"，输入图比例 {r['ratio']}" if r["ratio"] else "")]
+             f"- 题目：{'' if r.get('prompts') not in (None, 'vbench') else 'VBench '}{prompts}，每条 {r['samples']} 个视频" + (f"，输入图比例 {r['ratio']}" if r["ratio"] else "")]
     if r["standard"]:
         lines.append("- 标准评测：和 VBench 排行榜的做法一致，分数可以直接比较。")
     else:
@@ -199,7 +203,10 @@ def markdown(r):
         for reason, n in g["failure_reasons"]:
             lines.append(f"- 失败 {n} 个：{reason}")
     lines += ["", CI_NOTE, "", SANITY_NOTE]
-    if r["suite"] == "t2v":
+    if r["suite"] == "t2v" and r.get("prompts") not in (None, "vbench"):
+        lines += ["", "自定义题库不给等级：等级表是按 VBench 原题在排行榜上的分数划分的，换了题目就没有意义。"
+                  "时间闪烁的「评测」数是静态视频过滤后留下的数量。"]
+    elif r["suite"] == "t2v":
         lines += ["", "等级按 Evaluation Agent 的 `vbench_dimension_scores.tsv` 划分。这张表来自 2023–2024 年的 T2V 排行榜，"
                   "近期模型大多挤在最高的一两档里，等级只作粗略参考。时间闪烁的「评测」数是静态视频过滤后留下的数量。"]
     return "\n".join(lines) + "\n"
@@ -229,6 +236,9 @@ def compare(run_a, run_b):
     few = [d for d, x in res["dims"].items() if x["prompts_shared"] < stats.MIN_PROMPTS]
     if few:
         warnings.append(f"{len(few)} 个维度共同提示词少于 {stats.MIN_PROMPTS} 条，不给区间，也不下结论：{', '.join(few)}")
+    if ma.get("full_info") != mb.get("full_info"):
+        warnings.append(f"两个运行的题库不同：A {suites.prompt_set_name(ma.get('full_info'))}，"
+                        f"B {suites.prompt_set_name(mb.get('full_info'))}")
     if ma["samples"] != mb["samples"]:
         warnings.append(f"每条提示词的视频数不同：A {ma['samples']} 个，B {mb['samples']} 个")
     if suite == "i2v" and ma.get("ratio") != mb.get("ratio"):

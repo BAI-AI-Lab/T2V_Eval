@@ -149,6 +149,9 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
 
 - **只约束标签结构，不约束维度名字：** 同一个空间关系问题各采样 30 次，EA-3B 选「空间关系 / 场景 / 无法识别」的次数分别是：不约束 25/3/2，只约束结构 25/3/2，名字白名单 19/11/0。白名单会把模型想写的非标准名字（例如 "Basic Spatial Relationships"）推到别的合法名字上，所以没有用。
 - **vLLM 字段名：** vLLM 0.31 会执行 `structured_outputs: {"regex": ...}`，而旧字段名 `guided_regex` 被悄悄忽略、不报错，所以只用前者。
+- **取不到视频时：**
+  - 比如 Google Drive 配额用完。抽到的视频取不到就跳过，并记在 `harness.unavailable` 里；跳过和视频的分数无关，估计不会偏。
+  - 一个维度一个视频都取不到时，整次评测停下（`stopped: videos_unavailable`，退出码 3），不让规划模型把「没有数据」写成「模型不行」。
 - **`color` 维度：** 检测不到物体的视频不计入平均，事先不知道有多少个，所以改用放回抽样版本的区间，更保守。
 - **结果文件：** 第一项多了 `harness`（种子、批大小等）；每轮多了 `harness`（估计、区间、等级范围、视频数、停止原因）；最后一步多了 `evidence`。`eval_results.score` 仍是 `[估计, 本轮的视频]`，旧的读取代码照常能用。
 - **实测（2026-10-22，modelscope-official，GPU 1 打分）：**
@@ -160,6 +163,40 @@ OPENAI_API_KEY=你的key CUDA_VISIBLE_DEVICES=1 python eval_agent_for_vbench.py 
   - 按停止规则中途停下时，模拟 300 次的覆盖率是 97.3%。
   - 同一种子抽样顺序相同，跨轮不重复。
   - 过去 15 条 EA-3B 的原始输出都符合约束格式。
+
+### Agent 回归测试（`/opt/Evaluation-Agent/regress/`）
+用来检查改了 agent（runner、规划模型、提示词）以后，是变好了还是变坏了。
+
+**题目和标准答案：**
+- 题目在 `regress/golden.jsonl`：17 个问题，每个维度至少一个，其中几个是原版实测时出过错的问法。
+- 被评模型都是 `modelscope-official`，标准答案是 VBench 论文里 ModelScope 的全量分数（就是 agent 回放的那批官方视频）。
+- `run:<运行名>` 的问题会用那次批量评测的报告作为标准答案。
+
+**怎么跑：**
+```bash
+source /opt/miniforge3/bin/activate /opt/venvs/vbench
+/opt/Evaluation-Agent/open_ea.sh start                      # 先启动语言模型服务
+cd /opt/Evaluation-Agent/regress
+EVAL_GPU=1 python regress.py run --trials 3                 # 两个版本 × 17 题 × 3 次；可以 --only spatial_1,color 只跑几题
+python regress.py score                                     # 离线打分，写 report.md / report.json
+/opt/Evaluation-Agent/open_ea.sh stop
+```
+- 结果在 `/var/log/open-ea/regress/<版本>/<题目>/t<次>/`。
+- 已跑完的试跑会跳过，中断后用同样的命令接着跑。
+
+**指标：**
+- 按估计值得到的等级：完全对的比例、差一级以内的比例。
+- 改进版专有：区间盖住全量分数的比例、区间平均跨几个等级、定到单一等级的比例。
+- 是否看了问题相关的维度。
+- pass^k：k 次全对的问题比例（τ-bench, arXiv 2406.12045）。
+- 每次评测的视频数和秒数。
+
+**排除基础设施故障：** 因为取不到视频（比如 Drive 配额）而停下或崩溃的试跑单独计数，不算进上面的指标。
+
+**耗时和配额：**
+- 改进版每题约 5–8 分钟、几十个视频，原版每题 1–2 分钟。
+- 全套（17 题 × 3 次 × 2 个版本）预计 5–7 小时，要从 Google Drive 取几千个视频。
+- Drive 配额一天大约只够几百个，全套要分几天跑。2026-10-22 第一次跑到一半就用完了配额。
 
 ### Open-EA 实测（2026-10-15，被评模型 modelscope-official）
 两个问题都跑通，用时 20 秒和 95 秒。和 VBench 论文里 ModelScope 的全量分数比（等级按 agent 自带的 `vbench_dimension_scores.tsv` 划分）：

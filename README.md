@@ -5,6 +5,7 @@ BAI AI Lab 的文生视频（T2V）/图生视频（I2V）模型评测服务，�
 - **VBench**（1.0 的 16 个维度）和 **VBench-I2V**（9 个维度）：全量评测。
 - **Evaluation Agent / Open-EA**（VBench 团队，ACL 2025）：用一句英文提问，agent 自己挑维度和提示词、抽少量视频打分、写结论。全部在本机运行，不需要任何 API key。
 - **网页界面**：在浏览器里启停服务、提问、看日志和历史结果（含视频动图预览）。
+- **组合题题库 `composite_v1`**：100 条题，每条同时覆盖多个维度，用约 4% 的视频数评全部 16 个维度。分数只在同一题库之间比较。见 [`batch/datasets/README.md`](batch/datasets/README.md)。
 - **批量评测**（网页上的「批量评测」页，命令行是 `t2v-batch`）：在网页上添加被测模型的视频 API（base url、模型名、API key）后，按 VBench 全部题目批量生成视频，再在所有维度上评一遍、出报告。跑完的 T2V 运行可以当成 agent 的被评模型 `run:<运行名>`。见 [`batch/README.md`](batch/README.md)。
 
 改动记录见 [`LOGBOOK.md`](LOGBOOK.md)：每次改了什么、为什么改、怎么验证的。改进计划在 issue [#35](https://github.com/BAI-AI-Lab/T2V_Eval/issues/35)。
@@ -100,6 +101,8 @@ agent 能评 VBench 16 个维度里除 `temporal_flickering` 以外的 15 个。
 - **结论段仍由规划模型自由撰写：** 措辞可能和证据表不一致，以证据表为准。
 - 无论哪个版本，都**不能代替 VBench 全量评测**。打分代码已和官方 VBench 逐行核对过。
 
+**回归测试：** `evaluation_agent/regress/` 用 17 个已知答案的问题，对比两个版本的等级准确率、区间覆盖率和 pass^k。改 agent 之前和之后各跑一次，见 USAGE_SERVER 的「Agent 回归测试」。
+
 详细说明（实测对比、补丁、自检脚本）见 [`vbench/USAGE_SERVER.md`](vbench/USAGE_SERVER.md) 的「用法四」。
 
 ## 快速开始（网页）
@@ -151,7 +154,7 @@ sudo deploy/install.sh           # 安装；被替换的旧文件备份在 /var/
 ## CI
 每个 PR 和 `main` 上的每次 push 都会跑：
 - **lint**：Python 语法检查、`bash -n`、ShellCheck（只报错误级别）。
-- **patches**：`scripts/check_patches.sh`。
+- **patches**：`scripts/check_patches.sh`，检查 `vbench/PATCHES_*.diff` 和 Evaluation Agent 的补丁能不能打到固定的上游版本上。
 - **secrets**：gitleaks。
 - **batch**：
   - 用模拟 API 测试批量生成的安全规则（`batch/tests/test_generate_mock.py`）。

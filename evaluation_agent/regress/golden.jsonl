@@ -1,0 +1,17 @@
+{"id": "spatial_1", "question": "How well does the model handle spatial relationships between objects?", "model": "modelscope-official", "expect_dims": ["spatial_relationship"], "note": "原版实测 0.70 Very High，全量 0.34 Very Low"}
+{"id": "spatial_2", "question": "How accurately does the model place objects relative to each other (left, right, above, below)?", "model": "modelscope-official", "expect_dims": ["spatial_relationship"], "note": "换一种问法"}
+{"id": "multi_obj", "question": "How well does the model generate multiple objects in the same scene?", "model": "modelscope-official", "expect_dims": ["multiple_objects"], "note": "原版实测 0.65 Very High，全量 0.39 Low"}
+{"id": "multi_combo", "question": "How well does the model handle multiple objects, their colors and spatial relationships?", "model": "modelscope-official", "expect_dims": ["multiple_objects", "color", "spatial_relationship"], "note": "跨维度问题"}
+{"id": "object_class", "question": "Can the model generate the object classes requested in the prompt?", "model": "modelscope-official", "expect_dims": ["object_class"], "note": "原版实测 1.0 Very High，全量 0.82 Low"}
+{"id": "color", "question": "How accurate are the colors of the generated objects?", "model": "modelscope-official", "expect_dims": ["color"], "note": "原版实测 1.0 Very High，全量 0.82 Low"}
+{"id": "subject", "question": "How well does the model preserve subject consistency?", "model": "modelscope-official", "expect_dims": ["subject_consistency"], "note": "原版实测 0.94 Low，全量 0.90 Very Low"}
+{"id": "scene", "question": "How well can the model render different scenes?", "model": "modelscope-official", "expect_dims": ["scene"], "note": ""}
+{"id": "action", "question": "How well does the model generate human actions?", "model": "modelscope-official", "expect_dims": ["human_action"], "note": ""}
+{"id": "aesthetic", "question": "How aesthetically pleasing are the generated videos?", "model": "modelscope-official", "expect_dims": ["aesthetic_quality"], "note": ""}
+{"id": "imaging", "question": "How good is the imaging quality of the videos, in terms of noise, blur and exposure?", "model": "modelscope-official", "expect_dims": ["imaging_quality"], "note": ""}
+{"id": "dynamic", "question": "Do the generated videos contain enough motion, or are they nearly static?", "model": "modelscope-official", "expect_dims": ["dynamic_degree"], "note": ""}
+{"id": "smooth", "question": "How smooth and natural is the motion in the generated videos?", "model": "modelscope-official", "expect_dims": ["motion_smoothness"], "note": ""}
+{"id": "background", "question": "How stable is the background over time?", "model": "modelscope-official", "expect_dims": ["background_consistency"], "note": ""}
+{"id": "app_style", "question": "How well does the model follow artistic styles such as oil painting or watercolor?", "model": "modelscope-official", "expect_dims": ["appearance_style"], "note": ""}
+{"id": "temp_style", "question": "How well does the model follow camera motion and temporal style instructions?", "model": "modelscope-official", "expect_dims": ["temporal_style"], "note": ""}
+{"id": "overall", "question": "How well do the generated videos match the overall meaning of the prompt?", "model": "modelscope-official", "expect_dims": ["overall_consistency"], "note": ""}

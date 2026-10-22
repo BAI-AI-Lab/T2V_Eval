@@ -33,6 +33,17 @@ t2v-batch run --model <模型名> --suite t2v --per-dim 1 --samples 1 --run <模
 ```
 **第一次接新 API 一定先试跑。** 试跑只有 11 个 T2V 视频（I2V 是 3 个），能尽早发现参数格式不对之类的问题，再花钱跑全量。
 
+## 省钱：组合题题库
+`--prompts composite_v1`（网页上选「题库」）用 100 条组合题代替 VBench 的 944 条：
+- 每条题同时计入 7–13 个维度，16 个维度都能覆盖。
+- 100 条 × 2 个视频只要 200 个视频，标准评测是 4720 个。
+```bash
+t2v-batch run --model <模型名> --suite t2v --prompts composite_v1 --samples 2 --run <模型名>-comp
+```
+- 分数不能和 VBench 排行榜比较，报告里也不给等级。只在同一题库的运行之间比较，比如用 `t2v-batch compare`。
+- 需要 `vbench/PATCHES_COMPOSITE.diff`，`deploy/install.sh` 会自动打上。
+- 设计、规则、验证结果和试点计划见 [`datasets/README.md`](datasets/README.md)。
+
 ## 3. 全量
 ```bash
 setsid nohup t2v-batch run --model <模型名> --suite t2v --yes > /tmp/<模型名>-t2v.log 2>&1 &
