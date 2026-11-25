@@ -1,0 +1,221 @@
+"""Checks for the core prompt sets and the judge pipeline, with a scripted judge (no network, no GPU, no VBench).
+Run: python batch/tests/test_judge.py"""
+import json
+import os
+import random
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "datasets"))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import make_core  # noqa: E402
+import suites  # noqa: E402
+import judge  # noqa: E402
+import judge_report  # noqa: E402
+import stats  # noqa: E402
+
+
+def check_sets():
+    files = make_core.build()
+    for name, text in files.items():
+        assert open(os.path.join(HERE, "..", "datasets", name), encoding="utf-8").read() == text, \
+            f"{name} is out of date: run python batch/datasets/make_core.py"
+    for name, suite, dims in (("core_t2v_v1", "t2v", make_core.DIMS_T2V), ("core_i2v_v1", "i2v", make_core.DIMS_I2V)):
+        path = suites.PROMPT_SETS[name]
+        entries = json.load(open(path, encoding="utf-8"))
+        assert len(entries) == 20 and suites.is_judged(path) and suites.suite_of_prompts(path) == suite
+        assert suites.dims_of(suite, path) == dims, suites.dims_of(suite, path)
+        ids = [i["id"] for e in entries for i in e["items"]]
+        assert len(ids) == len(set(ids)), "item ids must be unique"
+        for e in entries:
+            assert len(e["dimension"]) >= make_core.MIN_DIMS_PER_PROMPT
+            assert sum(i["kind"] == "camera" for i in e["items"]) == 1
+            assert all(i["dim"] in e["dimension"] for i in e["items"])
+            assert all(i["q"] and i["zh"] for i in e["items"])
+            if suite == "i2v":
+                assert e["image_name"].endswith(".jpg")
+        t = suites.tasks(suite, 2, full_info=path)
+        assert len(t) == 40 and t[0]["file"] == f"{entries[0]['id']}-0.mp4" and t[0]["prompt_id"] == entries[0]["id"]
+        exp = suites.expected_per_dim(suite, 2, full_info=path)
+        assert set(exp) == set(dims) and len(exp["visual"]) == 40
+    # the VBench lists keep their old file names
+    assert not suites.is_judged(suites.PROMPT_SETS["composite_v1"])
+
+
+def check_helpers():
+    assert judge.parse_json('```json\n{"a": 1}\n```') == {"a": 1}
+    assert judge.parse_json('text before {"answers": []} after') == {"answers": []}
+    try:
+        judge.parse_json("no json here")
+        raise AssertionError("should fail")
+    except ValueError:
+        pass
+    cfg = {"price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2},
+           "offpeak_price_per_mtok": {"input": 0.15, "cache_hit": 0.003, "output": 0.6}, "peak_hours_utc": [[1, 4], [6, 10]]}
+    u = {"prompt_tokens": 4000, "prompt_cache_hit_tokens": 3500, "completion_tokens": 1000}
+    import datetime
+    monday_peak = datetime.datetime(2026, 11, 23, 2, 30, tzinfo=datetime.timezone.utc).timestamp()
+    saturday = monday_peak + 5 * 86400
+    peak, off = judge.call_cost(u, monday_peak, cfg), judge.call_cost(u, saturday, cfg)
+    assert abs(peak - (500 * 0.3 + 3500 * 0.006 + 1000 * 1.2) / 1e6) < 1e-12, peak
+    assert abs(off - peak / 2) < 1e-12, (peak, off)
+    cp = judge.camera_pass
+    assert cp("static", {"cotracker": ["tilt_down", "pan_left"], "global": {"label": "static"}})  # water, static camera
+    assert not cp("static", {"cotracker": ["static"], "global": {"label": "pan_left"}})
+    assert cp("static", ["None"]) and not cp("static", ["pan_left"])  # CoTracker only (older camera.json)
+    assert cp("tilt_up", {"cotracker": ["tilt_up", "pan_left"], "global": {"label": "pan_left"}})
+    assert cp("zoom_in", {"cotracker": ["None"], "global": {"label": "zoom_in"}})
+    assert not cp("zoom_out", {"cotracker": ["pan_left"], "global": {"label": "pan_left"}})
+    q = judge.question([{"id": "x.01", "q": "A cat."}], [{"id": "x.02", "q": "It jumps."}])
+    assert "x.01" in q and "x.02" in q and '"events"' in q and '"answers"' in q
+
+
+class ScriptedClient:
+    """Answers every call like a judge would; `bad` decides which items fail. Records the calls."""
+
+    def __init__(self, bad, fail_first_parse=False):
+        self.bad, self.calls, self.fail_first_parse = bad, [], fail_first_parse
+
+    def ask(self, messages, ledger, tag):
+        q = messages[-1]["content"]
+        ids = [line.split(":")[0][2:] for line in q.splitlines() if line.startswith("- ")]
+        events_part = q.split("For each event")[1] if "For each event" in q else ""
+        answers, events = [], []
+        for k, i in enumerate(ids):
+            if i in events_part:
+                events.append({"id": i, "first_frame": -1 if self.bad(i) else 2 + k, "why": "seen"})
+            else:
+                answers.append({"id": i, "answer": "no" if self.bad(i) else "yes", "frames": [0], "why": "ok"})
+        text = json.dumps({"answers": answers, "events": events})
+        if self.fail_first_parse and len(self.calls) == 0:
+            text = "sorry"
+        usage = {"prompt_tokens": 4000, "prompt_cache_hit_tokens": 3584 if self.calls else 0, "completion_tokens": 300}
+        rec = {"t": 0.0, "tag": tag, "sec": 0.1, "usage": usage, "finish": "stop", "cost": 0.001}
+        ledger(rec)
+        self.calls.append((tag, messages))
+        return text, rec
+
+
+def make_run(root, name, prompts, samples, suite):
+    d = os.path.join(root, name)
+    os.makedirs(os.path.join(d, "videos"))
+    os.makedirs(os.path.join(d, "logs"))
+    path = suites.PROMPT_SETS[prompts]
+    meta = {"run": name, "model": "fake", "suite": suite, "samples": samples, "per_dim": None,
+            "ratio": "16-9" if suite == "i2v" else None, "full_info": path, "scorer": "judge", "judge": None,
+            "created": "2026-11-25 00:00:00", "standard": False, "nonstandard_reasons": []}
+    json.dump(meta, open(os.path.join(d, "run.json"), "w"))
+    for t in suites.tasks(suite, samples, full_info=path):
+        open(os.path.join(d, "videos", t["file"]), "wb").write(b"\0")
+    return d
+
+
+def check_pipeline():
+    root = tempfile.mkdtemp(prefix="t2v_judge_test_")
+    cfg_path = os.path.join(root, "fake-judge.json")
+    json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 3, "votes": 1,
+               "price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2}}, open(cfg_path, "w"))
+    judge.sample_frames = lambda path, n, side: (["data:image/jpeg;base64,AAAA"] * n, 5.0)
+    judge.load_image = lambda path, side: "data:image/jpeg;base64,BBBB"
+    real_client = judge.Client
+    try:
+        # A: every item passes. B: every structure item and every second event fails.
+        clients = {}
+
+        def factory(bad):
+            def make(cfg, log=print):
+                clients["last"] = ScriptedClient(bad)
+                return clients["last"]
+            return make
+
+        entries = {e["id"]: e for e in json.load(open(suites.PROMPT_SETS["core_t2v_v1"], encoding="utf-8"))}
+        item = {i["id"]: i for e in entries.values() for i in e["items"]}
+        bad_b = lambda i: item[i]["dim"] == "structure" or (item[i]["kind"] == "event" and i.endswith(("2", "4", "6", "8")))  # noqa: E731
+
+        a = make_run(root, "A", "core_t2v_v1", 2, "t2v")
+        b = make_run(root, "B", "core_t2v_v1", 2, "t2v")
+        cams = {t["file"]: [entries[t["prompt_id"]]["camera"]] for t in suites.tasks("t2v", 2, full_info=suites.PROMPT_SETS["core_t2v_v1"])}
+        for d in (a, b):
+            os.makedirs(os.path.join(d, "judge"), exist_ok=True)
+            json.dump(cams, open(os.path.join(d, "judge", "camera.json"), "w"))
+        judge.Client = factory(lambda i: False)
+        assert judge.evaluate(a, cfg_path, log=lambda m: None, camera=False) == 0
+        n_calls_a = len(clients["last"].calls)
+        # one call per judged dimension per video: 40 videos x 9 dims (camera_style: only style prompts have judge items)
+        per_video = [len({i["dim"] for i in e["items"] if i["kind"] in ("judge", "event")}) for e in entries.values()]
+        assert n_calls_a == 2 * sum(per_video), (n_calls_a, 2 * sum(per_video))
+        # the frames are a shared prefix: every call of a video starts with the same 3 messages
+        by_video = {}
+        for tag, msgs in clients["last"].calls:
+            by_video.setdefault(tag.split()[0], []).append(json.dumps(msgs[:3]))
+        assert all(len(set(v)) <= 2 for v in by_video.values())  # 2 samples per prompt share the prompt id tag
+        judge.Client = factory(bad_b)
+        assert judge.evaluate(b, cfg_path, log=lambda m: None, camera=False) == 0
+
+        ra, rb = judge_report.build(a), judge_report.build(b)
+        sa = {r["dimension"]: r["score"] for r in ra["dimensions"]}
+        sb = {r["dimension"]: r["score"] for r in rb["dimensions"]}
+        assert all(abs(v - 1.0) < 1e-9 for v in sa.values()), sa
+        assert sb["structure"] == 0.0 and sb["action"] < 1.0 and sb["visual"] == 1.0, sb
+        assert ra["overall"]["total"] == 1.0 and rb["overall"]["quality"] < 1.0
+        assert ra["judge"]["calls"] == n_calls_a and ra["judge"]["state"] == "done"
+        assert all(r["videos_evaluated"] == r["videos_expected"] for r in ra["dimensions"])
+        assert rb["top_fails"] and rb["top_fails"][0]["fail_rate"] == 1.0
+        md = judge_report.write(b)
+        assert "结构保真" in md and "↑" in md and "最常不通过" in md
+        # an event that never happens also breaks the order item of that prompt
+        res = json.load(open(os.path.join(b, "judge", "t03-0.json")))
+        order = [i for i in entries["t03"]["items"] if i["kind"] == "order"][0]["id"]
+        assert res["items"][order]["pass"] is False
+        # comparison: B is lower on structure with an interval below 0
+        c = judge_report.compare(a, b)
+        assert c["dims"]["structure"]["diff"] == -1.0 and c["dims"]["structure"]["ci"][1] < 0
+        assert c["dims"]["visual"]["diff"] == 0.0
+        assert "B − A" in judge_report.compare_markdown(c)
+
+        # rerun: nothing is asked again
+        judge.Client = factory(lambda i: False)
+        assert judge.evaluate(a, cfg_path, log=lambda m: None, camera=False) == 0
+        assert len(clients["last"].calls) == 0
+        # a reply that is not JSON is asked once more
+        c2 = make_run(root, "C", "core_i2v_v1", 1, "i2v")
+        judge.Client = lambda cfg, log=print: clients.setdefault("c", ScriptedClient(lambda i: False, fail_first_parse=True))
+        assert judge.evaluate(c2, cfg_path, log=lambda m: None, camera=False) == 0
+        rc = judge_report.build(c2)
+        cam = [r for r in rc["dimensions"] if r["dimension"] == "camera_style"][0]
+        assert cam["score"] is None  # I2V has no style items and the camera tool did not run
+        assert any("镜头测量工具没有跑" in x for x in rc["nonstandard_reasons"])
+        assert {r["dimension"]: r["score"] for r in rc["dimensions"]}["subject_fidelity"] == 1.0
+    finally:
+        judge.Client = real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def check_votes():
+    """With 3 votes the majority decides, and a tie between frames uses the median of the frames seen."""
+    entry = {"id": "x", "prompt_en": "p", "items": [
+        {"id": "x.01", "dim": "visual", "kind": "judge", "q": "a"},
+        {"id": "x.02", "dim": "action", "kind": "event", "q": "b"}]}
+    replies = iter([{"answers": [{"id": "x.01", "answer": "yes"}]}, {"answers": [{"id": "x.01", "answer": "no"}]},
+                    {"answers": [{"id": "x.01", "answer": "yes"}]},
+                    {"events": [{"id": "x.02", "first_frame": 3}]}, {"events": [{"id": "x.02", "first_frame": -1}]},
+                    {"events": [{"id": "x.02", "first_frame": 5}]}])
+
+    class C:
+        def ask(self, messages, ledger, tag):
+            return json.dumps(next(replies)), {"usage": None, "cost": None}
+    judge.sample_frames = lambda path, n, side: (["f"] * n, 5.0)
+    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 4, "side": 768, "votes": 3}, lambda rec: None)
+    assert r["items"]["x.01"]["pass"] is True and r["items"]["x.01"]["votes"] == [True, False, True]
+    assert r["items"]["x.02"]["first_frame"] == 5 and r["items"]["x.02"]["pass"] is True
+
+
+if __name__ == "__main__":
+    random.seed(0)
+    check_sets()
+    check_helpers()
+    check_votes()
+    check_pipeline()
+    print("judge tests passed")

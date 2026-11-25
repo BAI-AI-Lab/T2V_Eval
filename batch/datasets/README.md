@@ -4,6 +4,30 @@
 |---|---|---|---|
 | `composite_v1` | `composite_v1.json` | 100 | 组合题：每条覆盖 7–13 个维度，用约 4% 的视频数覆盖全部 16 个 T2V 维度（#39） |
 | `composite_v1_atomic` | `composite_v1_atomic.json` | 59 | 上面 20 条组合题（每类前 5 条）拆开后的单项题，用 VBench 原题的写法；试点时用来量出组合以后分数偏移多少 |
+| `core_t2v_v1` | `core_t2v_v1.json` | 20 | 核心题库（文生视频）：每条带是/否检查表，judge 按 10 个维度打分，每条覆盖全部 10 个维度 |
+| `core_i2v_v1` | `core_i2v_v1.json` | 20 | 核心题库（图生视频）：输入图取自 VBench-I2V 图片集的 11 个类别，每条覆盖 9–10 个维度 |
+
+## 核心题库 core_*_v1（judge 打分）
+由 `make_core.py` 生成（`--check` 检查仓库里的文件是不是最新的）；**审题看 [`core_v1_review.md`](core_v1_review.md)**，里面有维度定义、合并自哪些 VBench 维度、通用检查项，以及每道题的中英文提示词和检查项。
+
+| 维度 | 合并自 | 适用 |
+|---|---|---|
+| 画面质量 | imaging_quality + aesthetic_quality | 共用 |
+| 时序一致性 | subject_consistency + background_consistency + temporal_flickering | 共用 |
+| 运动质量 | motion_smoothness + dynamic_degree | 共用 |
+| 物理合理性 | 新增（VBench-2.0 Physics） | 共用 |
+| 结构保真 | 新增（VBench-2.0 Human Anatomy，扩展到动物和物体） | 共用 |
+| 动作与事件 | human_action，扩展到多步事件 | 共用 |
+| 镜头与风格 | temporal_style + appearance_style（+ camera_motion） | 共用 |
+| 内容完整 / 属性绑定 / 空间关系 | object_class + multiple_objects + scene / color / spatial_relationship | 只 T2V |
+| 首帧主体保真 / 首帧背景保真 / 文本要求的变化 | i2v_subject / i2v_background / 新增 | 只 I2V |
+
+规则：
+- **一个事实只算一个维度。** 每个检查项只属于一个维度。事件是否发生只在「动作与事件」（I2V 新出现的东西在「文本要求的变化」）里问一次；跟它有关的物理项写成「当……时」的条件项，事件没发生就算通过，免得一个失败扣两个维度的分。
+- **结构项问看得见的错误**（「没有多出、缺少或粘连的腿」），腿被水挡住不算错。
+- **只放能检查的要求**：镜头只用 VBench 的 7 种（左右摇、上下摇、推、拉、固定），由工具测量；不放 judge 判断不了的要求（比如「慢动作」）。
+- 镜头分布：T2V 固定 5 / 左摇 4 / 右摇 2 / 上摇 2 / 下摇 2 / 推 3 / 拉 2；I2V 固定 5 / 右摇 4 / 左摇 2 / 上摇 2 / 下摇 2 / 推 3 / 拉 2。T2V 有 5 条风格化（水彩、黏土、日式动画、油画、3D 卡通）。
+- 提示词约 30–50 个英文词；视频文件按题号命名（`t01-0.mp4`），因为提示词太长不能当文件名。
 
 用法：`t2v-batch run --model <模型> --suite t2v --prompts composite_v1 --samples 2`，或者在网页「批量评测」页选「题库」。两个文件都由 `make_composite.py` 生成：同一个种子生成的结果完全相同，CI 会检查仓库里的文件是不是最新的。
 
