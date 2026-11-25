@@ -364,6 +364,10 @@ def main():
             sys.exit(str(e))
         if args.full_info and suites.suite_of_prompts(args.full_info) != args.suite:
             sys.exit(f"prompt list {args.prompts} is for {suites.suite_of_prompts(args.full_info)} runs, not {args.suite}")
+    if getattr(args, "full_info", None) and suites.is_judged(args.full_info) and args.suite == "i2v" \
+            and args.ratio != suites.CORE_I2V_RATIO:
+        sys.exit(f"the core I2V checklists were written for the {suites.CORE_I2V_RATIO} input images: use --ratio "
+                 f"{suites.CORE_I2V_RATIO}")
     if hasattr(args, "samples") and args.samples is None:
         args.samples = suites.SAMPLES_JUDGED if suites.is_judged(getattr(args, "full_info", None)) \
             else suites.SAMPLES_STANDARD

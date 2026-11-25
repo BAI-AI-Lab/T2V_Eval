@@ -115,6 +115,9 @@ def options(body):
         args += ["--prompts", prompts]
     if prompts in CORE_SETS:
         judge = str(body.get("judge") or "")
+        if not judge:  # e.g. resuming a run: use the judge it was scored with
+            js = _load(os.path.join(RUNS, run, "judge_status.json")) if SAFE.match(run) else None
+            judge = (js or {}).get("judge") or "deepseek-flash"
         if not SAFE.match(judge) or not os.path.exists(os.path.join(JUDGES_DIR, judge + ".json")):
             raise ValueError(f"没有这个 judge 配置：{judge}（放在 {JUDGES_DIR}/）")
         args += ["--judge", judge]
@@ -124,6 +127,8 @@ def options(body):
         ratio = body.get("ratio") or "16-9"
         if ratio not in RATIOS:
             raise ValueError(f"图片比例只能是 {' '.join(RATIOS)}")
+        if prompts == "core_i2v_v1" and ratio != "16-9":
+            raise ValueError("核心题库 core_i2v_v1 的检查项是按 16-9 的输入图写的，只能用 16-9")
         args += ["--ratio", ratio]
     return run, args
 

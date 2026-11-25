@@ -4,14 +4,18 @@ Every prompt has a checklist; every item belongs to one dimension and is one of
 - judge:  a yes/no statement the judge model checks against the frames ("yes" means the video passes);
 - event:  something that must happen; the judge names the first frame where it is visible (-1: never);
 - order:  the events happen in the stated order (computed from the event frames, no extra call);
+- count:  the judge reports how many of something it sees (the most visible at the same time); the number is
+          compared with the expected one here, because a yes/no "exactly two cats" was answered yes for a one-cat
+          video whose prompt asked for two;
 - camera: the camera movement, measured by judge_tools.py (VBench-I2V's CoTracker classifier plus a RANSAC fit of the
           global motion), because the judge model reads tilts and zooms as pans (2026-11-25 probe: 3/7 camera labels
           right at low effort).
 
 How the judge is called, and why (measured on DeepSeek V4.1 Flash, see LOGBOOK 2026-11-25):
 - One call per dimension, each showing only that dimension's items, so the answer to one dimension does not colour
-  the others. All calls of a video share the same prefix (system text, input image, frames, prompt), so after the
-  first call the frames come from the provider's prompt cache (about 1/50 of the input price).
+  the others. All calls of a video share the same prefix (system text, input image, frames), so after the first call
+  the frames come from the provider's prompt cache (about 1/50 of the input price). Only the picture, temporal and
+  motion calls are told the prompt (PROMPT_DIMS).
 - Yes/no items with the frames that support the answer, not 1-5 ratings: the same video got overall temporal ratings
   of 2, 3, 4 and 5 in repeated calls, while presence / colour / left-right questions were stable.
 - Event order is asked as "first frame where X happens" per event: the model did not notice shuffled or reversed
@@ -41,8 +45,8 @@ DEFAULT_JUDGE = os.environ.get("T2V_JUDGE", "deepseek-flash")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 SYSTEM = ("You are a strict inspector of AI-generated videos. You are shown frames sampled evenly in time from one "
-          "video (frame 0 is the first), sometimes the input image it was generated from, and the prompt it was "
-          "generated from. Judge only what is visible in the frames. Answer 'yes' only when a statement is clearly "
+          "video (frame 0 is the first) and sometimes the input image it was generated from. Judge only what is "
+          "visible in the frames. Answer 'yes' only when a statement is clearly "
           "true in the frames; when it is false, cannot be seen, or you are unsure, answer 'no'. A statement that starts "
           "with 'When ...' is conditional: if that situation never occurs in the video, answer 'yes'. Reply with JSON "
           "only.")
@@ -141,14 +145,19 @@ def prefix_messages(entry, frames, seconds, image=None):
         content += [{"type": "text", "text": f"[frame {k}]"}, {"type": "image_url", "image_url": {"url": f}}]
     span = f" spanning {seconds:.1f} seconds" if seconds else ""
     kind = "image-to-video, starting from the input image above" if image else "text-to-video"
-    content.append({"type": "text", "text": f"These are {len(frames)} frames{span} of one {kind} generation. "
-                                            f"Prompt: {entry['prompt_en']}"})
+    content.append({"type": "text", "text": f"These are {len(frames)} frames{span} of one {kind} generation."})
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content},
             {"role": "assistant", "content": ACK}]
 
 
-def question(items, events, image=False):
-    lines = []
+# Dimensions whose generic items refer to the prompt ("moves as described", "the requested style"). The other calls
+# do not see the prompt: their items say everything, and a judge that knows the prompt reads ambiguous content its
+# way (a white blob counted as a second cat when the prompt asked for two cats, as a bird when it asked for a bird).
+PROMPT_DIMS = {"visual", "temporal", "motion"}
+
+
+def question(items, events, image=False, counts=(), prompt=None):
+    lines = [f"The prompt was: {prompt}"] if prompt else []
     if items:
         lines.append("Check each statement against the video frames" + (
             "; compare with the input image only where a statement mentions it" if image else "") +
@@ -158,12 +167,18 @@ def question(items, events, image=False):
         lines.append("For each event, give the index of the first video frame where it is clearly happening, or -1 if "
                      "it never happens in the video frames" + (" (the input image does not count)" if image else "") + ".")
         lines += [f"- {e['id']}: {e['q']}" for e in events]
+    if counts:
+        lines.append("For each count, give how many you see in the video frames: the largest number visible at the same "
+                     "time, counting only what is clearly there (do not assume the number the prompt asks for).")
+        lines += [f"- {c['id']}: {c['q']}" for c in counts]
     fmt = []
     if items:
         fmt.append('"answers": [{"id": "<id>", "answer": "yes" or "no", "frames": [<frame indices>], '
                    '"why": "<at most 20 words>"}]')
     if events:
         fmt.append('"events": [{"id": "<id>", "first_frame": <index or -1>, "why": "<at most 20 words>"}]')
+    if counts:
+        fmt.append('"counts": [{"id": "<id>", "count": <number>, "why": "<at most 20 words>"}]')
     lines.append("Reply with one JSON object: {" + ", ".join(fmt) + "}")
     return "\n".join(lines)
 
@@ -221,15 +236,17 @@ def judge_video(client, entry, video, image, cfg, ledger):
     prefix = prefix_messages(entry, frames, seconds, img)
     by_dim = {}
     for it in entry["items"]:
-        if it["kind"] in ("judge", "event"):
+        if it["kind"] in ("judge", "event", "count"):
             by_dim.setdefault(it["dim"], []).append(it)
     out, calls = {}, []
     for dim, items in by_dim.items():
         judged = [i for i in items if i["kind"] == "judge"]
         events = [i for i in items if i["kind"] == "event"]
+        counts = [i for i in items if i["kind"] == "count"]
         votes = []
         for v in range(cfg["votes"]):
-            q = question(judged, events, image=bool(img))
+            q = question(judged, events, image=bool(img), counts=counts,
+                         prompt=entry["prompt_en"] if dim in PROMPT_DIMS else None)
             parsed = None
             for attempt in range(2):  # one more try when the reply is not usable JSON or misses items
                 text, rec = client.ask(prefix + [{"role": "user", "content": q}], ledger, f"{entry['id']} {dim}")
@@ -237,8 +254,9 @@ def judge_video(client, entry, video, image, cfg, ledger):
                 calls.append(rec)
                 try:
                     parsed = parse_json(text)
-                    got = {a.get("id") for a in parsed.get("answers", [])} | {e.get("id") for e in parsed.get("events", [])}
-                    if all(i["id"] in got for i in judged + events):
+                    got = {a.get("id") for k in ("answers", "events", "counts") for a in parsed.get(k, [])
+                           if isinstance(a, dict)}
+                    if all(i["id"] in got for i in judged + events + counts):
                         break
                 except ValueError as e:
                     rec["parse_error"] = str(e)
@@ -267,6 +285,20 @@ def judge_video(client, entry, video, image, cfg, ledger):
             seen = [f for f in ff if f >= 0]
             frame = sorted(seen)[len(seen) // 2] if len(seen) * 2 > len(ff) else -1
             out[i["id"]] = {"pass": frame >= 0, "first_frame": frame, "votes": ff,
+                            "why": next((a.get("why") for a in ans if a), None)}
+        for i in counts:
+            ans = [next((c for c in p.get("counts", []) if c.get("id") == i["id"]), None) for p in votes]
+            ns = []
+            for a in ans:
+                try:
+                    ns.append(int(a.get("count")))
+                except (AttributeError, TypeError, ValueError):
+                    pass
+            if not ns:
+                out[i["id"]] = {"pass": None, "error": "no answer"}
+                continue
+            n = sorted(ns)[len(ns) // 2]
+            out[i["id"]] = {"pass": n == i["expected"], "count": n, "expected": i["expected"], "votes": ns,
                             "why": next((a.get("why") for a in ans if a), None)}
     return {"items": out, "calls": calls, "frames": len(frames), "seconds": seconds}
 

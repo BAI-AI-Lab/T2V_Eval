@@ -130,6 +130,8 @@ def build(run_dir):
     top_fails = [{"item": k, "prompt": item_meta[k][0], "dim": item_meta[k][1]["dim"], "zh": item_meta[k][1]["zh"],
                   "kind": item_meta[k][1]["kind"], "fail_rate": rate, "videos": n} for rate, n, k in top if rate > 0]
 
+    corr = correlations(entries, results, [r["dimension"] for r in rows])
+
     per_prompt = []
     for pid, e in entries.items():
         vids = [r for r in results if r.get("prompt_id") == pid]
@@ -148,6 +150,7 @@ def build(run_dir):
         js = json.load(open(sp))
     reasons = [f"核心题库 {suites.prompt_set_name(meta['full_info'])} + judge 评分：分数只能和同一题库、同一 judge 设置的其他运行比较，"
                "不能和 VBench 排行榜比较"]
+    reasons += [x for x in meta.get("nonstandard_reasons") or [] if not x.startswith("核心题库")]  # e.g. --per-dim
     short = [r["dimension"] for r in rows if r["videos_evaluated"] < r["videos_expected"]]
     if short:
         reasons.append(f"有 {len(short)} 个维度还有视频没评完（没生成、生成失败或 judge 出错）")
@@ -159,9 +162,34 @@ def build(run_dir):
             "nonstandard_reasons": reasons, "missing_dimensions": missing, "overall": totals,
             "overall_ci": total_ci if totals else None, "overall_keys": OVERALL_KEYS[suite], "dimensions": rows,
             "generation": report.generation_summary(run_dir), "top_fails": top_fails, "per_prompt": per_prompt,
-            "vote_agreement": agree[0] / agree[1] if agree[1] else None,
+            "vote_agreement": agree[0] / agree[1] if agree[1] else None, "correlations": corr,
             "judge": {k: js.get(k) for k in ("judge", "settings", "calls", "cost", "done", "total", "errors", "state",
                                              "fatal")}}
+
+
+MIN_CORR_VIDEOS = 20
+
+
+def correlations(entries, results, dims):
+    """Pearson correlation between dimensions over the videos scored on both (the check that the dimensions do not
+    measure the same thing). None for a pair with fewer than MIN_CORR_VIDEOS videos or no variation."""
+    import numpy as np
+    per = []
+    for r in results:
+        e = entries.get(r.get("prompt_id"))
+        if e:
+            per.append(video_dim_scores(e, r))
+    out = {}
+    for i, a in enumerate(dims):
+        for b in dims[i + 1:]:
+            xs = [(v[a], v[b]) for v in per if a in v and b in v]
+            if len(xs) < MIN_CORR_VIDEOS:
+                continue
+            x = np.array(xs)
+            if x[:, 0].std() == 0 or x[:, 1].std() == 0:
+                continue
+            out[f"{a}|{b}"] = round(float(np.corrcoef(x[:, 0], x[:, 1])[0, 1]), 3)
+    return out
 
 
 def pct(x):
@@ -205,6 +233,20 @@ def markdown(r):
                   "|---|" + "---|" * len(dims)]
         for p in r["per_prompt"]:
             lines.append(f"| {p['id']} | " + " | ".join(pct(p["dims"].get(d)) for d in dims) + " |")
+    if r.get("correlations"):
+        dims = [d["dimension"] for d in r["dimensions"]]
+        lines += ["", "## 维度之间的相关系数（逐视频，Pearson）", "",
+                  "| | " + " | ".join(DIM_ZH.get(d, d) for d in dims) + " |", "|---|" + "---|" * len(dims)]
+        for a in dims:
+            cells = []
+            for b in dims:
+                v = r["correlations"].get(f"{a}|{b}", r["correlations"].get(f"{b}|{a}"))
+                cells.append("—" if a == b or v is None else f"{v:+.2f}")
+            lines.append(f"| {DIM_ZH.get(a, a)} | " + " | ".join(cells) + " |")
+        high = sorted(((abs(v), k) for k, v in r["correlations"].items() if abs(v) >= 0.8), reverse=True)
+        lines += ["", "相关系数的绝对值 ≥ 0.8 的两个维度在这批视频上几乎同涨同跌，可以考虑合并："
+                  + ("、".join(f"{DIM_ZH.get(k.split('|')[0])}–{DIM_ZH.get(k.split('|')[1])}" for _, k in high) or "没有")
+                  + f"。只算两个维度都有分、且至少 {MIN_CORR_VIDEOS} 个视频的组合。"]
     if r.get("vote_agreement") is not None:
         lines += ["", f"judge 多次投票的一致率：{100 * r['vote_agreement']:.1f}%（同一检查项几次回答完全相同的比例）"]
     g = r["generation"]

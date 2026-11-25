@@ -48,7 +48,8 @@ t2v-batch run --model <模型名> --suite t2v --prompts composite_v1 --samples 2
 `--prompts core_t2v_v1` / `--prompts core_i2v_v1`（网页上选「题库」，再选 judge 模型）：
 - 每套 20 条题，每条带一份是/否检查表，按 10 个维度打分（7 个两套共用，3 个各自独有；维度定义和每道题的检查项见 [`datasets/core_v1_review.md`](datasets/core_v1_review.md)）。
 - 默认每条 4 个视频：每个模型 T2V、I2V 各 80 个视频。
-- 不用 VBench 打分：镜头运动由工具测量（VBench-I2V 的 CoTracker 镜头分类 + RANSAC 全局运动拟合），其余检查项由 judge 模型回答，每个维度单独调用一次（`judge.py`）。
+- 不用 VBench 打分：镜头运动由工具测量（VBench-I2V 的 CoTracker 镜头分类 + RANSAC 全局运动拟合），其余检查项由 judge 模型回答，每个维度单独调用一次（`judge.py`）。事件顺序和数量让 judge 报帧号、报数字，由程序比较；只有画面、时序、运动三个维度的调用给 judge 看提示词。
+- I2V 核心题库只能用 16-9 的输入图（检查项是按 16-9 裁剪写的）。
 ```bash
 t2v-batch run --model <模型名> --suite t2v --prompts core_t2v_v1 --judge deepseek-flash --run <模型名>-core-t2v
 t2v-batch run --model <模型名> --suite i2v --prompts core_i2v_v1 --judge deepseek-flash --run <模型名>-core-i2v

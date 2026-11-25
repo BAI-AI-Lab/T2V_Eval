@@ -75,20 +75,23 @@ def check_helpers():
 class ScriptedClient:
     """Answers every call like a judge would; `bad` decides which items fail. Records the calls."""
 
-    def __init__(self, bad, fail_first_parse=False):
-        self.bad, self.calls, self.fail_first_parse = bad, [], fail_first_parse
+    def __init__(self, bad, fail_first_parse=False, expected=None):
+        self.bad, self.calls, self.fail_first_parse, self.expected = bad, [], fail_first_parse, expected or {}
 
     def ask(self, messages, ledger, tag):
         q = messages[-1]["content"]
         ids = [line.split(":")[0][2:] for line in q.splitlines() if line.startswith("- ")]
-        events_part = q.split("For each event")[1] if "For each event" in q else ""
-        answers, events = [], []
+        events_part = q.split("For each event")[1].split("For each count")[0] if "For each event" in q else ""
+        counts_part = q.split("For each count")[1] if "For each count" in q else ""
+        answers, events, counts = [], [], []
         for k, i in enumerate(ids):
-            if i in events_part:
+            if i in counts_part:
+                counts.append({"id": i, "count": self.expected.get(i, 1) + (1 if self.bad(i) else 0), "why": "counted"})
+            elif i in events_part:
                 events.append({"id": i, "first_frame": -1 if self.bad(i) else 2 + k, "why": "seen"})
             else:
                 answers.append({"id": i, "answer": "no" if self.bad(i) else "yes", "frames": [0], "why": "ok"})
-        text = json.dumps({"answers": answers, "events": events})
+        text = json.dumps({"answers": answers, "events": events, "counts": counts})
         if self.fail_first_parse and len(self.calls) == 0:
             text = "sorry"
         usage = {"prompt_tokens": 4000, "prompt_cache_hit_tokens": 3584 if self.calls else 0, "completion_tokens": 300}
@@ -126,13 +129,16 @@ def check_pipeline():
 
         def factory(bad):
             def make(cfg, log=print):
-                clients["last"] = ScriptedClient(bad)
+                clients["last"] = ScriptedClient(bad, expected=expected)
                 return clients["last"]
             return make
 
         entries = {e["id"]: e for e in json.load(open(suites.PROMPT_SETS["core_t2v_v1"], encoding="utf-8"))}
         item = {i["id"]: i for e in entries.values() for i in e["items"]}
-        bad_b = lambda i: item[i]["dim"] == "structure" or (item[i]["kind"] == "event" and i.endswith(("2", "4", "6", "8")))  # noqa: E731
+        expected = {k: v["expected"] for k, v in item.items() if v["kind"] == "count"}
+        assert len(expected) == 5, expected
+        bad_b = lambda i: item[i]["dim"] == "structure" or item[i]["kind"] == "count" or (item[i]["kind"] == "event" and i.endswith(("2", "4", "6", "8"))) \
+            or (item[i]["dim"] == "physics" and int(i[1:3]) % 2 == 1)  # noqa: E731
 
         a = make_run(root, "A", "core_t2v_v1", 2, "t2v")
         b = make_run(root, "B", "core_t2v_v1", 2, "t2v")
@@ -158,13 +164,20 @@ def check_pipeline():
         sa = {r["dimension"]: r["score"] for r in ra["dimensions"]}
         sb = {r["dimension"]: r["score"] for r in rb["dimensions"]}
         assert all(abs(v - 1.0) < 1e-9 for v in sa.values()), sa
-        assert sb["structure"] == 0.0 and sb["action"] < 1.0 and sb["visual"] == 1.0, sb
+        assert sb["structure"] == 0.0 and sb["action"] < 1.0 and sb["visual"] == 1.0 and 0 < sb["physics"] < 1, sb
         assert ra["overall"]["total"] == 1.0 and rb["overall"]["quality"] < 1.0
         assert ra["judge"]["calls"] == n_calls_a and ra["judge"]["state"] == "done"
         assert all(r["videos_evaluated"] == r["videos_expected"] for r in ra["dimensions"])
         assert rb["top_fails"] and rb["top_fails"][0]["fail_rate"] == 1.0
+        assert rb["correlations"] and all(-1 <= v <= 1 for v in rb["correlations"].values())
         md = judge_report.write(b)
-        assert "结构保真" in md and "↑" in md and "最常不通过" in md
+        assert "结构保真" in md and "↑" in md and "最常不通过" in md and "相关系数" in md
+        # a wrong count fails its item: t09 asks for 3 penguins and B's judge saw 4
+        res9 = json.load(open(os.path.join(b, "judge", "t09-0.json")))
+        cnt = [i for i in entries["t09"]["items"] if i["kind"] == "count"][0]["id"]
+        assert res9["items"][cnt] == {**res9["items"][cnt], "pass": False, "count": 4, "expected": 3}
+        resa = json.load(open(os.path.join(a, "judge", "t09-0.json")))
+        assert resa["items"][cnt]["pass"] is True
         # an event that never happens also breaks the order item of that prompt
         res = json.load(open(os.path.join(b, "judge", "t03-0.json")))
         order = [i for i in entries["t03"]["items"] if i["kind"] == "order"][0]["id"]
@@ -181,7 +194,8 @@ def check_pipeline():
         assert len(clients["last"].calls) == 0
         # a reply that is not JSON is asked once more
         c2 = make_run(root, "C", "core_i2v_v1", 1, "i2v")
-        judge.Client = lambda cfg, log=print: clients.setdefault("c", ScriptedClient(lambda i: False, fail_first_parse=True))
+        judge.Client = lambda cfg, log=print: clients.setdefault("c", ScriptedClient(lambda i: False, fail_first_parse=True,
+                                                                                    expected=expected))
         assert judge.evaluate(c2, cfg_path, log=lambda m: None, camera=False) == 0
         rc = judge_report.build(c2)
         cam = [r for r in rc["dimensions"] if r["dimension"] == "camera_style"][0]

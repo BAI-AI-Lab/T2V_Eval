@@ -5,6 +5,8 @@ Every prompt carries a checklist of yes/no items, and every item belongs to exac
 - judge:  a yes/no question the judge model answers from the frames ("yes" always means the video passes);
 - event:  something that must happen; the judge gives the first frame where it is visible (or -1);
 - order:  derived from the events (they happen in the stated order); no extra judge call;
+- count:  the judge reports how many of something it sees, and the number is compared here (with a yes/no question
+          the judge said "exactly two cats" was true for a one-cat video when the prompt asked for two; 2026-11-26);
 - camera: measured by a tool (VBench-I2V's CoTracker camera classifier plus a RANSAC fit of the global motion;
           judge_tools.py), because the judge model cannot tell tilts and zooms apart from pans (LOGBOOK 2026-11-25).
 Generic items (picture quality, temporal consistency, motion, and for I2V the first-frame match) are added to every
@@ -126,7 +128,7 @@ T2V = [
          zh="黄昏时分，两个穿红色雨衣、蓝色雨靴的孩子在湿漉漉的石板路上从左往右跑，踩过水坑溅起水花，店铺暖色灯光倒映在水面上。镜头向右摇跟着他们。",
          events=[("The children run along the street", "孩子们沿街奔跑"),
                  ("A child's boot splashes into a puddle", "孩子的靴子踩进水坑溅起水花")], ordered=False,
-         items=[("content", "There are exactly two children.", "恰好有两个孩子"),
+         items=[("content", "children", "孩子的数量是 2", {"count": 2}),
                 ("content", "The street is paved with cobblestones and has puddles.", "路面是石板路，并且有水坑"),
                 ("content", "The scene is at dusk with shop lights on.", "场景是黄昏，店铺亮着灯"),
                 ("attribute", "Both children wear red raincoats.", "两个孩子都穿红色雨衣"),
@@ -211,7 +213,8 @@ T2V = [
          events=[("The player in green dribbles the ball", "绿衣球员运球"),
                  ("He jumps and shoots", "他起跳投篮"),
                  ("The ball drops through the hoop", "球落进篮筐")],
-         items=[("content", "There are exactly two players, one basketball, and a hoop in a gym.", "体育馆里恰好有两名球员、一个篮球和一个篮筐"),
+         items=[("content", "basketball players", "球员的数量是 2", {"count": 2}),
+                ("content", "There is a basketball and a hoop in a gym.", "体育馆里有一个篮球和一个篮筐"),
                 ("attribute", "The shooting player wears a green jersey.", "投篮的球员穿绿色球衣"),
                 ("attribute", "The other player wears a white jersey.", "另一名球员穿白色球衣"),
                 ("spatial", "The player in white is on the left side of the frame.", "白衣球员在画面左侧"),
@@ -243,7 +246,7 @@ T2V = [
          zh="黏土动画风格：三只小企鹅一只接一只肚皮朝下滑下冰坡，扑进蓝色的水里，各自溅起水花；巨大的橙色太阳正在冰山后落下。镜头向下摇跟着它们。",
          events=[("The penguins slide down the slope", "企鹅滑下冰坡"),
                  ("The penguins enter the water", "企鹅进入水中")],
-         items=[("content", "There are exactly three penguins.", "恰好有三只企鹅"),
+         items=[("content", "penguins", "企鹅的数量是 3", {"count": 3}),
                 ("content", "There is an icy slope, water, an iceberg, and a sun.", "有冰坡、水、冰山和太阳"),
                 ("attribute", "The water is blue.", "水是蓝色的"),
                 ("attribute", "The sun is orange.", "太阳是橙色的"),
@@ -344,7 +347,7 @@ T2V = [
          events=[("The flame sways and leans to the right", "火苗摇晃并向右倾斜"),
                  ("A thin line of smoke rises", "一缕细烟升起")], ordered=False,
          items=[("content", "There is a candle, a stack of books, and a wooden table.", "有一支蜡烛、一摞书和一张木桌"),
-                ("content", "There are exactly three books in the stack.", "那摞书恰好三本"),
+                ("content", "books in the stack", "那摞书的本数是 3", {"count": 3}),
                 ("attribute", "The candle is white.", "蜡烛是白色的"),
                 ("attribute", "The books have leather covers.", "书是皮面的"),
                 ("attribute", "The table is dark wood.", "桌子是深色木头"),
@@ -361,7 +364,8 @@ T2V = [
             "slowly zooms out.",
          zh="油画风格：一艘小木船上两个人在划桨，船在日落时平静的山间湖面上滑行，船后留下扩散的涟漪，雪山倒映在水中。镜头缓缓拉远。",
          events=[("The two people row with oars", "两个人划桨")],
-         items=[("content", "There is one rowboat with exactly two people, a lake, and mountains.", "有一艘船、船上恰好两个人、一片湖和群山"),
+         items=[("content", "There is one rowboat on a lake, with mountains around.", "湖上有一艘船，周围是群山"),
+                ("content", "people in the rowboat", "船上的人数是 2", {"count": 2}),
                 ("attribute", "The boat is wooden.", "船是木头的"),
                 ("attribute", "The mountain peaks are snow-capped.", "山顶覆盖积雪"),
                 ("attribute", "The light has sunset colors.", "光线是日落的颜色"),
@@ -745,8 +749,12 @@ def expand(spec, suite):
     if suite == "i2v":
         for dim, en, zh in GENERIC_I2V:
             add(dim, en, zh, source="generic")
-    for dim, en, zh in spec["items"]:
-        add(dim, en, zh, source="prompt")
+    for dim, en, zh, *extra in spec["items"]:
+        if extra and "count" in extra[0]:
+            add(dim, f"How many {en} are visible?", zh, kind="count", target=en, expected=extra[0]["count"],
+                source="prompt")
+        else:
+            add(dim, en, zh, source="prompt")
     for en, zh in spec["events"]:
         add("action", en, zh, kind="event", source="prompt")
     ordered = spec.get("ordered", True) and len(spec["events"]) > 1
@@ -779,6 +787,8 @@ def coverage(entries, dims):
         if len(e["dimension"]) < MIN_DIMS_PER_PROMPT:
             problems.append(f"{e['id']} covers only {len(e['dimension'])} dimensions")
         unknown = {i["dim"] for i in e["items"]} - set(dims)
+        if any(i["kind"] == "count" and not isinstance(i.get("expected"), int) for i in e["items"]):
+            problems.append(f"{e['id']} has a count item without an expected number")
         if unknown:
             problems.append(f"{e['id']} has items in unknown dimensions {sorted(unknown)}")
     for d in dims:
@@ -790,7 +800,8 @@ def coverage(entries, dims):
     return per_dim, problems
 
 
-KIND_ZH = {"judge": "", "event": "（事件，判断出现在第几帧）", "order": "（由事件帧号推出）", "camera": "（工具测量）"}
+KIND_ZH = {"judge": "", "event": "（事件，判断出现在第几帧）", "order": "（由事件帧号推出）", "camera": "（工具测量）",
+           "count": "（judge 报数量，由程序比较）"}
 
 
 def review_md(sets):

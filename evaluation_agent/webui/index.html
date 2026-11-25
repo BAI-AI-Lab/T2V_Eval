@@ -464,6 +464,9 @@ function bSyncPrompts() {  // prompt lists for the chosen suite only; the judge 
   for (const o of $("bPrompts").options) o.hidden = !!o.dataset.suite && o.dataset.suite !== suite;
   if ($("bPrompts").selectedOptions[0].hidden) { $("bPrompts").value = "vbench"; $("bSamples").value = "5"; }
   $("bJudgeWrap").hidden = !CORE_SETS.includes($("bPrompts").value);
+  const pinned = $("bPrompts").value === "core_i2v_v1";  // its checklists were written for the 16-9 crops
+  if (pinned) $("bRatio").value = "16-9";
+  $("bRatio").disabled = pinned;
 }
 $("bSuite").addEventListener("change", bSyncPrompts);
 $("bPrompts").addEventListener("change", () => {
@@ -613,12 +616,15 @@ async function stopBatch(run) {
   loadBatchRuns();
 }
 
-function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
+async function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
   $("bModel").value = r.model; $("bSuite").value = r.suite; $("bSamples").value = String(r.samples);
   $("bPerDim").value = r.per_dim || ""; $("bRatio").value = r.ratio || "16-9"; $("bRun").value = r.run;
   $("bPrompts").value = r.prompts && r.prompts !== "vbench" ? r.prompts : "vbench";
   bSyncPrompts();
-  if (r.judge && r.judge.judge) { loadBatchJudges().then(() => { $("bJudge").value = r.judge.judge; }); }
+  if (CORE_SETS.includes($("bPrompts").value)) {  // the judge list must be there before the estimate reads it
+    await loadBatchJudges();
+    if (r.judge && r.judge.judge) { $("bJudge").value = r.judge.judge; await loadBatchJudges(); }
+  }
   window.scrollTo({top: 0, behavior: "smooth"});
   $("bEstimate").click();
 }

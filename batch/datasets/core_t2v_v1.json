@@ -364,9 +364,11 @@
    {
     "id": "t02.13",
     "dim": "content",
-    "kind": "judge",
-    "q": "There are exactly two children.",
-    "zh": "恰好有两个孩子",
+    "kind": "count",
+    "q": "How many children are visible?",
+    "zh": "孩子的数量是 2",
+    "target": "children",
+    "expected": 2,
     "source": "prompt"
    },
    {
@@ -1525,13 +1527,23 @@
    {
     "id": "t07.13",
     "dim": "content",
-    "kind": "judge",
-    "q": "There are exactly two players, one basketball, and a hoop in a gym.",
-    "zh": "体育馆里恰好有两名球员、一个篮球和一个篮筐",
+    "kind": "count",
+    "q": "How many basketball players are visible?",
+    "zh": "球员的数量是 2",
+    "target": "basketball players",
+    "expected": 2,
     "source": "prompt"
    },
    {
     "id": "t07.14",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a basketball and a hoop in a gym.",
+    "zh": "体育馆里有一个篮球和一个篮筐",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.15",
     "dim": "attribute",
     "kind": "judge",
     "q": "The shooting player wears a green jersey.",
@@ -1539,7 +1551,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.15",
+    "id": "t07.16",
     "dim": "attribute",
     "kind": "judge",
     "q": "The other player wears a white jersey.",
@@ -1547,7 +1559,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.16",
+    "id": "t07.17",
     "dim": "spatial",
     "kind": "judge",
     "q": "The player in white is on the left side of the frame.",
@@ -1555,7 +1567,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.17",
+    "id": "t07.18",
     "dim": "physics",
     "kind": "judge",
     "q": "When dribbled, the ball bounces off the floor and back to the hand.",
@@ -1563,7 +1575,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.18",
+    "id": "t07.19",
     "dim": "physics",
     "kind": "judge",
     "q": "When the ball is shot, it follows an arc and then falls downward.",
@@ -1571,7 +1583,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.19",
+    "id": "t07.20",
     "dim": "physics",
     "kind": "judge",
     "q": "There is only one ball at all times.",
@@ -1579,7 +1591,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.20",
+    "id": "t07.21",
     "dim": "structure",
     "kind": "judge",
     "q": "Where the players' hands are visible, they have no extra, missing, or fused fingers and hold the ball naturally.",
@@ -1587,7 +1599,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.21",
+    "id": "t07.22",
     "dim": "structure",
     "kind": "judge",
     "q": "Neither player shows extra, missing, or merged arms or legs.",
@@ -1595,7 +1607,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.22",
+    "id": "t07.23",
     "dim": "action",
     "kind": "event",
     "q": "The player in green dribbles the ball",
@@ -1603,7 +1615,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.23",
+    "id": "t07.24",
     "dim": "action",
     "kind": "event",
     "q": "He jumps and shoots",
@@ -1611,7 +1623,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.24",
+    "id": "t07.25",
     "dim": "action",
     "kind": "event",
     "q": "The ball drops through the hoop",
@@ -1619,7 +1631,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.25",
+    "id": "t07.26",
     "dim": "action",
     "kind": "order",
     "q": "The events happen in the stated order.",
@@ -1627,7 +1639,7 @@
     "source": "prompt"
    },
    {
-    "id": "t07.26",
+    "id": "t07.27",
     "dim": "camera_style",
     "kind": "camera",
     "q": "The camera stays static.",
@@ -1983,9 +1995,11 @@
    {
     "id": "t09.13",
     "dim": "content",
-    "kind": "judge",
-    "q": "There are exactly three penguins.",
-    "zh": "恰好有三只企鹅",
+    "kind": "count",
+    "q": "How many penguins are visible?",
+    "zh": "企鹅的数量是 3",
+    "target": "penguins",
+    "expected": 3,
     "source": "prompt"
    },
    {
@@ -3405,9 +3419,11 @@
    {
     "id": "t15.14",
     "dim": "content",
-    "kind": "judge",
-    "q": "There are exactly three books in the stack.",
-    "zh": "那摞书恰好三本",
+    "kind": "count",
+    "q": "How many books in the stack are visible?",
+    "zh": "那摞书的本数是 3",
+    "target": "books in the stack",
+    "expected": 3,
     "source": "prompt"
    },
    {
@@ -3635,12 +3651,22 @@
     "id": "t16.13",
     "dim": "content",
     "kind": "judge",
-    "q": "There is one rowboat with exactly two people, a lake, and mountains.",
-    "zh": "有一艘船、船上恰好两个人、一片湖和群山",
+    "q": "There is one rowboat on a lake, with mountains around.",
+    "zh": "湖上有一艘船，周围是群山",
     "source": "prompt"
    },
    {
     "id": "t16.14",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many people in the rowboat are visible?",
+    "zh": "船上的人数是 2",
+    "target": "people in the rowboat",
+    "expected": 2,
+    "source": "prompt"
+   },
+   {
+    "id": "t16.15",
     "dim": "attribute",
     "kind": "judge",
     "q": "The boat is wooden.",
@@ -3648,7 +3674,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.15",
+    "id": "t16.16",
     "dim": "attribute",
     "kind": "judge",
     "q": "The mountain peaks are snow-capped.",
@@ -3656,7 +3682,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.16",
+    "id": "t16.17",
     "dim": "attribute",
     "kind": "judge",
     "q": "The light has sunset colors.",
@@ -3664,7 +3690,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.17",
+    "id": "t16.18",
     "dim": "spatial",
     "kind": "judge",
     "q": "The ripples spread out behind the boat.",
@@ -3672,7 +3698,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.18",
+    "id": "t16.19",
     "dim": "spatial",
     "kind": "judge",
     "q": "The mountains are in the background beyond the lake.",
@@ -3680,7 +3706,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.19",
+    "id": "t16.20",
     "dim": "physics",
     "kind": "judge",
     "q": "When the oars push the water, the boat moves forward.",
@@ -3688,7 +3714,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.20",
+    "id": "t16.21",
     "dim": "physics",
     "kind": "judge",
     "q": "The reflection in the water matches the mountains above.",
@@ -3696,7 +3722,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.21",
+    "id": "t16.22",
     "dim": "structure",
     "kind": "judge",
     "q": "Neither rower shows extra, missing, or merged arms, and they hold the oars naturally.",
@@ -3704,7 +3730,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.22",
+    "id": "t16.23",
     "dim": "structure",
     "kind": "judge",
     "q": "The boat and the oars keep rigid shapes.",
@@ -3712,7 +3738,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.23",
+    "id": "t16.24",
     "dim": "action",
     "kind": "event",
     "q": "The two people row with oars",
@@ -3720,7 +3746,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.24",
+    "id": "t16.25",
     "dim": "camera_style",
     "kind": "judge",
     "q": "The whole video is rendered in a oil painting style.",
@@ -3728,7 +3754,7 @@
     "source": "prompt"
    },
    {
-    "id": "t16.25",
+    "id": "t16.26",
     "dim": "camera_style",
     "kind": "camera",
     "q": "The camera zooms out.",

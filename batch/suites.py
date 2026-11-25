@@ -16,6 +16,7 @@ PROMPT_SETS = {"composite_v1": os.path.join(HERE, "datasets", "composite_v1.json
                "core_t2v_v1": os.path.join(HERE, "datasets", "core_t2v_v1.json"),
                "core_i2v_v1": os.path.join(HERE, "datasets", "core_i2v_v1.json")}
 SAMPLES_JUDGED = 4  # default videos per prompt for the judge-scored core sets
+CORE_I2V_RATIO = "16-9"  # the core I2V checklists name things visible in the 16-9 crops
 # I2V input images: <root>/<ratio>/<image_name>
 I2V_IMAGES = os.environ.get("T2V_I2V_IMAGES", f"{VBENCH}/vbench2_beta_i2v/data/crop")
 
