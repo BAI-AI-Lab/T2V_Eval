@@ -292,6 +292,28 @@ def check_resume():
         open(os.path.join(d, "judge", "camera.json"), "w").write("{")
         c = use(ScriptedClient(lambda i: False, expected=expected))
         assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0 and len(c.calls) == 0
+
+        # 7. a reply that names every item but gives no frame number for t08's events is not kept: the call is
+        # asked again at once, and on the next run, instead of the video staying unscored forever
+        class NoFrames(ScriptedClient):
+            def ask(self, messages, ledger, tag):
+                text, rec = super().ask(messages, ledger, tag)
+                if tag.startswith("t08"):
+                    r = json.loads(text)
+                    for e in r["events"]:
+                        e["first_frame"] = None
+                    text = json.dumps(r)
+                return text, rec
+        d3 = make_run(root, "R3", "core_t2v_v1", 1, "t2v")
+        event_dims = {i["dim"] for i in entries["t08"]["items"] if i["kind"] == "event"}
+        assert event_dims
+        c = use(NoFrames(lambda i: False, expected=expected))
+        assert judge.evaluate(d3, cfg_path, log=quiet, camera=False) == 1
+        assert len(c.calls) == total + len(event_dims)  # each bad call asked twice
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d3, cfg_path, log=quiet, camera=False) == 0
+        assert len(c.calls) == len(event_dims) and all(tag.startswith("t08") for tag, _ in c.calls)
+        assert not json.load(open(os.path.join(d3, "judge", "t08-0.json")))["errors"]
     finally:
         judge.Client = real_client
         shutil.rmtree(root, ignore_errors=True)

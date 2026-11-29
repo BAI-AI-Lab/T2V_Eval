@@ -291,6 +291,30 @@ class Client:
             return r.choices[0].message.content or "", rec
 
 
+def found(reply, key, item_id):
+    """The entry for item_id in reply[key] ("answers" / "events" / "counts"), or None."""
+    lst = reply.get(key) if isinstance(reply, dict) else None
+    return next((a for a in lst if isinstance(a, dict) and a.get("id") == item_id), None) \
+        if isinstance(lst, list) else None
+
+
+def is_int(v):
+    try:
+        int(v)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def scorable(reply, judged, events, counts):
+    """True when every item of the call can be scored from the reply: an answer for each statement, a frame number
+    for each event, a number for each count. Only such replies are saved for reuse; a reply that names every item
+    but leaves a value out is asked again (and again on a rerun) instead of being kept."""
+    return (all(found(reply, "answers", i["id"]) for i in judged)
+            and all(is_int((found(reply, "events", i["id"]) or {}).get("first_frame")) for i in events)
+            and all(is_int((found(reply, "counts", i["id"]) or {}).get("count")) for i in counts))
+
+
 def judge_video(client, entry, video, image, cfg, ledger, saved=None):
     """All judge calls for one video. Returns {"items": {id: {...}}, "calls": [...]}. `saved` (a CallLog) supplies
     the usable replies of an earlier, interrupted attempt and records every new reply as soon as it arrives."""
@@ -324,9 +348,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                 usable = False
                 try:
                     parsed = parse_json(text)
-                    got = {a.get("id") for k in ("answers", "events", "counts") for a in parsed.get(k, [])
-                           if isinstance(a, dict)}
-                    usable = all(i["id"] in got for i in judged + events + counts)
+                    usable = scorable(parsed, judged, events, counts)
                 except ValueError as e:
                     rec["parse_error"] = str(e)
                     parsed = None
@@ -336,7 +358,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                     break
             votes.append(parsed or {})
         for i in judged:
-            ans = [next((a for a in p.get("answers", []) if a.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "answers", i["id"]) for p in votes]
             yes = [str(a.get("answer", "")).strip().lower() == "yes" for a in ans if a]
             if not yes:
                 out[i["id"]] = {"pass": None, "error": "no answer"}
@@ -345,7 +367,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
             out[i["id"]] = {"pass": sum(yes) * 2 > len(yes), "votes": yes, "frames": first.get("frames"),
                             "why": first.get("why")}
         for i in events:
-            ans = [next((e for e in p.get("events", []) if e.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "events", i["id"]) for p in votes]
             ff = []
             for a in ans:
                 try:
@@ -360,7 +382,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
             out[i["id"]] = {"pass": frame >= 0, "first_frame": frame, "votes": ff,
                             "why": next((a.get("why") for a in ans if a), None)}
         for i in counts:
-            ans = [next((c for c in p.get("counts", []) if c.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "counts", i["id"]) for p in votes]
             ns = []
             for a in ans:
                 try:
@@ -534,7 +556,7 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     try:
         with cf.ThreadPoolExecutor(cfg["concurrency"]) as ex:
             list(ex.map(one, tasks))
-    except BaseException as e:  # Ctrl-C / SIGTERM: say so in the status, the saved replies make the rerun cheap
+    except BaseException as e:  # Ctrl-C: say so in the status (a kill can't; the rerun rewrites it anyway)
         state.update(state="stopped", fatal=f"interrupted ({type(e).__name__})")
         save_status()
         raise
