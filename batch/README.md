@@ -55,7 +55,8 @@ t2v-batch run --model <模型名> --suite t2v --prompts core_t2v_v1 --judge deep
 t2v-batch run --model <模型名> --suite i2v --prompts core_i2v_v1 --judge deepseek-flash --run <模型名>-core-i2v
 ```
 - judge 配置：把 [`judges.example/deepseek-flash.json`](judges.example/deepseek-flash.json) 复制成服务器上的 `/etc/t2v_eval/judges/deepseek-flash.json`；key 写进 `secrets.env`（`DEEPSEEK_API_KEY=...`），或者在网页上选了 judge 之后直接粘贴。
-- 结果：`judge/<视频>.json`（每次调用的原始回答和 token 用量）、`judge/camera.json`、`judge/usage.jsonl`（每次调用的花费）、`judge_status.json`，报告是 `report.md` / `report.json`。续跑只补没评完的视频；judge 设置或题目的检查项变了，对应的视频会重评。
+- 结果：`judge/<视频>.json`（每次调用的原始回答和 token 用量）、`judge/calls/<视频>.jsonl`（每次调用一返回就追加的原始回答，续跑用）、`judge/camera.json`、`judge/usage.jsonl`（每次调用的花费）、`judge_status.json`，报告是 `report.md` / `report.json`。
+- 续跑：judge 中途停了（kill、崩溃、断网、余额不足），用同样的命令再跑一次，只补缺的调用，已经返回的回答不会再花钱。judge 设置、题目的检查项或视频文件本身变了，对应的视频会重评。结果文件是原子写入的；万一有文件损坏，会从保存的回答重新算这个视频，不会让整个运行停下。`judge_status.json` 里的调用次数和花费是所有续跑加起来的总数。
 - 分数只能和同一题库、同一 judge 设置的运行比较（`t2v-batch compare` 会检查）。
 - 实测花费（DeepSeek V4.1 Flash，16 帧，推理强度 low）：每个视频约 9–10 次调用，第一次之后帧都走缓存，约 0.003–0.01 美元一个视频。
 - judge 的能力边界和这样用的原因见 `judge.py` 开头和 LOGBOOK 2026-11-25。
@@ -94,6 +95,14 @@ agent 会直接用这次已经生成的视频，不会再调用 API。
   - 已经生成好、能正常打开的视频不会再生成；
   - 已经提交的任务会接着查询，不会重新提交，不会重复付费；
   - 平台拒绝的提示词（比如内容审核不通过）只记一次，不会反复重试，报告里会列出来。要重试就加 `--retry-failed`。
+- **付过钱的视频一定留住**：
+  - 平台报告生成完成后，先把任务 ID 和视频链接写进 `manifest.jsonl`（`generated`），再下载。
+  - 下载失败（链接过期、防盗链、传到一半断开）不算生成失败：记为 `download_error`，任务 ID 保留，下次运行重新向平台要链接再下载，不重新生成。`--retry-failed` 也不会重新生成它们。
+  - 连续 3 个视频下载失败（`max_download_failures`）就整批停止，免得继续付钱生成下载不下来的视频。修好后再运行一次即可把它们下载下来。
+  - 下载下来但打不开的文件不会扔掉，放在运行目录的 `unreadable/` 里（不放进 `videos/`，因为 VBench 会扫那里）。
+  - 已完成的视频文件被删了，下次运行按任务 ID 重新下载，不重新生成。
+  - 只有加 `--resubmit-lost` 才会重新生成（再付一次钱）那些平台已经不再提供下载的视频。
+  - 已知缺口：提交请求超时、但平台其实已经收下任务时，重试会再提交一次；只有支持 `Idempotency-Key` 请求头的平台能避免。
 - **限流**：遇到 429 会等待后重试，不计入重试次数。
 - **整批停止**：key 错误、余额不足、没有权限（401/402/403）时整批停止，不会把所有任务都标成失败。
 
@@ -111,8 +120,8 @@ agent 会直接用这次已经生成的视频，不会再调用 API。
 
 运行目录里有：
 - `run.json`：这次运行的设置，不含 key。
-- `manifest.jsonl`：每个视频的提交、完成、失败记录。
-- `videos/`、`eval/<维度>/`、`logs/`。
+- `manifest.jsonl`：每个视频的提交、生成完成（含任务 ID 和链接）、下载完成、失败记录。
+- `videos/`、`eval/<维度>/`、`logs/`；下载下来但打不开的文件在 `unreadable/`。
 - `generate_status.json`、`evaluate_status.json`、`report.md`、`report.json`。
 
 ## 花费和时间（全量）
@@ -121,14 +130,14 @@ agent 会直接用这次已经生成的视频，不会再调用 API。
 - **评测时间**：本地 4 张 4090，每个维度一张卡。还没有用全量 4720 个视频测过；小规模试跑（每个维度 4–8 个视频）时每个维度 6–14 秒，主要是加载模型的时间。全量的实际用时会记在 `evaluate_status.json` 里。
 
 ## 测试（不花钱）
-`mock_video_api.py` 是一个本地的模拟 API，格式和 OpenAI 的视频接口一样，可以模拟延迟、限流、拒绝和多种返回格式：
+`mock_video_api.py` 是一个本地的模拟 API，格式和 OpenAI 的视频接口一样，可以模拟延迟、限流、拒绝、多种返回格式，以及下载故障（`GET /mock/fault?content=404|garbage|drop|ok[&n=N]`）：
 ```bash
 python mock_video_api.py --port 18080 --key mock-key &
 cp models.example/mock.json /etc/t2v_eval/models/mock.json   # key：MOCK_VIDEO_API_KEY=mock-key
 t2v-batch run --model mock --suite t2v --per-dim 2 --samples 2
 ```
-`python tests/test_generate_mock.py` 不需要 GPU，检查生成的安全规则，CI 每次都会跑。
-`python tests/test_judge.py` 用脚本化的假 judge 跑完核心题库的打分、报告和对比（不联网、不需要 GPU），也检查题库文件是不是 `make_core.py` 的最新输出。
+`python tests/test_generate_mock.py` 不需要 GPU，检查生成的安全规则（包括各种下载故障之后每个视频只付一次钱），CI 每次都会跑。
+`python tests/test_judge.py` 用脚本化的假 judge 跑完核心题库的打分、报告和对比（不联网、不需要 GPU），也检查题库文件是不是 `make_core.py` 的最新输出，以及 judge 中途出错、余额不足、结果文件损坏、视频换了之后的续跑（只补缺的调用）。
 
 ## 已知限制
 - 目前只有 OpenAI 格式的适配器，靠配置项覆盖各平台的差异。差异太大的平台可以写一个 Python 类，用 `"adapter": "python:模块.类名"` 接入。

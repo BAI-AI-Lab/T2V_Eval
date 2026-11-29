@@ -3,12 +3,25 @@
 Rules that keep a rerun from paying twice:
 - a valid `{prompt}-{i}.mp4` already in videos/ is never generated again;
 - the job id goes into manifest.jsonl right after the job is submitted, and a rerun resumes polling recorded
-  jobs instead of submitting new ones (also after a poll timeout);
+  jobs instead of submitting new ones (also after a poll timeout or an unexpected error);
+- once a task has a job id, nothing submits it again unless asked to (retry_failed for jobs the API failed,
+  resubmit_lost for videos that were generated but can no longer be downloaded);
 - terminal failures (rejected prompt, failed job) are recorded once and not resubmitted unless retry_failed;
 - only network errors, 429 and 5xx are retried, with backoff (Retry-After honoured, shared by all workers);
-- 401/402/403 (key, balance, permission) stop the whole run instead of failing every task;
-- downloads go to `.part`, are opened with OpenCV, and only then renamed into place.
+- 401/402/403 (key, balance, permission) stop the whole run instead of failing every task.
+
+Rules that keep a paid video:
+- when the API reports a job finished, its job id and result URL go into the manifest ("generated") before the
+  download starts;
+- a failed download is never a failed job: the task stays "download_error" with its job id, and the next run asks
+  the API again (a fresh URL) and downloads it; after max_download_failures failed downloads in a row the run
+  stops, so no more videos are paid for until downloading works;
+- downloads go to `.part`, are opened with OpenCV, and only then renamed into place; bytes that OpenCV can't read
+  are kept in unreadable/ (outside videos/, which VBench lists) instead of being thrown away;
+- a "completed" video whose file has gone missing is downloaded again from its job id, not regenerated.
 A STOP file in the run directory makes the workers finish their current step and exit.
+Known gap: if the submit request times out after the API has accepted the job, the retry submits it again (the
+Idempotency-Key header prevents that only on APIs that honour it).
 """
 import json
 import os
@@ -20,7 +33,8 @@ import cv2
 
 from adapters import FatalError, TerminalError, TransientError
 
-RESUMABLE = ("submitted", "timeout", "error")  # job id recorded but no final outcome yet
+GENERATED = ("generated", "download_error")  # the API finished the job; only the download is missing
+RESUMABLE = ("submitted", "timeout", "error") + GENERATED  # job id recorded but no video yet
 
 
 def check_video(path):
@@ -62,12 +76,14 @@ class Manifest:
 
 
 class Generator:
-    def __init__(self, run_dir, adapter, tasks, cfg, run_id, retry_failed=False, log=print):
+    def __init__(self, run_dir, adapter, tasks, cfg, run_id, retry_failed=False, log=print, resubmit_lost=False):
         self.run_dir, self.adapter, self.tasks, self.cfg, self.run_id = run_dir, adapter, tasks, cfg, run_id
         self.videos = os.path.join(run_dir, "videos")
+        self.unreadable = os.path.join(run_dir, "unreadable")
         os.makedirs(self.videos, exist_ok=True)
         self.manifest = Manifest(os.path.join(run_dir, "manifest.jsonl"))
         self.retry_failed = retry_failed
+        self.resubmit_lost = resubmit_lost
         self.log = log
         self.stop = threading.Event()
         self.fatal = None
@@ -81,6 +97,11 @@ class Generator:
         self.poll_interval = cfg.get("poll_interval_s", 10)
         self.job_timeout = cfg.get("job_timeout_s", 1800)
         self.max_retries = cfg.get("max_retries", 8)
+        self.download_retries = cfg.get("download_retries", 3)
+        self.download_retry_s = cfg.get("download_retry_s", 5)
+        self.max_download_failures = cfg.get("max_download_failures", 3)
+        self.dl_streak = 0  # failed downloads in a row, over all workers
+        self.dl_lock = threading.Lock()
 
     # ---- bookkeeping
     def _count(self, key):
@@ -109,26 +130,38 @@ class Generator:
 
     def reconcile(self):
         """Once per run: trust files over the log. A valid video counts as done; a "completed" whose file is gone
-        is generated again."""
+        is downloaded again from its job id (generated again only when there is no job id)."""
         for t in self.tasks:
             st = self.manifest.state.get(t["file"])
             ok = check_video(os.path.join(self.videos, t["file"]))
             if ok and (not st or st["event"] != "completed"):
                 self.manifest.write(t["file"], "completed", note="already present")
             elif not ok and st and st["event"] == "completed":
-                self.manifest.state.pop(t["file"])
+                if st.get("job_id"):
+                    self.manifest.write(t["file"], "generated", job_id=st["job_id"], url=st.get("url"),
+                                        note="video file missing: download it again")
+                else:
+                    self.manifest.state.pop(t["file"])
+
+    def _lost(self, st):
+        """Generated but not downloaded, and the caller asked to pay for it again."""
+        return bool(self.resubmit_lost and st and st["event"] in GENERATED)
 
     def plan(self):
-        """How many tasks are done, failed before, in flight (job id recorded), and left to submit."""
-        p = {"total": len(self.tasks), "done": 0, "failed": 0, "in_flight": 0, "to_submit": 0}
+        """How many tasks are done, failed before, in flight (job id recorded), and left to submit. to_download
+        (part of in_flight) counts videos the API finished that still have to be downloaded: no new cost."""
+        p = {"total": len(self.tasks), "done": 0, "failed": 0, "in_flight": 0, "to_submit": 0, "to_download": 0}
         for t in self.tasks:
             st = self.manifest.state.get(t["file"])
             if st and st["event"] == "completed":
                 p["done"] += 1
             elif st and st["event"] == "failed" and not self.retry_failed:
                 p["failed"] += 1
+            elif self._lost(st):
+                p["to_submit"] += 1
             elif st and st["event"] in RESUMABLE and st.get("job_id"):
                 p["in_flight"] += 1
+                p["to_download"] += st["event"] in GENERATED
             else:
                 p["to_submit"] += 1
         return p
@@ -143,7 +176,8 @@ class Generator:
         st = self.manifest.state.get(t["file"])
         if st and st["event"] == "failed" and not self.retry_failed:
             return self._count("skipped")
-        job_id = st.get("job_id") if st and st["event"] in RESUMABLE else None
+        job_id = st.get("job_id") if st and st["event"] in RESUMABLE and not self._lost(st) else None
+        was_generated = bool(job_id and st["event"] in GENERATED)
         attempt, t0 = 0, time.time()
         while not self._stopping():
             try:
@@ -168,16 +202,9 @@ class Generator:
                 if status == "failed":
                     self.manifest.write(t["file"], "failed", job_id=job_id, reason=self.adapter.failure_reason(body))
                     return self._count("new_failed")
-                part = dest + ".part"
-                self.adapter.download(job_id, body, part)
-                info = check_video(part)
-                if not info:
-                    raise TransientError("downloaded file is not a readable video")
-                os.replace(part, dest)
-                self.manifest.write(t["file"], "completed", job_id=job_id, frames=info[0], width=info[1],
-                                    height=info[2], fps=info[3], bytes=os.path.getsize(dest),
-                                    seconds=round(time.time() - t0, 1))
-                return self._count("new_completed")
+                # paid for from here on: record it before anything else can go wrong
+                self.manifest.write(t["file"], "generated", job_id=job_id, url=self._result_url(body))
+                return self._fetch(t, job_id, body, dest, t0)
             except TransientError as e:
                 if getattr(e, "rate_limited", False):  # 429 means wait, not broken: back off without using a retry
                     self._rl_waits += 1
@@ -188,19 +215,87 @@ class Generator:
                     continue
                 attempt += 1
                 if attempt > self.max_retries:
-                    self.manifest.write(t["file"], "error", job_id=job_id, reason=str(e)[:300])
+                    self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
+                                        reason=str(e)[:300])
                     return self._count("interrupted")
                 delay = self._backoff(attempt, e.retry_after)
                 self.log(f"retry {attempt}/{self.max_retries} in {delay:.0f}s: {t['file']}: {str(e)[:120]}")
             except TerminalError as e:
+                if was_generated:  # the API made this video but no longer hands it out: never a failed job
+                    self.manifest.write(t["file"], "download_error", job_id=job_id, reason=str(e)[:500])
+                    return self._count("interrupted")
                 self.manifest.write(t["file"], "failed", job_id=job_id, reason=str(e)[:500])
                 return self._count("new_failed")
             except FatalError as e:
                 self.fatal = str(e)
                 self.stop.set()
                 if job_id:
-                    self.manifest.write(t["file"], "error", job_id=job_id, reason=str(e)[:300])
+                    self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
+                                        reason=str(e)[:300])
                 return self._count("interrupted")
+        return self._count("interrupted")
+
+    def _result_url(self, body):
+        get = getattr(self.adapter, "result_url", None)  # custom adapters may not have it
+        try:
+            return get(body) if get else None
+        except Exception:
+            return None
+
+    def _fetch(self, t, job_id, body, dest, t0):
+        """Download a video the API has finished. Its job id is already recorded ("generated"), so whatever goes wrong
+        here it is never paid for again: the task becomes "download_error" and the next run downloads it."""
+        part = dest + ".part"
+        reason = "stopped"
+        for attempt in range(self.download_retries + 1):
+            if self._stopping():
+                break
+            try:
+                if attempt:  # ask again for a fresh result URL, in case the old one expired
+                    status, fresh = self.adapter.poll(job_id)
+                    if status == "completed":
+                        body = fresh
+                self.adapter.download(job_id, body, part)
+                info = check_video(part)
+                if info:
+                    os.replace(part, dest)
+                    self.manifest.write(t["file"], "completed", job_id=job_id, url=self._result_url(body),
+                                        frames=info[0], width=info[1], height=info[2], fps=info[3],
+                                        bytes=os.path.getsize(dest), seconds=round(time.time() - t0, 1))
+                    with self.dl_lock:
+                        self.dl_streak = 0
+                    return self._count("new_completed")
+                reason = "downloaded file is not a readable video"
+                if os.path.exists(part):
+                    os.makedirs(self.unreadable, exist_ok=True)
+                    keep = os.path.join(self.unreadable, t["file"])
+                    os.replace(part, keep)
+                    reason += f" (its {os.path.getsize(keep)} bytes are kept in {keep})"
+            except FatalError as e:  # 401/403 on the download: stop the run, the job id stays recorded
+                reason = f"download refused: {e}"
+                self.fatal = f"{reason[:300]} (the generated videos' job ids are kept: rerun generate to download them)"
+                self.stop.set()
+                break
+            except Exception as e:  # network trouble, an expired link (404), a transfer cut off halfway
+                reason = f"{type(e).__name__}: {e}"
+            if attempt < self.download_retries:
+                delay = self.download_retry_s * 2 ** attempt
+                self.log(f"download retry {attempt + 1}/{self.download_retries} in {delay:.0f}s: {t['file']}: "
+                         f"{reason[:120]}")
+                self._sleep(delay)
+        if os.path.exists(part):
+            os.remove(part)
+        self.manifest.write(t["file"], "download_error", job_id=job_id, url=self._result_url(body), reason=reason[:300])
+        if reason != "stopped":
+            with self.dl_lock:
+                self.dl_streak += 1
+                streak = self.dl_streak
+            self.log(f"download failed: {t['file']}: {reason[:200]} (job id kept, the next run downloads it)")
+            if streak >= self.max_download_failures and not self.fatal:
+                self.fatal = (f"{streak} downloads in a row failed (last: {reason[:200]}). Stopped so that no more videos "
+                              f"are paid for until downloading works; the generated videos keep their job ids and the "
+                              f"next generate downloads them without paying again")
+                self.stop.set()
         return self._count("interrupted")
 
     # ---- the whole run
@@ -236,8 +331,11 @@ class Generator:
                     t = queue.pop(0)
                 try:
                     self.run_task(t)
-                except Exception as e:  # a bug in one task must not take the run down
-                    self.manifest.write(t["file"], "error", reason=f"{type(e).__name__}: {e}"[:300])
+                except Exception as e:  # a bug in one task must not take the run down, nor lose its job id
+                    st = self.manifest.state.get(t["file"]) or {}
+                    jid = st.get("job_id") if st.get("event") in RESUMABLE else None
+                    self.manifest.write(t["file"], "download_error" if st.get("event") in GENERATED else "error",
+                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300])
                     self.log(f"unexpected error on {t['file']}: {type(e).__name__}: {e}")
 
         threads = [threading.Thread(target=worker, daemon=True) for _ in range(self.cfg.get("concurrency", 2))]

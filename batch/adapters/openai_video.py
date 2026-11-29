@@ -161,11 +161,16 @@ class OpenAIVideo:
             return "failed", body
         return "pending", body
 
+    def result_url(self, body):
+        """The video's URL in a finished job's body, when the API links to the file (kept in the manifest)."""
+        url = dig(body, self.cfg["result_url_field"]) if self.cfg["result_url_field"] else None
+        return url if isinstance(url, str) else None
+
     def failure_reason(self, body):
         return describe_error(dig(body, self.cfg["error_field"])) or f"status {dig(body, self.cfg['status_field'])}"
 
     def download(self, job_id, body, dest):
-        url = dig(body, self.cfg["result_url_field"]) if self.cfg["result_url_field"] else None
+        url = self.result_url(body)
         if url:
             r = self._request("GET", url, auth=self.cfg["result_url_auth"], stream=True, timeout=600)
         else:

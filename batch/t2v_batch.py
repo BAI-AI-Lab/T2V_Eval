@@ -19,8 +19,14 @@ The core sets (core_t2v_v1, core_i2v_v1: 20 prompts each) are not scored by VBen
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
 `report` / `compare` give the judge scores per dimension (judge_report.py).
 
+Paid videos are kept (generate.py): a video the API finished is recorded with its job id before it is downloaded, a
+failed download is retried on the next run without paying again, and nothing with a job id is submitted twice
+unless --retry-failed (jobs the API failed) or --resubmit-lost (generated videos the API no longer hands out) says
+so. A judge run that stops (kill, crash, no balance) resumes with only the calls it is missing (judge.py).
+
 Exit codes of generate / run: 0 all videos done (or failed for good), 1 some not finished (rerun to continue),
-2 needs --yes, 3 stopped on a key / balance / permission error, 4 stopped by request (STOP file or Ctrl-C).
+2 needs --yes, 3 stopped on a key / balance / permission error or on downloads that keep failing, 4 stopped by
+request (STOP file or Ctrl-C).
 """
 import argparse
 import json
@@ -152,7 +158,9 @@ def describe_plan(meta, gen_plan, cfg):
     lines = [f"run        {meta['run']}  ({meta['suite']}, {meta['samples']} per prompt"
              + (f", first {meta['per_dim']} prompts per dimension" if meta["per_dim"] else "") + ")",
              f"videos     {gen_plan['total']} in total: {gen_plan['done']} done, {gen_plan['failed']} failed earlier, "
-             f"{gen_plan['in_flight']} in flight, {gen_plan['to_submit']} to submit",
+             f"{gen_plan['in_flight']} in flight, {gen_plan['to_submit']} to submit"
+             + (f" ({gen_plan['to_download']} of those in flight are generated and only need downloading, no new cost)"
+                if gen_plan.get("to_download") else ""),
              f"cost       " + (f"about {gen_plan['to_submit'] * price:,.2f} for the {gen_plan['to_submit']} new videos "
                               f"(price_per_video {price})" if price is not None else "unknown (set price_per_video in the model config)"),
              f"time       about {hours:.1f} h at concurrency {conc} and {per_video}s per video (avg_seconds_per_video)"]
@@ -171,11 +179,12 @@ def describe_plan(meta, gen_plan, cfg):
     return "\n".join(lines), left
 
 
-def make_generator(d, meta, retry_failed=False, log=print):
+def make_generator(d, meta, retry_failed=False, log=print, resubmit_lost=False):
     from adapters import make
     from generate import Generator
     cfg = load_model(meta["model"])
-    return Generator(d, make(cfg, api_key(cfg)), run_tasks(meta), cfg, meta["run"], retry_failed, log), cfg
+    return Generator(d, make(cfg, api_key(cfg)), run_tasks(meta), cfg, meta["run"], retry_failed, log,
+                     resubmit_lost), cfg
 
 
 def cmd_estimate(args):
@@ -214,7 +223,7 @@ def cmd_generate(args):
             return 2
         d, meta = open_run(args, create=True)
     log = logger(os.path.join(d, "logs", "generate.log"))
-    gen, cfg = make_generator(d, meta, args.retry_failed, log)
+    gen, cfg = make_generator(d, meta, args.retry_failed, log, args.resubmit_lost)
     gen.reconcile()
     text, _ = describe_plan(meta, gen.plan(), cfg)
     print(text, flush=True)
@@ -342,6 +351,8 @@ def main():
         run_opts(p)
         p.add_argument("--yes", action="store_true", help=f"needed when more than {CONFIRM_OVER} new videos")
         p.add_argument("--retry-failed", action="store_true", help="resubmit tasks that failed before")
+        p.add_argument("--resubmit-lost", action="store_true",
+                       help="generate again (and pay again for) videos that were generated but can't be downloaded")
         p.add_argument("--gpus", default=None, help="for run: GPUs to evaluate on, e.g. 0,1,2,3 (default: idle ones)")
         p.add_argument("--dims", default=None, help=argparse.SUPPRESS)
     p = sub.add_parser("evaluate")

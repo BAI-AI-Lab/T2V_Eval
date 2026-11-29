@@ -9,6 +9,7 @@ Jobs complete after --latency seconds. More than --max-active unfinished jobs ge
 Prompts containing a --fail-prompt string (or a --fail-rate share, chosen by hash) end as status "failed".
 T2V videos come from --replay-cache (official VBench sampled videos, matched by prompt) when available, otherwise
 a synthetic clip; I2V videos are a slow zoom into the input image. GET /mock/stats counts creates per prompt.
+GET /mock/fault?content=404|garbage|drop|ok[&n=N] breaks the next N video downloads (all of them without N).
 """
 import argparse
 import base64
@@ -35,6 +36,7 @@ JOBS = {}
 LOCK = threading.Lock()
 CREATES = collections.Counter()
 REPLAY = {}
+FAULT = {"mode": "ok", "left": 0}  # set by GET /mock/fault?content=404|garbage|drop|ok[&n=N]
 
 
 def key(prompt):
@@ -216,7 +218,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/mock/stats":
             dup = {p: c for p, c in CREATES.items() if c > 1}
-            return self._send(200, {"creates": sum(CREATES.values()), "prompts": len(CREATES), "repeated": dup})
+            return self._send(200, {"creates": sum(CREATES.values()), "prompts": len(CREATES), "repeated": dup,
+                                    "per_prompt": dict(CREATES)})
+        m = re.match(r"^/mock/fault\?content=(ok|404|garbage|drop)(?:&n=(\d+))?$", self.path)
+        if m:  # break the next n video downloads (all of them without n), for testing that paid videos are kept
+            with LOCK:
+                FAULT.update(mode=m.group(1), left=int(m.group(2)) if m.group(2) else -1)
+            return self._send(200, dict(FAULT))
         m = re.match(r"^/files/(video_\w+)\.mp4$", self.path)
         if m:
             return self._content(m.group(1))
@@ -238,6 +246,22 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             if "video" not in job:
                 job["video"] = render(job)
+            mode = FAULT["mode"] if FAULT["left"] != 0 else "ok"
+            if mode != "ok" and FAULT["left"] > 0:
+                FAULT["left"] -= 1
+        if mode == "404":  # an expired or hotlink-protected link
+            return self._send(404, {"error": {"message": "mock fault: link expired"}})
+        if mode == "garbage":  # bytes that are not a video
+            return self._send(200, os.urandom(4096), "video/mp4")
+        if mode == "drop":  # the transfer is cut off halfway
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(job["video"])))
+            self.end_headers()
+            self.wfile.write(job["video"][:len(job["video"]) // 3])
+            self.wfile.flush()
+            self.close_connection = True
+            return
         self._send(200, job["video"], "video/mp4")
 
 

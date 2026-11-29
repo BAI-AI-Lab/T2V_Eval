@@ -4,7 +4,10 @@
 
 Checks the rules that protect money: a killed run resumes recorded jobs instead of resubmitting, a finished
 run submits nothing, a rejected prompt is recorded once, a wrong key stops the run, rate limits are waited out,
-and both request formats (multipart upload, JSON + data URL + result URL) work for T2V and I2V.
+and both request formats (multipart upload, JSON + data URL + result URL) work for T2V and I2V. And the rules that
+keep paid videos: failed, garbled or cut-off downloads and deleted files are downloaded again later, never
+generated again (unless --resubmit-lost), downloads that keep failing stop the run, and an unexpected error keeps
+the job id.
 """
 import json
 import os
@@ -95,6 +98,135 @@ def check(cond, msg):
         raise SystemExit(1)
 
 
+def fault(port, mode, n=None):
+    urllib.request.urlopen(f"http://127.0.0.1:{port}/mock/fault?content={mode}" + (f"&n={n}" if n else ""))
+
+
+def prompt_file(name, n):
+    """A T2V list of n prompts used by one check only, so the mock's create count per prompt belongs to it."""
+    prompts = [f"{name} prompt {i}" for i in range(n)]
+    json.dump([{"prompt_en": p, "dimension": ["subject_consistency"]} for p in prompts], open(f"{TMP}/{name}.json", "w"))
+    return prompts
+
+
+def creates_for(port, prompts):
+    per = stats(port)["per_prompt"]
+    return sum(per.get(p, 0) for p in prompts)
+
+
+def videos_in(run):
+    return sorted(f for f in os.listdir(f"{TMP}/runs/{run}/videos") if f.endswith(".mp4"))
+
+
+def check_downloads(port):
+    """A video the API finished is paid for: whatever happens to the download, it is never submitted again unless
+    --resubmit-lost says so, and the next run downloads it."""
+    write_model("dl", port, download_retries=1, download_retry_s=0.1, max_download_failures=2, concurrency=2)
+
+    def gen(run, *extra):
+        return batch("generate", "--model", "dl", "--suite", "t2v", "--samples", "2", "--full-info",
+                     f"{TMP}/{run}.json", "--run", run, *extra)
+
+    # every download fails (an expired or protected link): stop after 2 in a row, nothing marked failed
+    prompts = prompt_file("dl404", 2)
+    fault(port, "404")
+    r = gen("dl404")
+    last = final_states("dl404")
+    check(r.returncode == 3 and "downloads in a row failed" in r.stdout,
+          f"downloads that keep failing stop the run with exit code 3 (got {r.returncode})")
+    check(not any(e["event"] == "failed" for e in last.values()), "a failed download never marks the job failed")
+    lost = [f for f, e in last.items() if e["event"] == "download_error"]
+    check(lost and all(last[f].get("job_id") for f in lost),
+          f"the {len(lost)} generated but undownloaded videos keep their job ids")
+    est = batch("estimate", "--model", "dl", "--suite", "t2v", "--samples", "2", "--full-info", f"{TMP}/dl404.json",
+                "--run", "dl404")
+    check("only need downloading" in est.stdout, "estimate says they only need downloading")
+    fault(port, "ok")
+    r = gen("dl404", "--retry-failed")
+    check(r.returncode == 0 and len(videos_in("dl404")) == 4, "the rerun downloads them and generates the rest")
+    check(creates_for(port, prompts) == 4, f"each video was paid for once, --retry-failed included "
+                                           f"({creates_for(port, prompts)} creates for 4 videos)")
+
+    # bytes that are not a video: kept outside videos/, downloaded again later without paying
+    prompts = prompt_file("dlbad", 1)
+    fault(port, "garbage")
+    r = gen("dlbad")
+    kept = os.listdir(f"{TMP}/runs/dlbad/unreadable") if os.path.isdir(f"{TMP}/runs/dlbad/unreadable") else []
+    check(r.returncode == 3 and kept, f"unreadable downloads are kept in unreadable/ ({len(kept)} files)")
+    check(all(f.endswith(".mp4") for f in os.listdir(f"{TMP}/runs/dlbad/videos")), "nothing but videos in videos/")
+    fault(port, "ok")
+    gen("dlbad")
+    check(len(videos_in("dlbad")) == 2 and creates_for(port, prompts) == 2,
+          "after the fault the videos are downloaded, each paid for once")
+
+    # a transfer cut off halfway is retried within the same run
+    prompts = prompt_file("dldrop", 1)
+    fault(port, "drop", 1)
+    r = gen("dldrop")
+    check(r.returncode == 0 and len(videos_in("dldrop")) == 2 and creates_for(port, prompts) == 2,
+          "a download cut off halfway is retried and completes")
+
+    # a finished video whose file was deleted is downloaded again from its job id, not generated again
+    os.remove(f"{TMP}/runs/dldrop/videos/{videos_in('dldrop')[0]}")
+    gen("dldrop")
+    check(len(videos_in("dldrop")) == 2 and creates_for(port, prompts) == 2,
+          "a deleted video is downloaded again from its job id (no new create)")
+
+    # --resubmit-lost is the only way to pay again for a generated video that can't be downloaded
+    prompts = prompt_file("dllost", 1)
+    fault(port, "404")
+    gen("dllost")
+    before = creates_for(port, prompts)
+    fault(port, "ok")
+    gen("dllost")
+    check(creates_for(port, prompts) == before, "without --resubmit-lost a rerun only downloads")
+    prompts2 = prompt_file("dllost2", 1)
+    fault(port, "404")
+    gen("dllost2")
+    fault(port, "ok")
+    gen("dllost2", "--resubmit-lost")
+    check(creates_for(port, prompts2) == 4 and len(videos_in("dllost2")) == 2,
+          "--resubmit-lost generates the lost videos again")
+
+
+def check_job_id_kept():
+    """An error nobody expected (a response the code can't parse) must not lose the job id: the rerun polls the
+    same job instead of paying for a new one."""
+    import shutil
+    sys.path.insert(0, BATCH)
+    from generate import Generator
+    src = os.path.join(f"{TMP}/runs/kill/videos", videos_in("kill")[0])
+
+    class Adapter:
+        creates, broken = 0, True
+
+        def submit(self, prompt, image=None, idempotency_key=None):
+            Adapter.creates += 1
+            return f"job-{Adapter.creates}"
+
+        def poll(self, job_id):
+            if Adapter.broken:
+                raise KeyError("status")
+            return "completed", {}
+
+        def failure_reason(self, body):
+            return ""
+
+        def download(self, job_id, body, dest):
+            shutil.copy(src, dest)
+
+    d = f"{TMP}/runs/bug"
+    tasks = [{"prompt": "p", "sample": 0, "file": "p-0.mp4", "image": None}]
+    cfg = {"concurrency": 1, "poll_interval_s": 0.1}
+    Generator(d, Adapter(), tasks, cfg, "bug", log=lambda m: None).run()
+    st = final_states("bug")["p-0.mp4"]
+    check(st["event"] == "error" and st.get("job_id") == "job-1", "an unexpected error keeps the job id")
+    Adapter.broken = False
+    Generator(d, Adapter(), tasks, cfg, "bug", log=lambda m: None).run()
+    check(Adapter.creates == 1 and final_states("bug")["p-0.mp4"]["event"] == "completed",
+          "the rerun finishes that job without submitting it again")
+
+
 def main():
     write_suite()
     mock, port = start_mock()
@@ -154,6 +286,9 @@ def main():
                   "--run", "i2v")
         check(len([f for f in os.listdir(f"{TMP}/runs/i2v/videos") if f.endswith(".mp4")]) == 2,
               "I2V with a multipart image upload produces 2 videos")
+
+        check_downloads(port)
+        check_job_id_kept()
     finally:
         mock.terminate()
 
