@@ -71,9 +71,30 @@ def main():
     c = client(Resp(200, {"code": 0, "data": [{"id": "77", "status": "processing", "external_id": "t2vb-abc"}]}))
     assert c.lookup("t2vb-abc") == "77"
     assert c._local.s.calls[-1][1] == "https://api-beijing.klingai.com/tasks?external_task_ids=t2vb-abc"
-    assert client(Resp(200, {"code": 0, "data": []})).lookup("t2vb-abc") is None
-    assert client(Resp(400, {"code": 1201, "message": "not found"})).lookup("t2vb-abc") is None
+    # observed 2026-11-30: an unknown external_task_ids (and an unknown task_ids) gets HTTP 200, code 0, data []
+    assert client(Resp(200, {"code": 0, "message": "SUCCEED", "data": []})).lookup("t2vb-abc") is None
+    for bad in (Resp(400, {"code": 1201, "message": "x"}), Resp(200, {"code": 5000, "data": None}),
+                Resp(200, {"code": 0})):  # can't tell: an error to retry, never "not found" (that resends the job)
+        try:
+            client(bad).lookup("t2vb-abc")
+            raise AssertionError(f"{bad.text} read as not found")
+        except TransientError:
+            pass
     assert client(ok).lookup(None) is None
+
+    # a download cut short is not a video, even when OpenCV could open what arrived
+    class Cut:
+        status_code, headers = 200, {"Content-Type": "video/mp4", "Content-Length": "100"}
+
+        def iter_content(self, n):
+            yield b"x" * 30
+    c = client(ok)
+    c._request = lambda *a, **k: Cut()
+    try:
+        c.download("1", done, os.path.join(tempfile.mkdtemp(), "v.mp4"))
+        raise AssertionError("a cut download passed")
+    except TransientError:
+        pass
 
     # out of balance and pack used up come as 429 but must stop the run; concurrency and rate limits are waits
     for code, err in ((1101, FatalError), (1102, FatalError), (1103, FatalError), (1203, FatalError), (1303, TransientError),

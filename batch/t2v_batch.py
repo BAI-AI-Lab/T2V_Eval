@@ -48,6 +48,13 @@ CONFIRM_OVER = 200
 CONFIRM_COST = 200  # also ask for --yes when the new videos cost more than this (price_per_video's currency)
 
 
+def positive_int(v):
+    n = int(v)
+    if n < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return n
+
+
 def needs_yes(n_new, cfg):
     price = cfg.get("price_per_video")
     return n_new > CONFIRM_OVER or bool(price) and n_new * price > CONFIRM_COST
@@ -240,7 +247,7 @@ def cmd_generate(args):
             return 2
         d, meta = open_run(args, create=True)
     import fcntl
-    lock = open(os.path.join(d, ".generate.lock"), "w")  # held until this process exits
+    lock = open(os.path.join(d, ".generate.lock"), "w")  # held until this function returns
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
@@ -258,10 +265,15 @@ def cmd_generate(args):
     stop_file = os.path.join(d, "STOP")
     if os.path.exists(stop_file):
         os.remove(stop_file)
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    old_handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
+    for sig in old_handlers:
         signal.signal(sig, lambda *_: (log("stopping: workers finish their current step"), gen.stop.set()))
     log(f"generating with {cfg.get('concurrency', 2)} workers")
-    s = gen.run()
+    try:
+        s = gen.run()
+    finally:  # `run` goes on to evaluate: Ctrl-C and SIGTERM must reach the judge again
+        for sig, h in old_handlers.items():
+            signal.signal(sig, h)
     if s["fatal"]:
         log(f"STOPPED: {s['fatal']}")
         return 3
@@ -379,7 +391,7 @@ def main():
         p.add_argument("--judge", default=None, help="core sets: judge config name or .json path (default deepseek-flash)")
         p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # same as --prompts <path> (tests)
         p.add_argument("--run", default=None, help="run name or directory")
-        p.add_argument("--rounds", type=int, default=None,
+        p.add_argument("--rounds", type=positive_int, default=None,
                        help="generate only the first K videos of each prompt this time (videos go round by round)")
 
     sub.add_parser("models")
@@ -393,7 +405,8 @@ def main():
                        help=f"needed when more than {CONFIRM_OVER} new videos or more than {CONFIRM_COST} to pay")
         p.add_argument("--retry-failed", action="store_true", help="resubmit tasks that failed before")
         p.add_argument("--resubmit-lost", action="store_true",
-                       help="generate again (and pay again for) videos that were generated but can't be downloaded")
+                       help="generate again (and pay again for) videos that were generated but can't be downloaded "
+                            "(run once without it first: that retries the downloads)")
         p.add_argument("--gpus", default=None, help="for run: GPUs to evaluate on, e.g. 0,1,2,3 (default: idle ones)")
         p.add_argument("--dims", default=None, help=argparse.SUPPRESS)
     p = sub.add_parser("evaluate")
