@@ -262,6 +262,7 @@ class Generator:
                         requeues += 1
                         self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
                         job_id, st, key = None, None, None  # the next attempt gets a new key
+                        maybe_sent, refusals = False, 0
                         if requeues >= MAX_REQUEUES:
                             self.manifest.write(t["file"], "error", reason=f"refused {requeues} times in a row: {reason}"[:300])
                             return self._count("interrupted")
@@ -284,7 +285,8 @@ class Generator:
                 attempt += 1
                 if attempt > self.max_retries:
                     self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
-                                        reason=str(e)[:300], **({"key": key} if key and not job_id else {}))
+                                        reason=str(e)[:300],
+                                        **({"key": key, "refusals": refusals} if key and not job_id else {}))
                     return self._count("interrupted")
                 delay = self._backoff(attempt, e.retry_after)
                 self.log(f"retry {attempt}/{self.max_retries} in {delay:.0f}s: {t['file']}: {str(e)[:120]}")
