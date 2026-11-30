@@ -1,0 +1,4736 @@
+[
+ {
+  "id": "t01",
+  "prompt_en": "In a bright modern kitchen, a woman in a yellow apron cracks an egg into a glass bowl that stands to the left of a red frying pan, then whisks the egg with a fork. The camera stays static at counter height. One continuous shot, no cuts.",
+  "prompt_zh": "明亮的现代厨房里，一位系黄色围裙的女人把一个鸡蛋磕进玻璃碗（碗在红色平底锅左边），然后用叉子把蛋打散。镜头固定在台面高度不动。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "static",
+  "style": null,
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t01.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t01.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t01.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t01.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t01.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t01.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t01.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t01.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t01.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t01.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t01.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t01.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t01.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "A woman is present in a kitchen.",
+    "zh": "厨房里有一个女人",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.14",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a glass bowl and a frying pan on the counter.",
+    "zh": "台面上有玻璃碗和平底锅",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The woman's apron is yellow.",
+    "zh": "围裙是黄色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The frying pan is red.",
+    "zh": "平底锅是红色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.17",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The bowl is made of transparent glass.",
+    "zh": "碗是透明玻璃的",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The glass bowl is to the left of the frying pan, as seen by the viewer.",
+    "zh": "从观众角度看，玻璃碗在平底锅左边",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the egg is cracked, its contents fall into the bowl and stay there as a liquid.",
+    "zh": "磕开鸡蛋时，蛋液落进碗里，并以液体形态留在碗中",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the egg is cracked, the shell breaks open instead of passing through the bowl or the hands.",
+    "zh": "磕鸡蛋时，蛋壳是被磕开的，没有穿过碗或手",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Where her hands are visible, they have no extra, missing, or fused fingers and hold the egg and the fork naturally.",
+    "zh": "看得见的手没有多指、少指或手指粘连，拿鸡蛋和叉子的姿势自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Her face and arms are free of distortion.",
+    "zh": "她的脸和手臂没有变形",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The fork keeps its shape.",
+    "zh": "叉子形状保持不变",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The woman cracks an egg over the glass bowl",
+    "zh": "女人在玻璃碗上方磕开鸡蛋",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "The woman whisks the egg in the bowl with a fork",
+    "zh": "女人用叉子在碗里打蛋",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.26",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t01.27",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera stays static.",
+    "zh": "镜头固定不动",
+    "camera": "static",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "indoor",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t02",
+  "prompt_en": "Two children in red raincoats and blue rubber boots run from left to right along a wet cobblestone street at dusk, splashing through puddles, while warm shop lights reflect in the water. The camera pans right to follow them. One continuous shot, no cuts.",
+  "prompt_zh": "黄昏时分，两个穿红色雨衣、蓝色雨靴的孩子在湿漉漉的石板路上从左往右跑，踩过水坑溅起水花，店铺暖色灯光倒映在水面上。镜头向右摇跟着他们。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_right",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t02.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t02.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t02.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t02.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t02.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t02.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t02.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t02.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t02.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t02.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t02.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t02.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t02.13",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many children are visible?",
+    "zh": "孩子的数量是 2",
+    "target": "children",
+    "expected": 2,
+    "source": "prompt"
+   },
+   {
+    "id": "t02.14",
+    "dim": "content",
+    "kind": "judge",
+    "q": "The street is paved with cobblestones and has puddles.",
+    "zh": "路面是石板路，并且有水坑",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.15",
+    "dim": "content",
+    "kind": "judge",
+    "q": "The scene is at dusk with shop lights on.",
+    "zh": "场景是黄昏，店铺亮着灯",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "Both children wear red raincoats.",
+    "zh": "两个孩子都穿红色雨衣",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.17",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "Their boots are blue.",
+    "zh": "雨靴是蓝色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The children move from the left side toward the right side of the frame.",
+    "zh": "孩子们在画面中从左往右移动",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When a boot hits a puddle, water splashes up and falls back down.",
+    "zh": "靴子踩进水坑时溅起水花，然后落下",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The shop lights are reflected in the wet ground or the puddles.",
+    "zh": "湿地面或水坑里有店铺灯光的倒影",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "No child shows extra, missing, or merged arms or legs, and the legs do not swap while running.",
+    "zh": "孩子身上看不到多出、缺少或粘连的手脚，跑动时腿没有交换",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The children's faces are not distorted.",
+    "zh": "孩子的脸没有变形",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The children run along the street",
+    "zh": "孩子们沿街奔跑",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "A child's boot splashes into a puddle",
+    "zh": "孩子的靴子踩进水坑溅起水花",
+    "source": "prompt"
+   },
+   {
+    "id": "t02.25",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans right.",
+    "zh": "镜头向右摇",
+    "camera": "pan_right",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "urban",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t03",
+  "prompt_en": "A golden retriever leaps to catch a green frisbee in mid-air above a grassy park lawn, then lands and trots back toward a man in a gray hoodie who stands beside an oak tree on the right side of the frame. The camera is static. One continuous shot, no cuts.",
+  "prompt_zh": "金毛犬在公园草坪上方跃起，在空中接住一个绿色飞盘，落地后小跑回到画面右侧一位穿灰色连帽衫、站在橡树旁的男人身边。镜头固定不动。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "static",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t03.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t03.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t03.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t03.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t03.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t03.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t03.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t03.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t03.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t03.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t03.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t03.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t03.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one dog, one frisbee, one man, and a tree in a grassy park.",
+    "zh": "草地公园里有一只狗、一个飞盘、一个男人和一棵树",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The dog is a golden retriever with golden fur.",
+    "zh": "狗是金毛，毛色金黄",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The frisbee is green.",
+    "zh": "飞盘是绿色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The man's hoodie is gray.",
+    "zh": "男人的连帽衫是灰色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The man and the tree are on the right side of the frame.",
+    "zh": "男人和树在画面右侧",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The man stands next to the tree.",
+    "zh": "男人站在树旁边",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "Before the catch, the frisbee moves along a smooth flight path.",
+    "zh": "被接住前，飞盘沿平滑轨迹飞行",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the dog leaps, it comes back down to the ground.",
+    "zh": "狗跃起后会落回地面",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The dog shows no extra, missing, or merged legs, tails, or heads in any frame.",
+    "zh": "狗在任何一帧都没有多出、缺少或粘连的腿、尾巴或头",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The man's body and face are free of distortion.",
+    "zh": "男人的身体和脸没有变形",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The dog leaps into the air",
+    "zh": "狗跃到空中",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The dog catches the frisbee in its mouth",
+    "zh": "狗用嘴接住飞盘",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "The dog lands and trots toward the man",
+    "zh": "狗落地后朝男人小跑过去",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.26",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t03.27",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera stays static.",
+    "zh": "镜头固定不动",
+    "camera": "static",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "animal",
+   "scene": "park",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t04",
+  "prompt_en": "At night on a rain-soaked city intersection, a yellow taxi stops at a red traffic light while a cyclist in a white helmet rides past in front of it from right to left, and neon signs reflect on the wet asphalt. The camera slowly tilts up to reveal tall skyscrapers. One continuous shot, no cuts.",
+  "prompt_zh": "夜晚，雨后湿透的城市路口，一辆黄色出租车在红灯前停下，一个戴白色头盔的骑车人从它前方由右向左骑过，霓虹灯倒映在湿沥青路面上。镜头缓缓上摇，露出高楼。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "tilt_up",
+  "style": null,
+  "motion_level": "medium",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t04.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t04.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t04.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t04.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t04.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t04.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t04.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t04.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t04.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t04.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t04.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t04.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t04.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a taxi, a traffic light, a cyclist, and tall buildings.",
+    "zh": "有出租车、红绿灯、骑车人和高楼",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The taxi is yellow.",
+    "zh": "出租车是黄色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The traffic light shows red.",
+    "zh": "红绿灯亮红灯",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The cyclist wears a white helmet.",
+    "zh": "骑车人戴白色头盔",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The cyclist passes in front of the taxi, between the taxi and the camera.",
+    "zh": "骑车人从出租车前方经过（在出租车和镜头之间）",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The cyclist moves from right to left in the frame.",
+    "zh": "骑车人在画面中从右往左移动",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "Neon lights and signs are reflected on the wet road.",
+    "zh": "湿路面上有霓虹灯的倒影",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the taxi has stopped, it stays still without sliding.",
+    "zh": "出租车停下后保持不动，没有滑动",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The bicycle keeps round wheels and an intact frame, without parts appearing, vanishing, or merging.",
+    "zh": "自行车车轮是圆的、车架完整，没有零件凭空出现、消失或粘连",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The cyclist's body and limbs look natural.",
+    "zh": "骑车人的身体和四肢自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The taxi keeps a rigid car shape.",
+    "zh": "出租车保持刚性车身形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The taxi comes to a stop",
+    "zh": "出租车停下",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "The cyclist rides past in front of the taxi",
+    "zh": "骑车人从出租车前方骑过",
+    "source": "prompt"
+   },
+   {
+    "id": "t04.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera tilts up.",
+    "zh": "镜头向上摇",
+    "camera": "tilt_up",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "vehicle",
+   "scene": "urban night",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t05",
+  "prompt_en": "Ocean waves crash against black volcanic rocks on a rugged coastline, throwing white spray into the air, while a lighthouse with red and white stripes stands on the cliff on the right. The camera slowly zooms out. One continuous shot, no cuts.",
+  "prompt_zh": "海浪拍打崎岖海岸上的黑色火山岩，激起白色浪花，右侧悬崖上立着一座红白条纹的灯塔。镜头缓缓拉远。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "zoom_out",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t05.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t05.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t05.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t05.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t05.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t05.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t05.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t05.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t05.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t05.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t05.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t05.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t05.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There are waves, rocks, a cliff, and a lighthouse.",
+    "zh": "有海浪、岩石、悬崖和灯塔",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The rocks are black.",
+    "zh": "岩石是黑色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The lighthouse has red and white stripes.",
+    "zh": "灯塔是红白条纹",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The spray is white.",
+    "zh": "浪花是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The lighthouse stands on the cliff on the right side of the frame.",
+    "zh": "灯塔在画面右侧的悬崖上",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.18",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When a wave hits the rocks, spray rises and then falls back down.",
+    "zh": "浪打到岩石时浪花上扬，然后落下",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The water moves like a liquid, flowing around and off the rocks.",
+    "zh": "水像液体一样绕着岩石流动、从岩石上流下",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.20",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The lighthouse keeps a straight, stable shape.",
+    "zh": "灯塔形状笔直稳定",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The rocks stay solid and keep their shape.",
+    "zh": "岩石是固体，形状不变",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.22",
+    "dim": "action",
+    "kind": "event",
+    "q": "A wave crashes against the rocks",
+    "zh": "海浪拍上岩石",
+    "source": "prompt"
+   },
+   {
+    "id": "t05.23",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera zooms out.",
+    "zh": "镜头拉远",
+    "camera": "zoom_out",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "nature",
+   "scene": "coast",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "id": "t06",
+  "prompt_en": "A watercolor painting style animation of a small red fox walking from right to left through a snowy birch forest, leaving footprints in the snow, then stopping to look up at a black crow perched on a branch above it. The camera pans left. One continuous shot, no cuts.",
+  "prompt_zh": "水彩画风格动画：一只小红狐从右往左穿过下雪的白桦林，在雪地上留下脚印，然后停下抬头看着它上方树枝上的一只黑乌鸦。镜头向左摇。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_left",
+  "style": "watercolor painting",
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t06.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t06.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t06.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t06.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t06.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t06.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t06.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t06.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t06.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t06.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t06.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t06.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t06.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one fox, one crow, and a snowy birch forest.",
+    "zh": "有一只狐狸、一只乌鸦和下雪的白桦林",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The fox is red-orange.",
+    "zh": "狐狸是红橙色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The crow is black.",
+    "zh": "乌鸦是黑色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The birch trunks are white.",
+    "zh": "白桦树干是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The crow is on a branch above the fox.",
+    "zh": "乌鸦在狐狸上方的树枝上",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The fox walks from right to left in the frame.",
+    "zh": "狐狸在画面中从右往左走",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the fox steps in the snow, footprints appear and remain afterwards.",
+    "zh": "狐狸踩过的地方出现脚印，并且之后还在",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.20",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The fox shows no extra, missing, or merged legs, tails, or heads in any frame.",
+    "zh": "狐狸在任何一帧都没有多出、缺少或粘连的腿、尾巴或头",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The crow shows no extra, missing, or merged wings, and its beak and body look normal.",
+    "zh": "乌鸦没有多出、缺少或粘连的翅膀，喙和身体正常",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.22",
+    "dim": "action",
+    "kind": "event",
+    "q": "The fox walks through the snow",
+    "zh": "狐狸在雪地里走",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The fox stops and looks up at the crow",
+    "zh": "狐狸停下抬头看乌鸦",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.24",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.25",
+    "dim": "camera_style",
+    "kind": "judge",
+    "q": "The whole video is rendered in a watercolor painting style.",
+    "zh": "整段视频都是水彩画风格",
+    "source": "prompt"
+   },
+   {
+    "id": "t06.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans left.",
+    "zh": "镜头向左摇",
+    "camera": "pan_left",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "animal",
+   "scene": "forest",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t07",
+  "prompt_en": "In an indoor gym, a tall player in a green jersey dribbles a basketball twice, then jumps and shoots, and the ball arcs through the air and drops through the hoop, while a second player in a white jersey stands on the left side of the frame. The camera is static. One continuous shot, no cuts.",
+  "prompt_zh": "室内体育馆里，一个穿绿色球衣的高个球员运球两次，然后起跳投篮，球划出弧线落进篮筐；另一个穿白色球衣的球员站在画面左侧。镜头固定不动。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "static",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t07.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t07.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t07.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t07.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t07.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t07.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t07.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t07.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t07.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t07.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t07.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t07.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t07.13",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many basketball players are visible?",
+    "zh": "球员的数量是 2",
+    "target": "basketball players",
+    "expected": 2,
+    "source": "prompt"
+   },
+   {
+    "id": "t07.14",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a basketball and a hoop in a gym.",
+    "zh": "体育馆里有一个篮球和一个篮筐",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The shooting player wears a green jersey.",
+    "zh": "投篮的球员穿绿色球衣",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The other player wears a white jersey.",
+    "zh": "另一名球员穿白色球衣",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The player in white is on the left side of the frame.",
+    "zh": "白衣球员在画面左侧",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.18",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When dribbled, the ball bounces off the floor and back to the hand.",
+    "zh": "运球时球从地板弹回手中",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the ball is shot, it follows an arc and then falls downward.",
+    "zh": "球投出后沿弧线运动，然后向下落",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "There is only one ball at all times.",
+    "zh": "始终只有一个球",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Where the players' hands are visible, they have no extra, missing, or fused fingers and hold the ball naturally.",
+    "zh": "看得见的球员的手没有多指、少指或手指粘连，持球自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Neither player shows extra, missing, or merged arms or legs.",
+    "zh": "两名球员身上都看不到多出、缺少或粘连的手脚",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The player in green dribbles the ball",
+    "zh": "绿衣球员运球",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "He jumps and shoots",
+    "zh": "他起跳投篮",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "The ball drops through the hoop",
+    "zh": "球落进篮筐",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.26",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t07.27",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera stays static.",
+    "zh": "镜头固定不动",
+    "camera": "static",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "indoor gym",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "id": "t08",
+  "prompt_en": "Close-up of a hand pouring hot coffee from a silver kettle into a white ceramic mug on a wooden table, with steam rising from the mug and a croissant on a plate to the right of the mug. The camera slowly zooms in. One continuous shot, no cuts.",
+  "prompt_zh": "特写：一只手从银色水壶里把热咖啡倒进木桌上的白色陶瓷杯，杯口冒着热气，杯子右边的盘子里放着一个牛角面包。镜头缓缓推近。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "zoom_in",
+  "style": null,
+  "motion_level": "low",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t08.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t08.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t08.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t08.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t08.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t08.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t08.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t08.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t08.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t08.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t08.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t08.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
+    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "source": "generic"
+   },
+   {
+    "id": "t08.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a hand, a kettle, a mug, a plate with a croissant, and a wooden table.",
+    "zh": "有一只手、一个水壶、一个杯子、一盘牛角面包和一张木桌",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The kettle is silver.",
+    "zh": "水壶是银色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The mug is white.",
+    "zh": "杯子是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The table is wooden.",
+    "zh": "桌子是木头的",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The croissant plate is to the right of the mug.",
+    "zh": "牛角面包的盘子在杯子右边",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.18",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When coffee is poured, it falls in a continuous stream into the mug, not beside it.",
+    "zh": "倒咖啡时，咖啡连续地落进杯里，没有落到杯外",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The coffee in the mug rises or stays, and does not vanish.",
+    "zh": "杯中咖啡液面上升或保持，不会凭空消失",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "Steam rises upward from the mug.",
+    "zh": "热气从杯口向上升",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The hand has no extra, missing, or fused fingers and holds the kettle naturally.",
+    "zh": "手没有多指、少指或手指粘连，握壶自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The mug and the kettle, including their handles, keep rigid shapes.",
+    "zh": "杯子和水壶（包括把手）保持刚性形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "Coffee pours from the kettle into the mug",
+    "zh": "咖啡从壶里倒进杯中",
+    "source": "prompt"
+   },
+   {
+    "id": "t08.24",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera zooms in.",
+    "zh": "镜头推近",
+    "camera": "zoom_in",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "hand and objects",
+   "scene": "indoor table",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "id": "t09",
+  "prompt_en": "Claymation style: three small penguins slide one after another on their bellies down an icy slope into blue water, each making a splash, while a large orange sun sets behind an iceberg. The camera tilts down to follow them. One continuous shot, no cuts.",
+  "prompt_zh": "黏土动画风格：三只小企鹅一只接一只肚皮朝下滑下冰坡，扑进蓝色的水里，各自溅起水花；巨大的橙色太阳正在冰山后落下。镜头向下摇跟着它们。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "tilt_down",
+  "style": "claymation",
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t09.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t09.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t09.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t09.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t09.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t09.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t09.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t09.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t09.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t09.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t09.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t09.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t09.13",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many penguins are visible?",
+    "zh": "企鹅的数量是 3",
+    "target": "penguins",
+    "expected": 3,
+    "source": "prompt"
+   },
+   {
+    "id": "t09.14",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is an icy slope, water, an iceberg, and a sun.",
+    "zh": "有冰坡、水、冰山和太阳",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The water is blue.",
+    "zh": "水是蓝色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The sun is orange.",
+    "zh": "太阳是橙色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The sun is behind the iceberg, partly hidden by it.",
+    "zh": "太阳在冰山后面（被冰山挡住一部分）",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.18",
+    "dim": "action",
+    "kind": "judge",
+    "q": "The penguins slide one after another rather than all at once.",
+    "zh": "企鹅是一只接一只滑下，不是同时",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the penguins slide, they slide downhill, not uphill.",
+    "zh": "企鹅滑动时是往下坡滑，不是往上",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When a penguin enters the water, it makes a splash.",
+    "zh": "企鹅入水时溅起水花",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "No penguin shows extra, missing, or merged flippers, beaks, or heads in any frame.",
+    "zh": "企鹅在任何一帧都没有多出、缺少或粘连的鳍状肢、喙或头",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.22",
+    "dim": "action",
+    "kind": "event",
+    "q": "The penguins slide down the slope",
+    "zh": "企鹅滑下冰坡",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The penguins enter the water",
+    "zh": "企鹅进入水中",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.24",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.25",
+    "dim": "camera_style",
+    "kind": "judge",
+    "q": "The whole video is rendered in a claymation style.",
+    "zh": "整段视频都是黏土定格动画风格",
+    "source": "prompt"
+   },
+   {
+    "id": "t09.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera tilts down.",
+    "zh": "镜头向下摇",
+    "camera": "tilt_down",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "animal",
+   "scene": "ice",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "id": "t10",
+  "prompt_en": "A ballet dancer in a white tutu performs a slow pirouette on a dark theater stage under a single spotlight, then extends one leg back into an arabesque, while a black grand piano stands at the left edge of the stage. The camera pans left. One continuous shot, no cuts.",
+  "prompt_zh": "一位穿白色芭蕾舞裙的舞者在昏暗剧场舞台的一束聚光灯下缓慢旋转，然后向后伸出一条腿做阿拉贝斯克舞姿；一架黑色三角钢琴摆在舞台左边。镜头向左摇。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_left",
+  "style": null,
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t10.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t10.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t10.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t10.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t10.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t10.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t10.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t10.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t10.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t10.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t10.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t10.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t10.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one dancer, a stage with a spotlight, and a grand piano.",
+    "zh": "有一位舞者、一个打着聚光灯的舞台和一架三角钢琴",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The tutu is white.",
+    "zh": "舞裙是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The piano is black.",
+    "zh": "钢琴是黑色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.16",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The piano is at the left side of the stage.",
+    "zh": "钢琴在舞台左边",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The dancer stands inside the spotlight.",
+    "zh": "舞者站在聚光灯光圈里",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.18",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the dancer spins, the tutu and the hair swing outward.",
+    "zh": "舞者旋转时，舞裙和头发向外甩",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The dancer's lighting and shadow stay consistent with the single spotlight above.",
+    "zh": "舞者的受光和影子与上方单一聚光灯一致",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.20",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "During and after the spin, the dancer shows no extra, missing, or merged arms or legs, and the joints bend naturally.",
+    "zh": "旋转中和旋转后，舞者都没有多出、缺少或粘连的手脚，关节弯曲自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The dancer's feet and hands are not malformed.",
+    "zh": "舞者的脚和手没有畸形",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The dancer's face is not distorted.",
+    "zh": "舞者的脸没有变形",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The dancer spins in a pirouette",
+    "zh": "舞者原地旋转",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The dancer extends one leg back into an arabesque",
+    "zh": "舞者向后伸腿做阿拉贝斯克",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.25",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t10.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans left.",
+    "zh": "镜头向左摇",
+    "camera": "pan_left",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "stage",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "id": "t11",
+  "prompt_en": "A flock of white seagulls flies over a busy harbor with colorful fishing boats; one seagull swoops down and lands on a wooden post in the foreground while the others keep flying toward the open sea. The camera tilts down. One continuous shot, no cuts.",
+  "prompt_zh": "一群白色海鸥飞过停满彩色渔船的繁忙港口；其中一只俯冲下来落在前景的木桩上，其余继续飞向外海。镜头向下摇。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "tilt_down",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t11.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t11.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t11.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t11.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t11.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t11.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t11.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t11.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t11.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t11.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t11.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t11.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t11.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a flock of seagulls, a harbor, fishing boats, and a wooden post.",
+    "zh": "有一群海鸥、一个港口、渔船和一根木桩",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The seagulls are white.",
+    "zh": "海鸥是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The fishing boats are colorful.",
+    "zh": "渔船是彩色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The post is wooden.",
+    "zh": "桩子是木头的",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The wooden post is in the foreground, closer to the camera than the boats.",
+    "zh": "木桩在前景，比渔船离镜头近",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The other seagulls fly away from the landing one, toward the sea.",
+    "zh": "其余海鸥离开落下的那只，飞向海面",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The seagulls flap their wings to fly.",
+    "zh": "海鸥扇动翅膀飞行",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When a seagull lands, it slows down and stands on the post instead of passing through it.",
+    "zh": "海鸥落下时减速并站在木桩上，没有穿过木桩",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "No seagull shows extra, missing, or merged wings or heads.",
+    "zh": "海鸥没有多出、缺少或粘连的翅膀或头",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The boats keep rigid shapes.",
+    "zh": "渔船保持刚性形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The flock flies over the harbor",
+    "zh": "鸥群飞过港口",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "One seagull lands on the wooden post",
+    "zh": "一只海鸥落在木桩上",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.25",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t11.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera tilts down.",
+    "zh": "镜头向下摇",
+    "camera": "tilt_down",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "animal",
+   "scene": "harbor",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t12",
+  "prompt_en": "Anime style: a girl with short blue hair and a red scarf rides a bicycle down a hillside road lined with cherry blossom trees, as pink petals blow across the scene from right to left. The camera is static as she passes by. One continuous shot, no cuts.",
+  "prompt_zh": "日式动画风格：一个短蓝发、围红围巾的女孩骑自行车沿着两旁种满樱花树的山坡路往下骑，粉色花瓣被风从右往左吹过画面。镜头固定不动，看着她骑过。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "static",
+  "style": "Japanese anime",
+  "motion_level": "medium",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t12.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t12.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t12.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t12.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t12.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t12.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t12.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t12.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t12.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t12.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t12.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t12.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t12.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one girl on a bicycle and a road lined with cherry blossom trees.",
+    "zh": "有一个骑车的女孩和一条两旁是樱花树的路",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The girl's hair is short and blue.",
+    "zh": "女孩是蓝色短发",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "Her scarf is red.",
+    "zh": "围巾是红色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The petals and blossoms are pink.",
+    "zh": "花瓣和樱花是粉色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The cherry trees line both sides of the road.",
+    "zh": "樱花树在路两旁",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The petals drift from right to left across the frame.",
+    "zh": "花瓣在画面中从右往左飘",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The bicycle wheels turn as she moves.",
+    "zh": "她前进时车轮在转",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The petals drift with the wind and fall gradually instead of shooting upward.",
+    "zh": "花瓣随风飘落，不会往上飞",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.21",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The scarf trails behind her in the wind.",
+    "zh": "围巾在风中向后飘",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The bicycle keeps two wheels and an intact frame, without parts appearing, vanishing, or merging.",
+    "zh": "自行车始终是两个轮子、车架完整，没有零件凭空出现、消失或粘连",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The girl's arms and legs are attached correctly and her hands hold the handlebars.",
+    "zh": "女孩的手脚连接正常，双手握着车把",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The girl rides the bicycle down the road",
+    "zh": "女孩骑车沿路下坡",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.25",
+    "dim": "camera_style",
+    "kind": "judge",
+    "q": "The whole video is rendered in a Japanese anime style.",
+    "zh": "整段视频都是日式动画风格",
+    "source": "prompt"
+   },
+   {
+    "id": "t12.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera stays static.",
+    "zh": "镜头固定不动",
+    "camera": "static",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "road",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t13",
+  "prompt_en": "In a sunlit office, a man in a navy suit standing on the left hands a blue folder to a woman sitting at a desk on the right; she opens the folder and nods. A potted plant stands on the desk next to a silver laptop. The camera slowly pans right. One continuous shot, no cuts.",
+  "prompt_zh": "阳光充足的办公室里，站在左边、穿藏青色西装的男人把一个蓝色文件夹递给坐在右边办公桌前的女人；她打开文件夹并点头。办公桌上的银色笔记本电脑旁有一盆绿植。镜头缓缓向右摇。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_right",
+  "style": null,
+  "motion_level": "low",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t13.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t13.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t13.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t13.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t13.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t13.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t13.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t13.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t13.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t13.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t13.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t13.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
+    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "source": "generic"
+   },
+   {
+    "id": "t13.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one man, one woman, a desk, a folder, a laptop, and a potted plant.",
+    "zh": "有一个男人、一个女人、一张办公桌、一个文件夹、一台笔记本电脑和一盆绿植",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The man's suit is navy blue.",
+    "zh": "男人的西装是藏青色",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The folder is blue.",
+    "zh": "文件夹是蓝色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The laptop is silver.",
+    "zh": "笔记本电脑是银色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The man is on the left and the woman is on the right.",
+    "zh": "男人在左边，女人在右边",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The potted plant is next to the laptop on the desk.",
+    "zh": "绿植在桌上、笔记本电脑旁边",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the folder is handed over, it passes from hand to hand without passing through hands or vanishing.",
+    "zh": "递文件夹时，它从一只手传到另一只手，没有穿过手或消失",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The woman stays seated on her chair instead of floating or sinking into it.",
+    "zh": "女人一直坐在椅子上，没有悬空或陷进椅子",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Where their hands are visible, they have no extra, missing, or fused fingers and grip the folder naturally.",
+    "zh": "看得见的手没有多指、少指或手指粘连，拿文件夹的姿势自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Their faces are free of distortion.",
+    "zh": "两人的脸没有变形",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The man hands the folder to the woman",
+    "zh": "男人把文件夹递给女人",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The woman opens the folder",
+    "zh": "女人打开文件夹",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "The woman nods",
+    "zh": "女人点头",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.26",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t13.27",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans right.",
+    "zh": "镜头向右摇",
+    "camera": "pan_right",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "office",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "id": "t14",
+  "prompt_en": "A black horse gallops from right to left along the edge of the sea on a sandy beach at sunrise, kicking up wet sand and water droplets, while seagulls fly in the background. The camera pans left to follow the horse. One continuous shot, no cuts.",
+  "prompt_zh": "日出时分，一匹黑马沿着沙滩的海水边缘从右往左飞奔，踢起湿沙和水珠，背景里有海鸥在飞。镜头向左摇跟着马。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_left",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t14.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t14.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t14.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t14.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t14.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t14.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t14.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t14.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t14.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t14.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t14.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t14.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t14.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one horse, a sandy beach, the sea, and seagulls.",
+    "zh": "有一匹马、沙滩、大海和海鸥",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The horse is black.",
+    "zh": "马是黑色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The sky has sunrise colors.",
+    "zh": "天空是日出的颜色",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.16",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The horse runs from right to left in the frame.",
+    "zh": "马在画面中从右往左跑",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The seagulls are in the background, behind the horse.",
+    "zh": "海鸥在背景里、马的后方",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The horse runs along the water's edge.",
+    "zh": "马沿着水边跑",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "Sand and water droplets kicked up by the hooves fall back down.",
+    "zh": "马蹄踢起的沙和水珠会落回地面",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The hooves touch the ground in a running rhythm instead of gliding.",
+    "zh": "马蹄按奔跑节奏着地，不是滑行",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The horse shows no extra, missing, or merged legs while galloping.",
+    "zh": "马奔跑时没有多出、缺少或粘连的腿",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The horse's head, mane, and tail look normal.",
+    "zh": "马的头、鬃毛和尾巴正常",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The horse gallops along the shore",
+    "zh": "马沿着海边奔跑",
+    "source": "prompt"
+   },
+   {
+    "id": "t14.24",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans left.",
+    "zh": "镜头向左摇",
+    "camera": "pan_left",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "animal",
+   "scene": "beach",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t15",
+  "prompt_en": "On a dark wooden table, a tall white candle burns to the left of a stack of three old leather books; a soft breeze makes the flame sway and lean to the right, and a thin line of smoke rises. The camera is static. One continuous shot, no cuts.",
+  "prompt_zh": "深色木桌上，一支高高的白蜡烛在一摞三本旧皮面书的左边燃烧；一阵微风吹得火苗摇晃并向右倾斜，一缕细烟升起。镜头固定不动。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "static",
+  "style": null,
+  "motion_level": "low",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t15.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t15.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t15.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t15.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t15.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t15.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t15.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t15.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t15.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t15.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t15.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t15.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
+    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "source": "generic"
+   },
+   {
+    "id": "t15.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a candle, a stack of books, and a wooden table.",
+    "zh": "有一支蜡烛、一摞书和一张木桌",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.14",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many books in the stack are visible?",
+    "zh": "那摞书的本数是 3",
+    "target": "books in the stack",
+    "expected": 3,
+    "source": "prompt"
+   },
+   {
+    "id": "t15.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The candle is white.",
+    "zh": "蜡烛是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The books have leather covers.",
+    "zh": "书是皮面的",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.17",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The table is dark wood.",
+    "zh": "桌子是深色木头",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The candle is to the left of the books.",
+    "zh": "蜡烛在书的左边",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The flame stays attached to the wick and still points generally upward while leaning.",
+    "zh": "火苗始终连着烛芯，倾斜时大体仍向上",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The smoke spreads out and fades as it rises.",
+    "zh": "烟在上升过程中散开变淡",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.21",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The candle and the books stay in place.",
+    "zh": "蜡烛和书保持不动",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The candle stays straight and keeps its shape.",
+    "zh": "蜡烛保持笔直，形状不变",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The books keep rigid rectangular shapes.",
+    "zh": "书保持长方体刚性形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The flame sways and leans to the right",
+    "zh": "火苗摇晃并向右倾斜",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "A thin line of smoke rises",
+    "zh": "一缕细烟升起",
+    "source": "prompt"
+   },
+   {
+    "id": "t15.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera stays static.",
+    "zh": "镜头固定不动",
+    "camera": "static",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "objects",
+   "scene": "still life",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "id": "t16",
+  "prompt_en": "Oil painting style: a small wooden rowboat with two people rowing glides across a calm mountain lake at sunset, leaving spreading ripples behind it, while snow-capped peaks are reflected in the water. The camera slowly zooms out. One continuous shot, no cuts.",
+  "prompt_zh": "油画风格：一艘小木船上两个人在划桨，船在日落时平静的山间湖面上滑行，船后留下扩散的涟漪，雪山倒映在水中。镜头缓缓拉远。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "zoom_out",
+  "style": "oil painting",
+  "motion_level": "medium",
+  "events_ordered": false,
+  "items": [
+   {
+    "id": "t16.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t16.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t16.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t16.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t16.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t16.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t16.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t16.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t16.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t16.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t16.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t16.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t16.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one rowboat on a lake, with mountains around.",
+    "zh": "湖上有一艘船，周围是群山",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.14",
+    "dim": "content",
+    "kind": "count",
+    "q": "How many people in the rowboat are visible?",
+    "zh": "船上的人数是 2",
+    "target": "people in the rowboat",
+    "expected": 2,
+    "source": "prompt"
+   },
+   {
+    "id": "t16.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The boat is wooden.",
+    "zh": "船是木头的",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The mountain peaks are snow-capped.",
+    "zh": "山顶覆盖积雪",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.17",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The light has sunset colors.",
+    "zh": "光线是日落的颜色",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The ripples spread out behind the boat.",
+    "zh": "涟漪在船的后方扩散",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.19",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The mountains are in the background beyond the lake.",
+    "zh": "群山在湖对面的背景里",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the oars push the water, the boat moves forward.",
+    "zh": "桨划水时，船随之前进",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.21",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The reflection in the water matches the mountains above.",
+    "zh": "水中倒影与上方的山一致",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "Neither rower shows extra, missing, or merged arms, and they hold the oars naturally.",
+    "zh": "两个划船的人都没有多出、缺少或粘连的手臂，握桨自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The boat and the oars keep rigid shapes.",
+    "zh": "船和桨保持刚性形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The two people row with oars",
+    "zh": "两个人划桨",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.25",
+    "dim": "camera_style",
+    "kind": "judge",
+    "q": "The whole video is rendered in a oil painting style.",
+    "zh": "整段视频都是油画风格",
+    "source": "prompt"
+   },
+   {
+    "id": "t16.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera zooms out.",
+    "zh": "镜头拉远",
+    "camera": "zoom_out",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "lake",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t17",
+  "prompt_en": "3D cartoon animation style: a small white robot with round blue eyes waters a potted sunflower on a windowsill using a green watering can, and the sunflower slowly turns its head toward the sunlight. The camera slowly zooms in. One continuous shot, no cuts.",
+  "prompt_zh": "3D 卡通动画风格：一个长着圆圆蓝眼睛的白色小机器人，用绿色洒水壶给窗台上的一盆向日葵浇水，向日葵慢慢把花盘转向阳光。镜头缓缓推近。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "zoom_in",
+  "style": "3D cartoon animation",
+  "motion_level": "low",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t17.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t17.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t17.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t17.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t17.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t17.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t17.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t17.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t17.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t17.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t17.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t17.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
+    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "source": "generic"
+   },
+   {
+    "id": "t17.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one robot, a potted sunflower, a watering can, and a windowsill.",
+    "zh": "有一个机器人、一盆向日葵、一个洒水壶和窗台",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The robot is white.",
+    "zh": "机器人是白色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The robot's eyes are round and blue.",
+    "zh": "机器人的眼睛是圆的、蓝色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The watering can is green.",
+    "zh": "洒水壶是绿色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The potted sunflower is on the windowsill.",
+    "zh": "向日葵花盆在窗台上",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The sunflower turns toward the window, where the light comes from.",
+    "zh": "向日葵转向光线来的窗户方向",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the robot waters the plant, the water flows downward from the spout into the pot, not upward or frozen in the air.",
+    "zh": "浇水时，水从壶嘴向下流进花盆，不会往上流或悬在空中",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.20",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The robot keeps the same body shape and number of limbs.",
+    "zh": "机器人的身体形状和肢体数量不变",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The sunflower keeps one flower head on one stem.",
+    "zh": "向日葵始终是一根茎一个花盘",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The watering can stays intact.",
+    "zh": "洒水壶保持完整",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The robot waters the sunflower",
+    "zh": "机器人给向日葵浇水",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The sunflower turns toward the sunlight",
+    "zh": "向日葵转向阳光",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.25",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.26",
+    "dim": "camera_style",
+    "kind": "judge",
+    "q": "The whole video is rendered in a 3D cartoon animation style.",
+    "zh": "整段视频都是3D 卡通动画风格",
+    "source": "prompt"
+   },
+   {
+    "id": "t17.27",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera zooms in.",
+    "zh": "镜头推近",
+    "camera": "zoom_in",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "robot and plant",
+   "scene": "windowsill",
+   "difficulty": "easy"
+  }
+ },
+ {
+  "id": "t18",
+  "prompt_en": "At a busy train station platform, a silver high-speed train pulls in on the left and comes to a stop, while passengers with suitcases wait behind a yellow safety line on the right. The camera slowly tilts up toward the glass roof. One continuous shot, no cuts.",
+  "prompt_zh": "繁忙的火车站站台上，一列银色高铁从左侧驶入并停下，右侧的乘客拖着行李箱在黄色安全线后等候。镜头缓缓上摇，看向玻璃顶棚。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "tilt_up",
+  "style": null,
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t18.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t18.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t18.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t18.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t18.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t18.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t18.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t18.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t18.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t18.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t18.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t18.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t18.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is a train, a platform, several passengers with suitcases, and a glass roof.",
+    "zh": "有列车、站台、几位拖行李箱的乘客和玻璃顶棚",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The train is silver.",
+    "zh": "列车是银色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The safety line is yellow.",
+    "zh": "安全线是黄色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.16",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The train is on the left and the passengers are on the right.",
+    "zh": "列车在左边，乘客在右边",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The passengers stand behind the safety line, away from the train.",
+    "zh": "乘客站在安全线后面，远离列车",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.18",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the train comes in, it slows down smoothly before stopping, without jumping forward.",
+    "zh": "列车进站时平稳减速再停下，没有瞬移",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "Passengers and suitcases do not pass through each other.",
+    "zh": "乘客和行李箱没有互相穿过",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.20",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The passengers have normal bodies and faces, even in the crowd.",
+    "zh": "人群中的乘客身体和脸都正常",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The train keeps a rigid, straight body.",
+    "zh": "列车保持笔直的刚性车身",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.22",
+    "dim": "action",
+    "kind": "event",
+    "q": "The train pulls into the station",
+    "zh": "列车驶入车站",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The train comes to a stop",
+    "zh": "列车停下",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.24",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t18.25",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera tilts up.",
+    "zh": "镜头向上摇",
+    "camera": "tilt_up",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "vehicle and crowd",
+   "scene": "station",
+   "difficulty": "medium"
+  }
+ },
+ {
+  "id": "t19",
+  "prompt_en": "Macro shot of an ice cube dropping into a tall glass of orange juice, splashing droplets, sinking briefly and then floating back up to the surface, while a slice of lemon rests on the rim of the glass. The camera slowly zooms in. One continuous shot, no cuts.",
+  "prompt_zh": "微距镜头：一块冰块掉进一高杯橙汁里，溅起水滴，短暂下沉后又浮回液面；杯沿上卡着一片柠檬。镜头缓缓推近。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "zoom_in",
+  "style": null,
+  "motion_level": "medium",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t19.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t19.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t19.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t19.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t19.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t19.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t19.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t19.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t19.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t19.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t19.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t19.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject visibly moves as described; the video is not nearly static.",
+    "zh": "主体可见地按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t19.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one ice cube, a tall glass, juice, and a lemon slice.",
+    "zh": "有一块冰、一个高杯、果汁和一片柠檬",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The juice is orange.",
+    "zh": "果汁是橙色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The ice cube is clear.",
+    "zh": "冰块是透明的",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The lemon slice is yellow.",
+    "zh": "柠檬片是黄色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The lemon slice sits on the rim of the glass.",
+    "zh": "柠檬片卡在杯沿上",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The ice cube ends up inside the glass, at the surface.",
+    "zh": "冰块最后在杯子里、浮在液面",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When the ice cube enters the juice, droplets splash up and fall back.",
+    "zh": "冰块入水时溅起水滴，水滴落回",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The juice stays inside the glass without its amount changing unexpectedly.",
+    "zh": "果汁留在杯中，量没有凭空变化",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.21",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The glass keeps a rigid, unbroken shape.",
+    "zh": "杯子保持完整刚性的形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The ice cube keeps a solid cube shape.",
+    "zh": "冰块保持固体方块形状",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.23",
+    "dim": "action",
+    "kind": "event",
+    "q": "The ice cube drops into the juice",
+    "zh": "冰块掉进橙汁",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The ice cube floats back up to the surface",
+    "zh": "冰块浮回液面",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.25",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t19.26",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera zooms in.",
+    "zh": "镜头推近",
+    "camera": "zoom_in",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "objects",
+   "scene": "macro",
+   "difficulty": "hard"
+  }
+ },
+ {
+  "id": "t20",
+  "prompt_en": "A skateboarder in a black T-shirt rolls from right to left down a concrete ramp at a skate park, ollies over a small orange traffic cone, and lands cleanly, while graffiti covers the wall behind him. The camera pans left to follow. One continuous shot, no cuts.",
+  "prompt_zh": "一个穿黑色 T 恤的滑板少年在滑板公园里从右往左滑下水泥坡道，做豚跳越过一个橙色小路锥，然后稳稳落地；他身后的墙上满是涂鸦。镜头向左摇跟拍。一镜到底，不切换镜头。",
+  "dimension": [
+   "visual",
+   "temporal",
+   "motion",
+   "physics",
+   "structure",
+   "action",
+   "camera_style",
+   "content",
+   "attribute",
+   "spatial"
+  ],
+  "camera": "pan_left",
+  "style": null,
+  "motion_level": "high",
+  "events_ordered": true,
+  "items": [
+   {
+    "id": "t20.01",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Every frame is sharp and clean, without heavy blur, noise, or compression artifacts.",
+    "zh": "每一帧都清晰干净，没有明显模糊、噪点或压缩块",
+    "source": "generic"
+   },
+   {
+    "id": "t20.02",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "No watermark, logo, caption, garbled text, or border is overlaid on the video.",
+    "zh": "画面上没有叠加水印、台标、字幕、乱码文字或黑边",
+    "source": "generic"
+   },
+   {
+    "id": "t20.03",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "There are no rendering artifacts such as melted or smeared textures, color blotches, or warped surfaces.",
+    "zh": "没有渲染瑕疵：纹理融化或涂抹、色块、表面扭曲",
+    "source": "generic"
+   },
+   {
+    "id": "t20.04",
+    "dim": "visual",
+    "kind": "judge",
+    "q": "Lighting, colors, and exposure look natural and coherent for the scene and the requested style.",
+    "zh": "光照、色彩和曝光自然，与场景和要求的风格相符",
+    "source": "generic"
+   },
+   {
+    "id": "t20.05",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no sudden jump, cut, or scene change between consecutive frames.",
+    "zh": "相邻帧之间没有突然跳变、切镜或换场景",
+    "source": "generic"
+   },
+   {
+    "id": "t20.06",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "No object or person appears or disappears without a visible cause.",
+    "zh": "没有物体或人物无缘无故出现或消失",
+    "source": "generic"
+   },
+   {
+    "id": "t20.07",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "Each main subject keeps the same identity throughout (face, body, clothing, colors, markings).",
+    "zh": "每个主体从头到尾都是同一个（脸、身形、衣着、颜色、花纹不变）",
+    "source": "generic"
+   },
+   {
+    "id": "t20.08",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "The background keeps its layout and appearance, apart from changes caused by camera movement or asked for in the prompt.",
+    "zh": "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）",
+    "source": "generic"
+   },
+   {
+    "id": "t20.09",
+    "dim": "temporal",
+    "kind": "judge",
+    "q": "There is no unintended flicker in brightness, color, or texture.",
+    "zh": "没有非预期的亮度、颜色或纹理闪烁",
+    "source": "generic"
+   },
+   {
+    "id": "t20.10",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
+    "zh": "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t20.11",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
+    "zh": "在动的东西运动方式自然、速度合理（画面里没有东西在动时算通过）",
+    "source": "generic"
+   },
+   {
+    "id": "t20.12",
+    "dim": "motion",
+    "kind": "judge",
+    "q": "The main subject clearly moves as described; the video is not nearly static.",
+    "zh": "主体明显按描述在动，视频不是几乎静止的",
+    "source": "generic"
+   },
+   {
+    "id": "t20.13",
+    "dim": "content",
+    "kind": "judge",
+    "q": "There is one skateboarder, a skateboard, a ramp, a traffic cone, and a wall.",
+    "zh": "有一个滑手、一块滑板、一个坡道、一个路锥和一面墙",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.14",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The T-shirt is black.",
+    "zh": "T 恤是黑色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.15",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The traffic cone is orange.",
+    "zh": "路锥是橙色的",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.16",
+    "dim": "attribute",
+    "kind": "judge",
+    "q": "The wall is covered with graffiti.",
+    "zh": "墙上满是涂鸦",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.17",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "He moves from right to left in the frame.",
+    "zh": "他在画面中从右往左移动",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.18",
+    "dim": "spatial",
+    "kind": "judge",
+    "q": "The graffiti wall is behind him.",
+    "zh": "涂鸦墙在他身后",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.19",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "When he ollies, the board leaves the ground and comes back down.",
+    "zh": "豚跳时滑板离地，然后落下",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.20",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The board stays under his feet instead of floating away or merging with them.",
+    "zh": "滑板一直在他脚下，没有飘走或和脚融在一起",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.21",
+    "dim": "physics",
+    "kind": "judge",
+    "q": "The cone stays in place unless it is hit.",
+    "zh": "路锥没被碰到就不会移动",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.22",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The skateboarder shows no extra, missing, or merged arms or legs, and the joints bend naturally.",
+    "zh": "滑手没有多出、缺少或粘连的手脚，关节弯曲自然",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.23",
+    "dim": "structure",
+    "kind": "judge",
+    "q": "The skateboard stays one intact board, without wheels or parts appearing, vanishing, or merging.",
+    "zh": "滑板始终是一块完整的板，没有轮子或零件凭空出现、消失或粘连",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.24",
+    "dim": "action",
+    "kind": "event",
+    "q": "The skateboarder rolls down the ramp",
+    "zh": "滑手滑下坡道",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.25",
+    "dim": "action",
+    "kind": "event",
+    "q": "He ollies over the cone",
+    "zh": "他豚跳越过路锥",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.26",
+    "dim": "action",
+    "kind": "event",
+    "q": "He lands back on the board",
+    "zh": "他落回滑板上",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.27",
+    "dim": "action",
+    "kind": "order",
+    "q": "The events happen in the stated order.",
+    "zh": "事件按描述的先后顺序发生",
+    "source": "prompt"
+   },
+   {
+    "id": "t20.28",
+    "dim": "camera_style",
+    "kind": "camera",
+    "q": "The camera pans left.",
+    "zh": "镜头向左摇",
+    "camera": "pan_left",
+    "source": "tool"
+   }
+  ],
+  "tags": {
+   "subject": "human",
+   "scene": "skate park",
+   "difficulty": "hard"
+  }
+ }
+]

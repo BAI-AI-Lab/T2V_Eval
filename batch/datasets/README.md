@@ -6,6 +6,8 @@
 | `composite_v1_atomic` | `composite_v1_atomic.json` | 59 | 上面 20 条组合题（每类前 5 条）拆开后的单项题，用 VBench 原题的写法；试点时用来量出组合以后分数偏移多少 |
 | `core_t2v_v1` | `core_t2v_v1.json` | 20 | 核心题库（文生视频）：每条带是/否检查表，judge 按 10 个维度打分，每条覆盖全部 10 个维度 |
 | `core_i2v_v1` | `core_i2v_v1.json` | 20 | 核心题库（图生视频）：输入图取自 VBench-I2V 图片集的 11 个类别，每条覆盖 9–10 个维度 |
+| `core_t2v_v2` | `core_t2v_v2.json` | 20 | `core_t2v_v1` 每条提示词末尾加 “One continuous shot, no cuts.”，检查表相同；新的运行用它 |
+| `core_i2v_v2` | `core_i2v_v2.json` | 20 | `core_i2v_v1` 同样加这一句，检查表和输入图相同 |
 
 ## 核心题库 core_*_v1（judge 打分）
 由 `make_core.py` 生成（`--check` 检查仓库里的文件是不是最新的）；**审题看 [`core_v1_review.md`](core_v1_review.md)**，里面有维度定义、合并自哪些 VBench 维度、通用检查项，以及每道题的中英文提示词和检查项。

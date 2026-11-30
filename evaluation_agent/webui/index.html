@@ -207,8 +207,10 @@ textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; 
         <label class="field">每个维度的提示词条数<input id="bPerDim" placeholder="留空 = 全部" inputmode="numeric"></label>
         <label class="field" id="bPromptsWrap">题库<select id="bPrompts">
           <option value="vbench">VBench 原题（T2V 944 条 / I2V 1118 条）</option>
-          <option value="core_t2v_v1" data-suite="t2v">核心题库 core_t2v_v1（20 条，judge 按 10 个维度打分）</option>
-          <option value="core_i2v_v1" data-suite="i2v" hidden>核心题库 core_i2v_v1（20 条，judge 按 10 个维度打分）</option>
+          <option value="core_t2v_v2" data-suite="t2v">核心题库 core_t2v_v2（20 条，一镜到底，judge 按 10 个维度打分）</option>
+          <option value="core_i2v_v2" data-suite="i2v" hidden>核心题库 core_i2v_v2（20 条，一镜到底，judge 按 10 个维度打分）</option>
+          <option value="core_t2v_v1" data-suite="t2v">核心题库 core_t2v_v1（旧版，提示词没要求一镜到底）</option>
+          <option value="core_i2v_v1" data-suite="i2v" hidden>核心题库 core_i2v_v1（旧版，提示词没要求一镜到底）</option>
           <option value="composite_v1" data-suite="t2v">组合题 composite_v1（100 条，每条覆盖多个维度）</option>
           <option value="composite_v1_atomic" data-suite="t2v">组合题拆开的单项题 composite_v1_atomic（试点对照用）</option></select></label>
         <label class="field" id="bJudgeWrap" hidden>judge 模型<select id="bJudge"></select><span class="muted small" id="bJudgeNote"></span></label>
@@ -457,14 +459,14 @@ for (const id of ["bModel", "bSuite", "bSamples", "bPerDim", "bRatio", "bRun", "
   $(id).addEventListener("input", bInvalidate);
   $(id).addEventListener("change", bInvalidate);
 }
-const CORE_SETS = ["core_t2v_v1", "core_i2v_v1"];
+const CORE_SETS = ["core_t2v_v1", "core_i2v_v1", "core_t2v_v2", "core_i2v_v2"];
 function bSyncPrompts() {  // prompt lists for the chosen suite only; the judge field for the core sets
   const suite = $("bSuite").value;
   $("bRatioWrap").hidden = suite !== "i2v";
   for (const o of $("bPrompts").options) o.hidden = !!o.dataset.suite && o.dataset.suite !== suite;
   if ($("bPrompts").selectedOptions[0].hidden) { $("bPrompts").value = "vbench"; $("bSamples").value = "5"; }
   $("bJudgeWrap").hidden = !CORE_SETS.includes($("bPrompts").value);
-  const pinned = $("bPrompts").value === "core_i2v_v1";  // its checklists were written for the 16-9 crops
+  const pinned = ["core_i2v_v1", "core_i2v_v2"].includes($("bPrompts").value);  // its checklists were written for the 16-9 crops
   if (pinned) $("bRatio").value = "16-9";
   $("bRatio").disabled = pinned;
 }

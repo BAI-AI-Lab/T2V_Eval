@@ -10,13 +10,14 @@ every dimension with VBench and write a report.
   t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
   t2v-batch status   --run RUN | list | stop --run RUN
 
-Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v1 / core_i2v_v1 or a .json path; see
+Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v2 / core_i2v_v2 (v1: without the one-shot
+sentence) or a .json path; see
 datasets/), --samples (default 5 as VBench, 4 for the core sets), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time),
 --judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash). Videos are generated round
 by round (every prompt's 1st video, then every 2nd, ...); generate --rounds K stops after the first K rounds.
 
-The core sets (core_t2v_v1, core_i2v_v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
+The core sets (core_t2v_v2, core_i2v_v2, and v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
 `report` / `compare` give the judge scores per dimension (judge_report.py).
 

@@ -21,8 +21,8 @@ SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
 RATIOS = ["1-1", "8-5", "7-4", "16-9", "3-2"]
 # t2v-batch --prompts -> the suite it is for (None: both); the files are in batch/datasets/
 PROMPT_SETS = {"vbench": None, "composite_v1": "t2v", "composite_v1_atomic": "t2v", "core_t2v_v1": "t2v",
-               "core_i2v_v1": "i2v"}
-CORE_SETS = {"core_t2v_v1", "core_i2v_v1"}  # scored by the judge model (batch/judge.py), up to 8 videos per prompt
+               "core_i2v_v1": "i2v", "core_t2v_v2": "t2v", "core_i2v_v2": "i2v"}
+CORE_SETS = {"core_t2v_v1", "core_i2v_v1", "core_t2v_v2", "core_i2v_v2"}  # scored by the judge model (batch/judge.py), up to 8 videos per prompt
 JUDGES_DIR = os.environ.get("T2V_JUDGES_DIR", "/etc/t2v_eval/judges")
 PROCS = {}  # run name -> Popen started by this UI
 LOCK = threading.Lock()
@@ -127,8 +127,8 @@ def options(body):
         ratio = body.get("ratio") or "16-9"
         if ratio not in RATIOS:
             raise ValueError(f"图片比例只能是 {' '.join(RATIOS)}")
-        if prompts == "core_i2v_v1" and ratio != "16-9":
-            raise ValueError("核心题库 core_i2v_v1 的检查项是按 16-9 的输入图写的，只能用 16-9")
+        if prompts in ("core_i2v_v1", "core_i2v_v2") and ratio != "16-9":
+            raise ValueError(f"核心题库 {prompts} 的检查项是按 16-9 的输入图写的，只能用 16-9")
         args += ["--ratio", ratio]
     return run, args
 

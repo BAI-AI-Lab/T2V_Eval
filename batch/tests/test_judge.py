@@ -22,7 +22,8 @@ def check_sets():
     for name, text in files.items():
         assert open(os.path.join(HERE, "..", "datasets", name), encoding="utf-8").read() == text, \
             f"{name} is out of date: run python batch/datasets/make_core.py"
-    for name, suite, dims in (("core_t2v_v1", "t2v", make_core.DIMS_T2V), ("core_i2v_v1", "i2v", make_core.DIMS_I2V)):
+    for name, suite, dims in (("core_t2v_v1", "t2v", make_core.DIMS_T2V), ("core_i2v_v1", "i2v", make_core.DIMS_I2V),
+                              ("core_t2v_v2", "t2v", make_core.DIMS_T2V), ("core_i2v_v2", "i2v", make_core.DIMS_I2V)):
         path = suites.PROMPT_SETS[name]
         entries = json.load(open(path, encoding="utf-8"))
         assert len(entries) == 20 and suites.is_judged(path) and suites.suite_of_prompts(path) == suite
@@ -40,6 +41,12 @@ def check_sets():
         assert len(t) == 40 and t[0]["file"] == f"{entries[0]['id']}-0.mp4" and t[0]["prompt_id"] == entries[0]["id"]
         exp = suites.expected_per_dim(suite, 2, full_info=path)
         assert set(exp) == set(dims) and len(exp["visual"]) == 40
+    for suite in ("t2v", "i2v"):  # v2 only adds the one-shot sentence; checklists, ids and images stay the same
+        a = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v1"], encoding="utf-8"))
+        b = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v2"], encoding="utf-8"))
+        assert [{**e, "prompt_en": None, "prompt_zh": None} for e in a] == [{**e, "prompt_en": None, "prompt_zh": None} for e in b]
+        assert all(y["prompt_en"] == f"{x['prompt_en']} {make_core.ONE_SHOT[0]}" and
+                   y["prompt_zh"] == x["prompt_zh"] + make_core.ONE_SHOT[1] for x, y in zip(a, b))
     # the VBench lists keep their old file names
     assert not suites.is_judged(suites.PROMPT_SETS["composite_v1"])
 
