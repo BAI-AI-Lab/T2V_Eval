@@ -499,6 +499,16 @@ def check_rounds(common, port):
           "the next generate adds the second round, nothing twice")
 
 
+def check_confirm_cost(port):
+    """A new run that would cost more than CONFIRM_COST needs --yes even with few videos, and leaves nothing behind."""
+    write_model("priced", port, price_per_video=50)  # 6 videos x 50 = 300
+    args = ["--model", "priced", "--suite", "t2v", "--samples", "2", "--full-info", f"{TMP}/t2v.json", "--run", "priced"]
+    r = batch("generate", *args)
+    check(r.returncode == 2 and "--yes" in r.stderr and not os.path.exists(f"{TMP}/runs/priced"),
+          "more than 200 to pay without --yes is refused, nothing written")
+    check(batch("generate", *args, "--yes").returncode == 0, "with --yes it runs")
+
+
 def check_one_generate_per_run(common):
     """A second generate on a run that is already generating exits (code 5) instead of submitting the same videos."""
     import fcntl
@@ -581,6 +591,7 @@ def main():
         check_review_fixes()
         check_one_generate_per_run(common)
         check_rounds(common, port)
+        check_confirm_cost(port)
     finally:
         mock.terminate()
 

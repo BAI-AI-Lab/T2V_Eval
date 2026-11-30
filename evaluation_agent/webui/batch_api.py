@@ -17,7 +17,7 @@ CMD = [f"{BATCH}/t2v-batch.sh"]
 RUNS = os.environ.get("T2V_RUNS_DIR", "/opt/t2v_runs")
 MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
 LOG_DIR = "/var/log/open-ea/webui_batch"
-SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
+SAFE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")  # no "." / ".." (os.path.join(RUNS, "..") is /opt)
 RATIOS = ["1-1", "8-5", "7-4", "16-9", "3-2"]
 # t2v-batch --prompts -> the suite it is for (None: both); the files are in batch/datasets/
 PROMPT_SETS = {"vbench": None, "composite_v1": "t2v", "composite_v1_atomic": "t2v", "core_t2v_v1": "t2v",
@@ -93,7 +93,7 @@ def options(body):
     if suite not in ("t2v", "i2v"):
         raise ValueError("类型只能是 t2v 或 i2v")
     try:
-        samples = int(body.get("samples") or 5)
+        samples = int(body.get("samples") or (4 if body.get("prompts") in CORE_SETS else 5))
         per_dim = int(body["per_dim"]) if body.get("per_dim") not in (None, "", 0, "0") else None
     except (TypeError, ValueError):
         raise ValueError("每条视频数、每个维度条数要是整数")
@@ -115,9 +115,8 @@ def options(body):
         args += ["--prompts", prompts]
     if prompts in CORE_SETS:
         judge = str(body.get("judge") or "")
-        if not judge:  # e.g. resuming a run: use the judge it was scored with
-            js = _load(os.path.join(RUNS, run, "judge_status.json")) if SAFE.match(run) else None
-            judge = (js or {}).get("judge") or "deepseek-flash"
+        if not judge:  # e.g. resuming a run: the judge it was created (or scored) with
+            judge = _run_judge(run) or "deepseek-flash"
         if not SAFE.match(judge) or not os.path.exists(os.path.join(JUDGES_DIR, judge + ".json")):
             raise ValueError(f"没有这个 judge 配置：{judge}（放在 {JUDGES_DIR}/）")
         args += ["--judge", judge]
@@ -131,6 +130,26 @@ def options(body):
             raise ValueError(f"核心题库 {prompts} 的检查项是按 16-9 的输入图写的，只能用 16-9")
         args += ["--ratio", ratio]
     return run, args
+
+
+def _run_judge(run):
+    """The judge a run was created with (run.json), else the one it was scored with (judge_status.json)."""
+    if not SAFE.match(run):
+        return None
+    meta = _load(os.path.join(RUNS, run, "run.json")) or {}
+    js = _load(os.path.join(RUNS, run, "judge_status.json")) or {}
+    return meta.get("judge") or js.get("judge")
+
+
+def _judge_key_missing(args):
+    """The key variable of the run's judge when it is not set (videos would be paid for and then not scored)."""
+    if "--judge" not in args:
+        return None
+    import model_config
+    name = args[args.index("--judge") + 1]
+    cfg = _load(os.path.join(JUDGES_DIR, name + ".json")) or {}
+    var = cfg.get("api_key_env")
+    return var if var and not model_config._key_set(var) else None
 
 
 def estimate(body):
@@ -161,6 +180,9 @@ def start(body):
         return 400, {"error": str(e)}
     if active(run):
         return 409, {"error": f"{run} 已经在运行"}
+    var = _judge_key_missing(args)
+    if var:
+        return 400, {"error": f"judge 的 key {var} 还没设置：先在 judge 一栏保存 key，否则视频生成完了也没法打分"}
     if body.get("confirm") is True:
         args.append("--yes")
     else:
@@ -168,7 +190,8 @@ def start(body):
         if code != 200:
             return code, est
         if est["needs_yes"]:
-            return 400, {"error": f"要提交 {est['plan']['to_submit']} 个新视频，需要先勾选确认"}
+            cost = f"，约 {est['cost']:g}" if est.get("cost") else ""
+            return 400, {"error": f"要提交 {est['plan']['to_submit']} 个新视频{cost}，需要先勾选确认"}
     os.makedirs(LOG_DIR, exist_ok=True)
     log = open(os.path.join(LOG_DIR, run + ".log"), "a")
     log.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} t2v-batch run {' '.join(args)}\n")
@@ -228,6 +251,8 @@ def _summary(run):
     if is_active:
         evaluating = js.get("state") == "running" if js else any(v.get("state") == "running" for v in ev.values())
         phase = "evaluating" if evaluating else "generating"
+    elif js and js.get("state") != "done":  # the judge stopped (balance, key, stop button) or left videos unscored
+        phase = "partial" if js.get("state") == "partial" else "stopped"
     elif rep and (rep.get("missing_dimensions") or any(v.get("state") == "failed" for v in ev.values())):
         phase = "partial"  # some dimension failed or never ran: "continue" evaluates the missing ones
     elif rep:
@@ -242,8 +267,8 @@ def _summary(run):
             "standard": rep["standard"] if rep else meta.get("standard"), "phase": phase, "active": is_active,
             "generated": gen.get("done"), "total": gen.get("total"), "failed": gen.get("failed"),
             "eval_done": js.get("done") if js else sum(v.get("state") in ("done", "skipped") for v in ev.values()),
-            "eval_total": js.get("total") if js else len(ev), "judge": js,
-            "overall": rep.get("overall") if rep else None, "fatal": gen.get("fatal")}
+            "eval_total": js.get("total") if js else len(ev), "judge": js, "judge_name": _run_judge(run),
+            "overall": rep.get("overall") if rep else None, "fatal": gen.get("fatal") or (js or {}).get("fatal")}
 
 
 def runs():

@@ -45,6 +45,18 @@ RUNS = os.environ.get("T2V_RUNS_DIR", "/opt/t2v_runs")
 MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
 SECRETS = os.environ.get("T2V_SECRETS", "/etc/t2v_eval/secrets.env")
 CONFIRM_OVER = 200
+CONFIRM_COST = 200  # also ask for --yes when the new videos cost more than this (price_per_video's currency)
+
+
+def needs_yes(n_new, cfg):
+    price = cfg.get("price_per_video")
+    return n_new > CONFIRM_OVER or bool(price) and n_new * price > CONFIRM_COST
+
+
+def yes_hint(n_new, cfg):
+    price = cfg.get("price_per_video")
+    cost = f", about {n_new * price:.0f} to pay" if price else ""
+    return f"{n_new} new videos{cost} (more than {CONFIRM_OVER} videos or {CONFIRM_COST} to pay): add --yes to start"
 
 
 # ---- config
@@ -205,7 +217,7 @@ def cmd_estimate(args):
         text = describe_plan(meta, plan, cfg)[0]
         if args.json:
             price, per_video, conc = cfg.get("price_per_video"), cfg.get("avg_seconds_per_video", 120), cfg.get("concurrency", 2)
-            print(json.dumps({"run": meta["run"], "plan": plan, "text": text, "needs_yes": plan["to_submit"] > CONFIRM_OVER,
+            print(json.dumps({"run": meta["run"], "plan": plan, "text": text, "needs_yes": needs_yes(plan["to_submit"], cfg),
                               "cost": round(plan["to_submit"] * price, 2) if price is not None else None,
                               "hours": round(plan["to_submit"] * per_video / conc / 3600, 2),
                               "standard": meta["standard"], "nonstandard_reasons": meta["nonstandard_reasons"]},
@@ -221,9 +233,10 @@ def cmd_generate(args):
     d, meta = open_run(args, create=True, write=False)
     if not os.path.exists(os.path.join(d, "run.json")):
         n = sum(1 for t in run_tasks(meta) if not args.rounds or t["sample"] < args.rounds)
-        if n > CONFIRM_OVER and not args.yes:  # refuse before creating the run, so nothing is left behind
+        cfg = load_model(meta["model"])
+        if needs_yes(n, cfg) and not args.yes:  # refuse before creating the run, so nothing is left behind
             print(f"new run {meta['run']}: {n} videos to generate (see `t2v-batch estimate`)", flush=True)
-            print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
+            print(f"\n{yes_hint(n, cfg)}", file=sys.stderr)
             return 2
         d, meta = open_run(args, create=True)
     import fcntl
@@ -239,8 +252,8 @@ def cmd_generate(args):
     gen.reconcile()
     text, _ = describe_plan(meta, gen.plan(), cfg)
     print(text, flush=True)
-    if gen.plan()["to_submit"] > CONFIRM_OVER and not args.yes:
-        print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
+    if needs_yes(gen.plan()["to_submit"], cfg) and not args.yes:
+        print(f"\n{yes_hint(gen.plan()['to_submit'], cfg)}", file=sys.stderr)
         return 2
     stop_file = os.path.join(d, "STOP")
     if os.path.exists(stop_file):
@@ -297,8 +310,17 @@ def judged_run(d):
     return json.load(open(os.path.join(d, "run.json"))).get("scorer") == "judge"
 
 
+def _load_json(path):
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def cmd_evaluate(args):
     d = run_dir(args.run)
+    if args.cmd == "evaluate" and os.path.exists(os.path.join(d, "STOP")):
+        os.remove(os.path.join(d, "STOP"))  # left by an earlier stop; `run` clears it when it starts generating
     if judged_run(d):
         import judge
         return judge.evaluate(d, getattr(args, "judge", None), args.gpus, logger(os.path.join(d, "logs", "judge.log")))
@@ -329,6 +351,10 @@ def cmd_compare(args):
 
 def cmd_run(args):
     args.run = args.run or default_run(args)
+    meta = _load_json(os.path.join(run_dir(args.run), "run.json"))
+    if (meta.get("scorer") == "judge") if meta else suites.is_judged(getattr(args, "full_info", None)):
+        import judge  # check the judge's config and key now, before any video is paid for
+        judge.judge_key(judge.load_judge(args.judge or (meta or {}).get("judge")))
     rc = cmd_generate(args)
     if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request, 5: already running
         return rc
@@ -363,7 +389,8 @@ def main():
     for name in ("generate", "run"):
         p = sub.add_parser(name)
         run_opts(p)
-        p.add_argument("--yes", action="store_true", help=f"needed when more than {CONFIRM_OVER} new videos")
+        p.add_argument("--yes", action="store_true",
+                       help=f"needed when more than {CONFIRM_OVER} new videos or more than {CONFIRM_COST} to pay")
         p.add_argument("--retry-failed", action="store_true", help="resubmit tasks that failed before")
         p.add_argument("--resubmit-lost", action="store_true",
                        help="generate again (and pay again for) videos that were generated but can't be downloaded")

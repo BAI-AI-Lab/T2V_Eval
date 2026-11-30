@@ -539,7 +539,7 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     # 2. judge calls, several videos in parallel, the dimensions of one video one after another (prompt cache)
     sett = settings(cfg)
     client = Client(cfg, log)
-    fatal = []
+    fatal, stopped = [], []
 
     def judge_one(t):
         entry = entries[t["prompt_id"]]
@@ -580,8 +580,13 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
         if n % 10 == 0 or n == state["total"]:
             log(f"judge: {n}/{state['total']} videos, {state['calls']} calls, cost {state['cost']:.4f}")
 
+    stop_file = os.path.join(run_dir, "STOP")  # written by `t2v-batch stop` and the web UI's stop button
+
     def one(t):
-        if fatal:
+        if fatal or stopped:
+            return
+        if os.path.exists(stop_file):
+            stopped.append(True)
             return
         try:
             judge_one(t)
@@ -607,6 +612,11 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
         save_status()
         log(f"judge STOPPED: {fatal[0]}")
         return 3
+    if stopped:
+        state.update(state="stopped", fatal="stopped by request")
+        save_status()
+        log(f"judge stopped by request: {state['done']}/{state['total']} videos")
+        return 4
     state["state"] = "done" if state["done"] == state["total"] and not state["errors"] else "partial"
     state["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     save_status()

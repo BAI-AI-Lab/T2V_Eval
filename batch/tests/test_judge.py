@@ -336,6 +336,27 @@ def check_resume():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_stop_file():
+    """The STOP file (stop button, `t2v-batch stop`) stops the judge: no more calls, state stopped, exit code 4."""
+    root = tempfile.mkdtemp(prefix="t2v_judge_stop_")
+    cfg_path = os.path.join(root, "fake-judge.json")
+    json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 1, "votes": 1}, open(cfg_path, "w"))
+    judge.sample_frames = lambda path, n, side: (["data:image/jpeg;base64,AAAA"] * n, 5.0)
+    real_client, made = judge.Client, []
+    judge.Client = lambda cfg, log=print: made.append(ScriptedClient(lambda i: False)) or made[-1]
+    try:
+        d = make_run(root, "S", "core_t2v_v2", 1, "t2v")
+        os.makedirs(os.path.join(d, "judge"))
+        json.dump({}, open(os.path.join(d, "judge", "camera.json"), "w"))
+        open(os.path.join(d, "STOP"), "w").close()
+        assert judge.evaluate(d, cfg_path, log=lambda m: None, camera=False) == 4
+        st = json.load(open(os.path.join(d, "judge_status.json")))
+        assert st["state"] == "stopped" and not made[0].calls, st
+    finally:
+        judge.Client = real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_votes():
     """With 3 votes the majority decides, and a tie between frames uses the median of the frames seen."""
     entry = {"id": "x", "prompt_en": "p", "items": [
@@ -399,6 +420,7 @@ if __name__ == "__main__":
     check_sets()
     check_helpers()
     check_votes()
+    check_stop_file()
     check_reply_values()
     check_pipeline()
     check_resume()
