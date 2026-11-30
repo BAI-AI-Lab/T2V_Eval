@@ -97,7 +97,7 @@ class ScriptedClient:
             if i in counts_part:
                 counts.append({"id": i, "count": self.expected.get(i, 1) + (1 if self.bad(i) else 0), "why": "counted"})
             elif i in events_part:
-                events.append({"id": i, "first_frame": -1 if self.bad(i) else 2 + k, "why": "seen"})
+                events.append({"id": i, "first_frame": -1 if self.bad(i) else 1 + len(events), "why": "seen"})
             else:
                 answers.append({"id": i, "answer": "no" if self.bad(i) else "yes", "frames": [0], "why": "ok"})
         text = json.dumps({"answers": answers, "events": events, "counts": counts})
@@ -350,9 +350,45 @@ def check_votes():
         def ask(self, messages, ledger, tag):
             return json.dumps(next(replies)), {"usage": None, "cost": None}
     judge.sample_frames = lambda path, n, side: (["f"] * n, 5.0)
-    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 4, "side": 768, "votes": 3}, lambda rec: None)
+    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 8, "side": 768, "votes": 3}, lambda rec: None)
     assert r["items"]["x.01"]["pass"] is True and r["items"]["x.01"]["votes"] == [True, False, True]
     assert r["items"]["x.02"]["first_frame"] == 5 and r["items"]["x.02"]["pass"] is True
+
+
+def check_reply_values():
+    """Replies are read strictly: JSON true counts as yes, a frame outside the shown frames or a fractional count is
+    not an answer (asked again), and a worse second try does not replace a first reply that had some answers."""
+    assert judge.yes_no(True) is True and judge.yes_no("Yes ") is True and judge.yes_no("false") is False
+    assert judge.yes_no("maybe") is None and judge.yes_no(None) is None and judge.yes_no(1) is None
+    assert judge.as_int(3) == 3 and judge.as_int("3") == 3 and judge.as_int(3.0) == 3
+    assert judge.as_int(2.5) is None and judge.as_int(True) is None and judge.as_int("2 cats") is None
+    assert judge.frame_of({"first_frame": 15}, 16) == 15 and judge.frame_of({"first_frame": -1}, 16) == -1
+    assert judge.frame_of({"first_frame": 16}, 16) is None and judge.frame_of({"first_frame": -2}, 16) is None
+    assert judge.frame_of({"first_frame": True}, 16) is None
+    judged = [{"id": "a"}, {"id": "b"}]
+    assert judge.scorable({"answers": [{"id": "a", "answer": True}, {"id": "b", "answer": "no"}]}, judged, [], [])
+    assert not judge.scorable({"answers": [{"id": "a", "answer": "yes"}, {"id": "b", "answer": "maybe"}]}, judged, [], [])
+    assert not judge.scorable({"events": [{"id": "e", "first_frame": 99}]}, [], [{"id": "e"}], [], 16)
+    assert not judge.scorable({"counts": [{"id": "c", "count": 2.5}]}, [], [], [{"id": "c"}])
+    assert not judge.scorable({"answers": None}, judged, [], []) and not judge.scorable({"answers": ["a"]}, judged, [], [])
+
+    entry = {"id": "y", "prompt_en": "p", "items": [{"id": "y.01", "dim": "visual", "kind": "judge", "q": "a"},
+                                                    {"id": "y.02", "dim": "visual", "kind": "judge", "q": "b"}]}
+    replies = iter(['{"answers": [{"id": "y.01", "answer": true}]}', "sorry, I can't"])
+
+    class C:
+        def ask(self, messages, ledger, tag):
+            return next(replies), {"usage": None, "cost": None}
+    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 8, "side": 768, "votes": 1}, lambda rec: None)
+    assert r["items"]["y.01"]["pass"] is True, r["items"]  # kept from the first try, JSON true read as yes
+    assert r["items"]["y.02"]["pass"] is None and len(r["calls"]) == 2
+    assert "format" in judge.settings({"model": "m"}) and judge.redact("Bearer abcdefgh123") == "Bearer ***"
+    # a reply appended after a line that a crash cut off is not glued onto it (and lost)
+    path = os.path.join(tempfile.mkdtemp(), "calls", "v.jsonl")
+    os.makedirs(os.path.dirname(path))
+    open(path, "w").write('{"key": "k", "dim": "visual", "vote": 0, "usable": tr')
+    judge.CallLog(path, "k").add("visual", 0, '{"answers": []}', {}, True)
+    assert judge.CallLog(path, "k").get("visual", 0) is not None
 
 
 if __name__ == "__main__":
@@ -360,6 +396,7 @@ if __name__ == "__main__":
     check_sets()
     check_helpers()
     check_votes()
+    check_reply_values()
     check_pipeline()
     check_resume()
     print("judge tests passed")

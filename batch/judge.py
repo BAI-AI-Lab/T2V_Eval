@@ -89,12 +89,27 @@ def file_hash(path):
     return h.hexdigest()[:16]
 
 
+def end_line(path):
+    """Finish a last line that a crash cut off, so the next appended line is not glued onto it (and lost)."""
+    if os.path.exists(path) and os.path.getsize(path):
+        with open(path, "rb+") as f:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                f.write(b"\n")
+
+
+def redact(text):
+    """Error text with anything that looks like an API key masked (it may reach status files the web UI shows)."""
+    return re.sub(r"(sk-|api-key-|Bearer\s+)[A-Za-z0-9_\-]{6,}", r"\1***", str(text))
+
+
 class CallLog:
     """The raw replies of one video's judge calls, appended as they come back. Only usable replies asked under the
     same key (judge settings + checklist + video content) are reused; a cut-off last line is ignored."""
 
     def __init__(self, path, key):
         self.path, self.key, self.ok = path, key, {}
+        end_line(path)
         if os.path.exists(path):
             for line in open(path, encoding="utf-8"):
                 try:
@@ -148,8 +163,10 @@ def judge_key(cfg):
 
 
 def settings(cfg):
-    """What decides a judge result; a video is redone when this changes."""
-    return {k: cfg.get(k) for k in ("model", "base_url", "reasoning_effort", "frames", "side", "votes")}
+    """What decides a judge result; a video is redone when this changes (also when the instructions or the question
+    format in this file change: "format" is a hash of them)."""
+    return {**{k: cfg.get(k) for k in ("model", "base_url", "reasoning_effort", "frames", "side", "votes",
+                                       "max_tokens")}, "format": FORMAT}
 
 
 def call_cost(usage, start, cfg):
@@ -245,6 +262,11 @@ def question(items, events, image=False, counts=(), prompt=None):
     return "\n".join(lines)
 
 
+_SAMPLE_ITEMS = [{"id": "x", "q": "Q"}]
+FORMAT = hashlib.sha1("\n".join([SYSTEM, ACK, question(_SAMPLE_ITEMS, _SAMPLE_ITEMS, True, _SAMPLE_ITEMS, "P"),
+                                  question(_SAMPLE_ITEMS, [], False)]).encode()).hexdigest()[:10]  # see settings()
+
+
 def parse_json(text):
     t = (text or "").strip()
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
@@ -273,11 +295,11 @@ class Client:
             try:
                 r = self.api.chat.completions.create(**kw)
             except (self.openai.AuthenticationError, self.openai.PermissionDeniedError) as e:
-                raise Fatal(f"judge key rejected: {str(e)[:200]}")
+                raise Fatal(f"judge key rejected: {redact(e)[:200]}")
             except Exception as e:  # rate limits, timeouts, 5xx: retry with backoff
                 text = repr(e).lower()
                 if getattr(e, "status_code", None) == 402 or "insufficient" in text and "balance" in text:
-                    raise Fatal(f"judge account out of balance: {str(e)[:200]}")
+                    raise Fatal(f"judge account out of balance: {redact(e)[:200]}")
                 if attempt == self.cfg["max_retries"]:
                     raise
                 delay = min(60, 5 * 2 ** attempt)
@@ -298,21 +320,46 @@ def found(reply, key, item_id):
         if isinstance(lst, list) else None
 
 
+def as_int(v):
+    """A whole number from a JSON number or a digit string; None for booleans, fractions (2.5) and anything else."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    if isinstance(v, str) and re.fullmatch(r"\s*-?\d+\s*", v):
+        return int(v)
+    return None
+
+
 def is_int(v):
-    try:
-        int(v)
-        return True
-    except (TypeError, ValueError):
-        return False
+    return as_int(v) is not None
 
 
-def scorable(reply, judged, events, counts):
-    """True when every item of the call can be scored from the reply: an answer for each statement, a frame number
-    for each event, a number for each count. Only such replies are saved for reuse; a reply that names every item
-    but leaves a value out is asked again (and again on a rerun) instead of being kept."""
-    return (all(found(reply, "answers", i["id"]) for i in judged)
-            and all(is_int((found(reply, "events", i["id"]) or {}).get("first_frame")) for i in events)
-            and all(is_int((found(reply, "counts", i["id"]) or {}).get("count")) for i in counts))
+def yes_no(v):
+    """True / False for a yes-or-no answer ("yes", "no", JSON true / false, "true" / "false"), None otherwise."""
+    if isinstance(v, bool):
+        return v
+    t = str(v).strip().lower() if isinstance(v, str) else None
+    return True if t in ("yes", "true") else False if t in ("no", "false") else None
+
+
+def frame_of(a, n_frames=None):
+    """The event's first frame from a reply entry: -1 (never) or an index of a shown frame; None when invalid."""
+    f = as_int((a or {}).get("first_frame"))
+    if f is None or f < -1 or (n_frames is not None and f >= n_frames):
+        return None
+    return f
+
+
+def scorable(reply, judged, events, counts, n_frames=None):
+    """True when every item of the call can be scored from the reply: a yes/no answer for each statement, a frame
+    of the video (or -1) for each event, a whole number for each count. Only such replies are saved for reuse; a
+    reply that names every item but leaves a value out is asked again (and again on a rerun) instead of being kept."""
+    return (all(yes_no((found(reply, "answers", i["id"]) or {}).get("answer")) is not None for i in judged)
+            and all(frame_of(found(reply, "events", i["id"]), n_frames) is not None for i in events)
+            and all(as_int((found(reply, "counts", i["id"]) or {}).get("count")) is not None for i in counts))
 
 
 def judge_video(client, entry, video, image, cfg, ledger, saved=None):
@@ -340,26 +387,27 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                 continue
             q = question(judged, events, image=bool(img), counts=counts,
                          prompt=entry.get("judge_prompt_en") or entry["prompt_en"] if dim in PROMPT_DIMS else None)
-            parsed = None
+            best = None  # a usable reply, else the first one that parsed (a worse second try doesn't replace it)
             for attempt in range(2):  # one more try when the reply is not usable JSON or misses items
                 text, rec = client.ask(prefix + [{"role": "user", "content": q}], ledger, f"{entry['id']} {dim}")
                 rec.update(dim=dim, vote=v, reply=text)
                 calls.append(rec)
-                usable = False
+                usable, parsed = False, None
                 try:
                     parsed = parse_json(text)
-                    usable = scorable(parsed, judged, events, counts)
+                    usable = scorable(parsed, judged, events, counts, len(frames))
                 except ValueError as e:
                     rec["parse_error"] = str(e)
-                    parsed = None
                 if saved:
                     saved.add(dim, v, text, rec, usable)
+                if usable or best is None:
+                    best = parsed
                 if usable:
                     break
-            votes.append(parsed or {})
+            votes.append(best or {})
         for i in judged:
             ans = [found(p, "answers", i["id"]) for p in votes]
-            yes = [str(a.get("answer", "")).strip().lower() == "yes" for a in ans if a]
+            yes = [y for y in (yes_no(a.get("answer")) for a in ans if a) if y is not None]
             if not yes:
                 out[i["id"]] = {"pass": None, "error": "no answer"}
                 continue
@@ -368,12 +416,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                             "why": first.get("why")}
         for i in events:
             ans = [found(p, "events", i["id"]) for p in votes]
-            ff = []
-            for a in ans:
-                try:
-                    ff.append(int(a.get("first_frame")))
-                except (AttributeError, TypeError, ValueError):
-                    pass
+            ff = [f for f in (frame_of(a, len(frames)) for a in ans if a) if f is not None]
             if not ff:
                 out[i["id"]] = {"pass": None, "error": "no answer"}
                 continue
@@ -383,12 +426,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                             "why": next((a.get("why") for a in ans if a), None)}
         for i in counts:
             ans = [found(p, "counts", i["id"]) for p in votes]
-            ns = []
-            for a in ans:
-                try:
-                    ns.append(int(a.get("count")))
-                except (AttributeError, TypeError, ValueError):
-                    pass
+            ns = [n for n in (as_int(a.get("count")) for a in ans if a) if n is not None]
             if not ns:
                 out[i["id"]] = {"pass": None, "error": "no answer"}
                 continue
@@ -465,7 +503,8 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
                 calls0 += 1
             except (ValueError, AttributeError):
                 continue
-    state = {"judge": cfg["name"], "settings": settings(cfg), "total": len(tasks), "done": 0, "errors": 0,
+    state = {"judge": cfg["name"], "settings": settings(cfg), "currency": cfg.get("currency"), "total": len(tasks),
+             "done": 0, "errors": 0,
              "cost": round(cost0, 6), "calls": calls0, "state": "running",
              "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     lock = threading.Lock()
@@ -483,6 +522,7 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
                 f.write(json.dumps({k: rec.get(k) for k in ("t", "tag", "sec", "usage", "finish", "cost")},
                                    ensure_ascii=False) + "\n")
                 f.flush()
+                os.fsync(f.fileno())
 
     # 1. camera movement, measured once per video on a GPU (cached in camera.json)
     cam_path = os.path.join(jdir, "camera.json")
@@ -536,9 +576,9 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
             state["done"] += 1
             state["errors"] += bool(errors)
             n = state["done"]
+        save_status()
         if n % 10 == 0 or n == state["total"]:
             log(f"judge: {n}/{state['total']} videos, {state['calls']} calls, cost {state['cost']:.4f}")
-            save_status()
 
     def one(t):
         if fatal:
@@ -553,13 +593,15 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     save_status()
     log(f"judge: {len(tasks)} videos with {cfg['name']} ({cfg['model']}, effort {cfg.get('reasoning_effort')}, "
         f"{cfg['frames']} frames, {cfg['concurrency']} in parallel)")
+    ex = cf.ThreadPoolExecutor(cfg["concurrency"])
     try:
-        with cf.ThreadPoolExecutor(cfg["concurrency"]) as ex:
-            list(ex.map(one, tasks))
+        list(ex.map(one, tasks))
     except BaseException as e:  # Ctrl-C: say so in the status (a kill can't; the rerun rewrites it anyway)
+        ex.shutdown(wait=False, cancel_futures=True)  # the videos in progress finish; the queued ones don't start
         state.update(state="stopped", fatal=f"interrupted ({type(e).__name__})")
         save_status()
         raise
+    ex.shutdown()
     if fatal:
         state.update(state="stopped", fatal=fatal[0])
         save_status()

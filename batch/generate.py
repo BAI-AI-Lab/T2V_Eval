@@ -43,8 +43,16 @@ RESUMABLE = ("submitted", "timeout", "error") + GENERATED  # job id recorded but
 UNANSWERED = ("submitting", "error")  # with a key but no job id: sent, and the API may have the job
 
 
+MAX_REQUEUES = 50  # a job refused as over the concurrency limit this many times in a row: give up until the rerun
+
+
 def new_key():
     return "t2vb-" + uuid.uuid4().hex[:24]
+
+
+def job_of(st):
+    """The job id and result URL of a state, to carry into a later event (so a deleted video is fetched, not re-paid)."""
+    return {k: st[k] for k in ("job_id", "url") if st and st.get(k)}
 
 
 def check_video(path):
@@ -66,6 +74,11 @@ class Manifest:
         self.path = path
         self.lock = threading.Lock()
         self.state = {}
+        if os.path.exists(path) and os.path.getsize(path):  # a line a crash cut off must not swallow the next event
+            with open(path, "rb+") as f:
+                f.seek(-1, os.SEEK_END)
+                if f.read(1) != b"\n":
+                    f.write(b"\n")
         if os.path.exists(path):
             for line in open(path, encoding="utf-8"):
                 try:
@@ -145,7 +158,7 @@ class Generator:
             st = self.manifest.state.get(t["file"])
             ok = check_video(os.path.join(self.videos, t["file"]))
             if ok and (not st or st["event"] != "completed"):
-                self.manifest.write(t["file"], "completed", note="already present")
+                self.manifest.write(t["file"], "completed", note="already present", **job_of(st))
             elif not ok and st and st["event"] == "completed":
                 if st.get("job_id"):
                     self.manifest.write(t["file"], "generated", job_id=st["job_id"], url=st.get("url"),
@@ -180,8 +193,9 @@ class Generator:
     def run_task(self, t):
         dest = os.path.join(self.videos, t["file"])
         if check_video(dest):
-            if self.manifest.state.get(t["file"], {}).get("event") != "completed":
-                self.manifest.write(t["file"], "completed", note="already present")
+            st = self.manifest.state.get(t["file"])
+            if (st or {}).get("event") != "completed":
+                self.manifest.write(t["file"], "completed", note="already present", **job_of(st))
             return self._count("skipped")
         st = self.manifest.state.get(t["file"])
         if st and st["event"] == "failed" and not self.retry_failed:
@@ -189,12 +203,15 @@ class Generator:
         job_id = st.get("job_id") if st and st["event"] in RESUMABLE and not self._lost(st) else None
         was_generated = bool(job_id and st["event"] in GENERATED)
         key = st.get("key") if st and st["event"] in UNANSWERED and not st.get("job_id") else None
-        attempt, t0 = 0, time.time()
+        attempt, requeues, t0 = 0, 0, time.time()
         while not self._stopping():
             try:
                 self._wait_pause()
+                if self._stopping():  # stopped while waiting out a backoff: don't submit (and pay for) another job
+                    break
                 if job_id is None:
-                    if key:  # sent before but the answer was lost: the API may already have this job
+                    reused = bool(key)
+                    if reused:  # sent before but the answer was lost: the API may already have this job
                         job_id = self._lookup(key)
                         if job_id:
                             self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"],
@@ -203,8 +220,22 @@ class Generator:
                         key = new_key()
                         self.manifest.write(t["file"], "submitting", key=key)
                     if job_id is None:
-                        job_id = self.adapter.submit(t["prompt"], t.get("image"), idempotency_key=key)
+                        try:
+                            job_id = self.adapter.submit(t["prompt"], t.get("image"), idempotency_key=key)
+                        except TerminalError as e:
+                            # refused, or accepted without a usable answer: the job may exist all the same
+                            job_id = self._lookup(key)
+                            if not job_id:
+                                if reused:  # most likely refused as a duplicate key: the first job may exist
+                                    self.manifest.write(t["file"], "error", key=key,
+                                                        reason=f"resubmit with the same key refused: {e}"[:300])
+                                    self.log(f"{t['file']}: resubmit with the same key refused, will look it up "
+                                             f"again next run: {str(e)[:120]}")
+                                    return self._count("interrupted")
+                                raise
                         self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"])
+                        with self.pause_lock:
+                            self._rl_waits = 0  # accepted again: the next 429 starts with a short wait
                     submitted_at = time.time()
                 else:
                     submitted_at = st.get("t", time.time()) if st else time.time()
@@ -220,11 +251,18 @@ class Generator:
                     status, body = self.adapter.poll(job_id)
                 if status == "failed":
                     reason = self.adapter.failure_reason(body)
+                    if was_generated:  # this job made the video before; the API no longer hands it out
+                        self.manifest.write(t["file"], "download_error", job_id=job_id,
+                                            reason=f"the job now reports failed: {reason}"[:300])
+                        return self._count("interrupted")
                     if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
+                        requeues += 1
                         self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
                         job_id, st, key = None, None, None  # the next attempt gets a new key
-                        self._rl_waits += 1
-                        self._sleep(self._backoff(min(self._rl_waits, 6), None))
+                        if requeues >= MAX_REQUEUES:
+                            self.manifest.write(t["file"], "error", reason=f"refused {requeues} times in a row: {reason}"[:300])
+                            return self._count("interrupted")
+                        self._sleep(self._backoff(min(self._rate_wait(), 6), None))
                         continue
                     self.manifest.write(t["file"], "failed", job_id=job_id, reason=reason)
                     return self._count("new_failed")
@@ -233,8 +271,7 @@ class Generator:
                 return self._fetch(t, job_id, body, dest, t0)
             except TransientError as e:
                 if getattr(e, "rate_limited", False):  # 429 means wait, not broken: back off without using a retry
-                    self._rl_waits += 1
-                    waits = self._rl_waits
+                    waits = self._rate_wait()
                     delay = self._backoff(min(waits, 6), e.retry_after)
                     if waits % 20 == 1:
                         self.log(f"rate limited ({waits} waits so far), backing off {delay:.0f}s")
@@ -250,7 +287,8 @@ class Generator:
                 if was_generated:  # the API made this video but no longer hands it out: never a failed job
                     self.manifest.write(t["file"], "download_error", job_id=job_id, reason=str(e)[:500])
                     return self._count("interrupted")
-                self.manifest.write(t["file"], "failed", job_id=job_id, reason=str(e)[:500])
+                self.manifest.write(t["file"], "failed", job_id=job_id, reason=str(e)[:500],
+                                    **({"key": key} if key and not job_id else {}))
                 return self._count("new_failed")
             except FatalError as e:
                 self.fatal = str(e)
@@ -260,6 +298,12 @@ class Generator:
                                         reason=str(e)[:300])
                 return self._count("interrupted")
         return self._count("interrupted")
+
+    def _rate_wait(self):
+        """Count one more wait for the API (429 or a refused job); the backoff grows with it until a submit succeeds."""
+        with self.pause_lock:
+            self._rl_waits += 1
+            return self._rl_waits
 
     def _lookup(self, key):
         """The job id the API has for this key, or None (also for adapters that can't look jobs up by key)."""

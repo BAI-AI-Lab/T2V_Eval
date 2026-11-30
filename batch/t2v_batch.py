@@ -220,7 +220,7 @@ def cmd_estimate(args):
 def cmd_generate(args):
     d, meta = open_run(args, create=True, write=False)
     if not os.path.exists(os.path.join(d, "run.json")):
-        n = len(run_tasks(meta))
+        n = sum(1 for t in run_tasks(meta) if not args.rounds or t["sample"] < args.rounds)
         if n > CONFIRM_OVER and not args.yes:  # refuse before creating the run, so nothing is left behind
             print(f"new run {meta['run']}: {n} videos to generate (see `t2v-batch estimate`)", flush=True)
             print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
@@ -393,6 +393,9 @@ def main():
             and args.ratio != suites.CORE_I2V_RATIO:
         sys.exit(f"the core I2V checklists were written for the {suites.CORE_I2V_RATIO} input images: use --ratio "
                  f"{suites.CORE_I2V_RATIO}")
+    existing = os.path.join(run_dir(args.run), "run.json") if getattr(args, "run", None) else None
+    if hasattr(args, "samples") and args.samples is None and existing and os.path.exists(existing):
+        args.samples = json.load(open(existing)).get("samples")  # resuming: the run's own count, not a default
     if hasattr(args, "samples") and args.samples is None:
         args.samples = suites.SAMPLES_JUDGED if suites.is_judged(getattr(args, "full_info", None)) \
             else suites.SAMPLES_STANDARD

@@ -20,7 +20,7 @@
   "status_field": "data.0.status",
   "error_field": "data.0.message",
   "result_url_field": "data.0.outputs.0.url",
-  "fatal_codes": [1000, 1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1304],
+  "fatal_codes": [1000, 1001, 1002, 1003, 1004, 1100, 1101, 1102, 1103, 1202, 1203, 1304],
   "requeue_failures": ["parallel task over resource pack limit"],
   "concurrency": 5,
   "poll_interval_s": 15,
