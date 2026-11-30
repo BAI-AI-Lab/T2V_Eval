@@ -481,10 +481,12 @@ SURE_STILL = 0.03  # half of judge_tools.MOVE / ZOOM
 
 
 def sure_still(g):
-    """The global fit measured (almost) no motion, on at least half of the frame pairs."""
-    biggest = max(abs(g.get(k) or 0) for k in ("pan", "tilt", "zoom"))
+    """The global fit measured (almost) no motion, on at least half of the frame pairs; missing data is not sure."""
+    vals = [g.get(k) for k in ("pan", "tilt", "zoom")]
     pairs, total = g.get("pairs"), g.get("pairs_total")
-    return biggest < SURE_STILL and (pairs is None or not total or pairs * 2 >= total)
+    if any(not isinstance(v, (int, float)) for v in vals) or not pairs or not total:
+        return False
+    return max(abs(v) for v in vals) < SURE_STILL and pairs * 2 >= total
 
 
 def camera_items(entry, results, measured):

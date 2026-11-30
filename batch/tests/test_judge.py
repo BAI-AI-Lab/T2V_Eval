@@ -83,6 +83,7 @@ def check_helpers():
     assert not cp("pan_left", {"cotracker": ["tilt_down", "pan_left"], "global": still})
     assert cp("tilt_up", {"cotracker": ["tilt_up"], "global": {**still, "tilt": 0.045}})  # slow tilt under the threshold
     assert cp("pan_left", {"cotracker": ["pan_left"], "global": {**still, "pairs": 5}})  # too few pairs to be sure
+    assert cp("pan_left", {"cotracker": ["pan_left"], "global": {"label": "static"}})  # no numbers: not sure
     assert cp("pan_left", {"cotracker": ["pan_left"]})  # no global fit: CoTracker decides
     # frames: the first and the last frame are always shown
     assert judge.frame_indices(241, 16)[0] == 0 and judge.frame_indices(241, 16)[-1] == 240

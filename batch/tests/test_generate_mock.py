@@ -550,6 +550,43 @@ def check_review_fixes():
     Generator(d, A(submit_error="content policy"), tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
     st = final_states("rf-lost3")["p-0.mp4"]
     check(st["event"] == "download_error" and st["job_id"] == "J", "a rejected --resubmit-lost attempt goes back to the paid job")
+    # 14b. the paths the second review found: given up after requeues, stopped mid-attempt, requeued in a plain run
+    old_max, generate.MAX_REQUEUES = generate.MAX_REQUEUES, 2
+    try:
+        d = run_dir("rf-lost4", {"event": "download_error", "job_id": "J"})
+        g = Generator(d, A(poll="failed"), tasks, cfg, "x", resubmit_lost=True, log=quiet)
+        g._backoff = lambda attempt, retry_after: 0.01
+        g.run()
+        st = final_states("rf-lost4")["p-0.mp4"]
+        check(st["event"] == "error" and st.get("prev_job_id") == "J", "an attempt given up after requeues keeps the old job")
+        a = A()
+        Generator(d, a, tasks, cfg, "x", log=quiet).run()
+        st = final_states("rf-lost4")["p-0.mp4"]
+        check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits,
+              "and a plain run goes back to it instead of paying")
+    finally:
+        generate.MAX_REQUEUES = old_max
+    d = run_dir("rf-lost5", {"event": "submitted", "job_id": "J2", "prev_job_id": "J"})
+    a = A(poll="failed")  # the replacement is refused over the concurrency limit while a plain run follows it
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost5")["p-0.mp4"]
+    check(not a.submits and st.get("job_id") == "J", "a plain run following a replacement never submits one of its own")
+    d = run_dir("rf-lost6", {"event": "requeued", "job_id": "J2", "prev_job_id": "J"})
+    a = A(poll="completed")
+    Generator(d, a, tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
+    sent = [json.loads(line) for line in open(f"{d}/manifest.jsonl") if '"submitting"' in line]
+    check(len(a.submits) == 1 and sent and sent[-1].get("prev_job_id") == "J",
+          "a second --resubmit-lost run still carries the old job")
+
+    # 14c. the old job is found in the history even when the last event doesn't carry it
+    d = run_dir("rf-lost7", {"event": "download_error", "job_id": "J"}, {"event": "submitting", "key": "K", "prev_job_id": "J"},
+                {"event": "submitted", "job_id": "J2", "key": "K"})
+    a = A(poll="failed")
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost7")["p-0.mp4"]
+    check(not a.submits and st["event"] == "download_error" and st["job_id"] == "J",
+          "the paid job of an unfinished attempt is found in the history")
+
     # 15. a job the API keeps answering 4xx about becomes failed after 3 runs (then --retry-failed can decide)
     d = run_dir("rf-poll3", {"event": "submitted", "job_id": "J"})
     events = []
