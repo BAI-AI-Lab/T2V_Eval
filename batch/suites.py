@@ -14,7 +14,10 @@ PROMPT_SETS = {"composite_v1": os.path.join(HERE, "datasets", "composite_v1.json
                "composite_v1_atomic": os.path.join(HERE, "datasets", "composite_v1_atomic.json"),
                # core sets (datasets/make_core.py): 20 prompts each with a checklist, scored by a judge model (judge.py)
                "core_t2v_v1": os.path.join(HERE, "datasets", "core_t2v_v1.json"),
-               "core_i2v_v1": os.path.join(HERE, "datasets", "core_i2v_v1.json")}
+               "core_i2v_v1": os.path.join(HERE, "datasets", "core_i2v_v1.json"),
+               # v2 = v1 + "One continuous shot, no cuts." on every prompt (same checklists); use v2 for new runs
+               "core_t2v_v2": os.path.join(HERE, "datasets", "core_t2v_v2.json"),
+               "core_i2v_v2": os.path.join(HERE, "datasets", "core_i2v_v2.json")}
 SAMPLES_JUDGED = 4  # default videos per prompt for the judge-scored core sets
 CORE_I2V_RATIO = "16-9"  # the core I2V checklists name things visible in the 16-9 crops
 # I2V input images: <root>/<ratio>/<image_name>

@@ -47,14 +47,15 @@ t2v-batch run --model <模型名> --suite t2v --prompts composite_v1 --samples 2
 - 设计、规则、验证结果和试点计划见 [`datasets/README.md`](datasets/README.md)。
 
 ## 核心题库 + judge 打分（T2V、I2V 各 20 条）
-`--prompts core_t2v_v1` / `--prompts core_i2v_v1`（网页上选「题库」，再选 judge 模型）：
-- 每套 20 条题，每条带一份是/否检查表，按 10 个维度打分（7 个两套共用，3 个各自独有；维度定义和每道题的检查项见 [`datasets/core_v1_review.md`](datasets/core_v1_review.md)）。
+`--prompts core_t2v_v2` / `--prompts core_i2v_v2`（网页上选「题库」，再选 judge 模型）：
+- 每套 20 条题，每条带一份是/否检查表，按 10 个维度打分（7 个两套共用，3 个各自独有；维度定义和每道题的检查项见 [`datasets/core_v1_review.md`](datasets/core_v1_review.md)，v1、v2 共用）。
+- v2 和 v1 只差一句：每条提示词末尾加了 “One continuous shot, no cuts.”。原因是可灵 4.0 默认会自己切镜头，而检查表要求不切。judge 看到的仍是 v1 的提示词，免得这句话影响它判断有没有切镜。新的运行用 v2；v1 和 v2 的分数不能当作模型差距比较（`compare` 会提示）。
 - 默认每条 4 个视频：每个模型 T2V、I2V 各 80 个视频。
 - 不用 VBench 打分：镜头运动由工具测量（VBench-I2V 的 CoTracker 镜头分类 + RANSAC 全局运动拟合），其余检查项由 judge 模型回答，每个维度单独调用一次（`judge.py`）。事件顺序和数量让 judge 报帧号、报数字，由程序比较；只有画面、时序、运动三个维度的调用给 judge 看提示词。
 - I2V 核心题库只能用 16-9 的输入图（检查项是按 16-9 裁剪写的）。
 ```bash
-t2v-batch run --model <模型名> --suite t2v --prompts core_t2v_v1 --judge deepseek-flash --run <模型名>-core-t2v
-t2v-batch run --model <模型名> --suite i2v --prompts core_i2v_v1 --judge deepseek-flash --run <模型名>-core-i2v
+t2v-batch run --model <模型名> --suite t2v --prompts core_t2v_v2 --judge deepseek-flash --run <模型名>-core-t2v
+t2v-batch run --model <模型名> --suite i2v --prompts core_i2v_v2 --judge deepseek-flash --run <模型名>-core-i2v
 ```
 - judge 配置：把 [`judges.example/deepseek-flash.json`](judges.example/deepseek-flash.json) 复制成服务器上的 `/etc/t2v_eval/judges/deepseek-flash.json`；key 写进 `secrets.env`（`DEEPSEEK_API_KEY=...`），或者在网页上选了 judge 之后直接粘贴。
 - 结果：`judge/<视频>.json`（每次调用的原始回答和 token 用量）、`judge/calls/<视频>.jsonl`（每次调用一返回就追加的原始回答，续跑用）、`judge/camera.json`、`judge/usage.jsonl`（每次调用的花费）、`judge_status.json`，报告是 `report.md` / `report.json`。
@@ -104,9 +105,14 @@ agent 会直接用这次已经生成的视频，不会再调用 API。
   - 下载下来但打不开的文件不会扔掉，放在运行目录的 `unreadable/` 里（不放进 `videos/`，因为 VBench 会扫那里）。
   - 已完成的视频文件被删了，下次运行按任务 ID 重新下载，不重新生成。
   - 只有加 `--resubmit-lost` 才会重新生成（再付一次钱）那些平台已经不再提供下载的视频。
-  - 已知缺口：提交请求超时、但平台其实已经收下任务时，重试会再提交一次；只有支持 `Idempotency-Key` 请求头的平台能避免。
-- **限流**：遇到 429 会等待后重试，不计入重试次数。
-- **整批停止**：key 错误、余额不足、没有权限（401/402/403）时整批停止，不会把所有任务都标成失败。
+  - 平台后来把一个已经生成过的任务报告成失败（比如过期），仍记为 `download_error`，不会被 `--retry-failed` 重新生成。
+- **提交的回答丢了也不重复付钱**：每次提交前先在 manifest 写 `submitting` 和一个随机键，键随请求发出（可灵是 `options.external_task_id`，OpenAI 格式是 `Idempotency-Key` 请求头）。提交超时、进程被杀、平台回了一个没有任务 ID 的答复时，重试和重跑先按键查任务（配置 `paths.lookup`，可灵是 `GET /tasks?external_task_ids=`），查不到才用同一个键再发；用同一个键再发被拒绝时记为 `error`（带键），下次再查，不记成失败。重新提交（被并发拒绝、`--retry-failed`）用新键。
+  - 剩下的缺口：既不能按键查任务、也不认 `Idempotency-Key` 的平台，回答丢失时仍可能重复提交。
+  - 可灵这一套（同一个键会不会被拒绝、按键能不能查到）是按官方文档写的，还没在真实账号上验证过；先用一个视频试一次再大批量跑。
+- **限流和并发**：遇到 429 会等待后重试，不计入重试次数。被平台以超并发为由判失败、但没开始也没扣费的任务（配置 `requeue_failures`，可灵是 `parallel task over resource pack limit`），会等一会儿用新键重新提交；同一个任务连续 50 次这样就先放下（记为 `error`），下次运行再试。
+- **整批停止**：key 错误、余额不足、没有权限（401/402/403，或配置 `fatal_codes` 里的业务码，比如可灵用 HTTP 429 返回的「余额不足」1101/1102）时整批停止（退出码 3），不会把所有任务都标成失败。停止时正在等待限流的任务也不会再提交。
+- **按轮次生成**：先生成每条提示词的第 1 个视频，再生成每条的第 2 个……中途停下时每条提示词都已经有视频。`generate --rounds K` 只生成到第 K 轮，之后不加 `--rounds` 再跑一次就补齐剩下的。
+- **同一个运行同时只能有一个 `generate`**：第二个会以退出码 5 退出，什么都不写（两个同时跑会为同一个视频付两次钱）。
 
 ## 进度和结果
 - `t2v-batch list`：所有运行。

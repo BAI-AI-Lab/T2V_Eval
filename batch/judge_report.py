@@ -163,8 +163,8 @@ def build(run_dir):
             "overall_ci": total_ci if totals else None, "overall_keys": OVERALL_KEYS[suite], "dimensions": rows,
             "generation": report.generation_summary(run_dir), "top_fails": top_fails, "per_prompt": per_prompt,
             "vote_agreement": agree[0] / agree[1] if agree[1] else None, "correlations": corr,
-            "judge": {k: js.get(k) for k in ("judge", "settings", "calls", "cost", "done", "total", "errors", "state",
-                                             "fatal")}}
+            "judge": {k: js.get(k) for k in ("judge", "settings", "calls", "cost", "currency", "done", "total", "errors",
+                                             "state", "fatal")}}
 
 
 MIN_CORR_VIDEOS = 20
@@ -209,7 +209,7 @@ def markdown(r):
              f"- 题目：`{r['prompts']}`，每条 {r['samples']} 个视频" + (f"，输入图比例 {r['ratio']}" if r["ratio"] else ""),
              f"- judge：{j.get('judge') or '—'}（{st.get('model') or '—'}，推理强度 {st.get('reasoning_effort') or '默认'}，"
              f"每个视频 {st.get('frames') or '—'} 帧，投票 {st.get('votes') or 1} 次）；{j.get('calls') or 0} 次调用，"
-             f"花费 {j.get('cost') or 0:.4f}" + ("（按配置里的单价估算）" if j.get("cost") else ""),
+             f"花费 {j.get('cost') or 0:.4f} {j.get('currency') or ''}".rstrip() + ("（按配置里的单价估算）" if j.get("cost") else ""),
              "- " + "；".join(r["nonstandard_reasons"]), ""]
     if r["overall"]:
         keys = r["overall_keys"]
@@ -276,7 +276,8 @@ def compare(run_a, run_b):
     warnings = []
     if ma.get("full_info") != mb.get("full_info"):
         warnings.append(f"两个运行的题库不同：A {suites.prompt_set_name(ma.get('full_info'))}，"
-                        f"B {suites.prompt_set_name(mb.get('full_info'))}")
+                        f"B {suites.prompt_set_name(mb.get('full_info'))}。差值里包含题库（提示词）改动的影响，"
+                        f"不能当作两个模型的差距")
     sa, sb = ({}, {})
     for d, s in ((run_a, sa), (run_b, sb)):
         p = os.path.join(d, "judge_status.json")

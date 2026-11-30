@@ -10,13 +10,14 @@ every dimension with VBench and write a report.
   t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
   t2v-batch status   --run RUN | list | stop --run RUN
 
-Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v1 / core_i2v_v1 or a .json path; see
+Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v2 / core_i2v_v2 (v1: without the one-shot
+sentence) or a .json path; see
 datasets/), --samples (default 5 as VBench, 4 for the core sets), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time),
 --judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash). Videos are generated round
 by round (every prompt's 1st video, then every 2nd, ...); generate --rounds K stops after the first K rounds.
 
-The core sets (core_t2v_v1, core_i2v_v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
+The core sets (core_t2v_v2, core_i2v_v2, and v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
 `report` / `compare` give the judge scores per dimension (judge_report.py).
 
@@ -219,7 +220,7 @@ def cmd_estimate(args):
 def cmd_generate(args):
     d, meta = open_run(args, create=True, write=False)
     if not os.path.exists(os.path.join(d, "run.json")):
-        n = len(run_tasks(meta))
+        n = sum(1 for t in run_tasks(meta) if not args.rounds or t["sample"] < args.rounds)
         if n > CONFIRM_OVER and not args.yes:  # refuse before creating the run, so nothing is left behind
             print(f"new run {meta['run']}: {n} videos to generate (see `t2v-batch estimate`)", flush=True)
             print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
@@ -392,6 +393,9 @@ def main():
             and args.ratio != suites.CORE_I2V_RATIO:
         sys.exit(f"the core I2V checklists were written for the {suites.CORE_I2V_RATIO} input images: use --ratio "
                  f"{suites.CORE_I2V_RATIO}")
+    existing = os.path.join(run_dir(args.run), "run.json") if getattr(args, "run", None) else None
+    if hasattr(args, "samples") and args.samples is None and existing and os.path.exists(existing):
+        args.samples = json.load(open(existing)).get("samples")  # resuming: the run's own count, not a default
     if hasattr(args, "samples") and args.samples is None:
         args.samples = suites.SAMPLES_JUDGED if suites.is_judged(getattr(args, "full_info", None)) \
             else suites.SAMPLES_STANDARD

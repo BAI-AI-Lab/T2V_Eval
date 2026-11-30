@@ -37,6 +37,9 @@ def pick_gpu(gpus=None):
     return free[0][1]
 
 
+CAMERA_TIMEOUT_S = 4 * 3600  # CoTracker takes seconds per video; this only catches a hang
+
+
 def camera(videos_dir, files, gpus=None, log=print):
     """{file: [labels]} for the given video files."""
     gpu = pick_gpu(gpus)
@@ -45,7 +48,11 @@ def camera(videos_dir, files, gpus=None, log=print):
         json.dump([os.path.join(videos_dir, f) for f in files], open(lst, "w"))
         cmd = bench_eval.vbench_cmd(os.path.abspath(__file__), lst, out)
         log(f"camera: CoTracker on GPU {gpu}")
-        p = subprocess.run(cmd, env=bench_eval.job_env(gpu), capture_output=True, text=True)
+        try:  # a hung CoTracker must not stall the whole evaluation: the camera items are then left out
+            p = subprocess.run(cmd, env=bench_eval.job_env(gpu), capture_output=True, text=True,
+                               timeout=CAMERA_TIMEOUT_S)
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"CoTracker took longer than {CAMERA_TIMEOUT_S}s")
         if p.returncode != 0 or not os.path.exists(out):
             raise RuntimeError((p.stderr or p.stdout)[-600:])
         res = json.load(open(out))

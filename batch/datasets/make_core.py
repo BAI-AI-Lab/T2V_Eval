@@ -17,7 +17,13 @@ and the physics items about it are conditional ("When the ball bounces, each bou
 yes when the situation never occurs), so a missing event costs points in one dimension, not in two. Structure items
 ask about visible errors ("no extra, missing, or merged legs"), so a leg hidden in the water is not a failure.
 
-  python make_core.py            # writes core_t2v_v1.json, core_i2v_v1.json and core_v1_review.md
+v2 (2026-11-30) is v1 with one sentence appended to every prompt, asking for a single continuous shot. Kling 4.0
+cuts to close-ups on its own ("智能分镜默认开启", its usage guide) and did so in 4 of the 5 T2V prompts with a following
+pan, while every checklist fails a cut ("no sudden jump, cut, or scene change"). The prompt now asks for what the
+checklist checks; the checklists, ids and images are the same as v1, and the judge is shown the v1 text
+(judge_prompt_en). v1 and v2 scores are not comparable as model scores: the prompts differ.
+
+  python make_core.py            # writes core_{t2v,i2v}_{v1,v2}.json and core_v1_review.md
   python make_core.py --check    # exit 1 if the files in the repo are not what this script writes
 """
 import argparse
@@ -805,7 +811,11 @@ KIND_ZH = {"judge": "", "event": "（事件，判断出现在第几帧）", "ord
 
 
 def review_md(sets):
-    lines = ["# 核心题库 v1：题目审阅表", "",
+    lines = ["# 核心题库 v1 / v2：题目审阅表", "",
+             f"v2 和 v1 只差一句：每条提示词末尾加上「{ONE_SHOT[1]}」（英文 “{ONE_SHOT[0]}”），检查表完全相同。"
+             "原因：可灵 4.0 默认智能分镜，会自己切到特写，而每道题的通用检查项都要求不切镜头（LOGBOOK 2026-11-30）。"
+             "judge 看到的仍是 v1 的提示词（不含这一句），免得「不切镜头」影响它对切镜检查项的判断。"
+             "v1 和 v2 的分数不能当作模型分数互相比较。", "",
              "由 `make_core.py` 生成，不要手改。每道题都带一份是/否检查表，每一项只属于一个维度。"
              "「通用」项每道题都有，写在最前面一次，下面各题只列本题特有的项。"
              "「……时」开头的物理项是条件项：那个情况在视频里没出现就算通过（是否出现由动作与事件或文本要求的变化单独检查）。", "",
@@ -845,11 +855,22 @@ def review_md(sets):
     return "\n".join(lines) + "\n"
 
 
+ONE_SHOT = ("One continuous shot, no cuts.", "一镜到底，不切换镜头。")  # appended to every v2 prompt
+
+
+def v2(entries):
+    """The judge keeps seeing the v1 text (judge_prompt_en): "no cuts" in its context could lean its answer to the
+    "no cut" item, and v1 and v2 runs then differ only in the videos."""
+    return [{**e, "prompt_en": f"{e['prompt_en']} {ONE_SHOT[0]}", "prompt_zh": e["prompt_zh"] + ONE_SHOT[1],
+             "judge_prompt_en": e["prompt_en"]} for e in entries]
+
+
 def build():
     t2v = [expand(s, "t2v") for s in T2V]
     i2v = [expand(s, "i2v") for s in I2V]
     out = {}
-    for name, entries, dims in (("core_t2v_v1.json", t2v, DIMS_T2V), ("core_i2v_v1.json", i2v, DIMS_I2V)):
+    for name, entries, dims in (("core_t2v_v1.json", t2v, DIMS_T2V), ("core_i2v_v1.json", i2v, DIMS_I2V),
+                                ("core_t2v_v2.json", v2(t2v), DIMS_T2V), ("core_i2v_v2.json", v2(i2v), DIMS_I2V)):
         _, problems = coverage(entries, dims)
         if problems:
             sys.exit(f"{name}: " + "; ".join(problems))

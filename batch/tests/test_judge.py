@@ -22,7 +22,8 @@ def check_sets():
     for name, text in files.items():
         assert open(os.path.join(HERE, "..", "datasets", name), encoding="utf-8").read() == text, \
             f"{name} is out of date: run python batch/datasets/make_core.py"
-    for name, suite, dims in (("core_t2v_v1", "t2v", make_core.DIMS_T2V), ("core_i2v_v1", "i2v", make_core.DIMS_I2V)):
+    for name, suite, dims in (("core_t2v_v1", "t2v", make_core.DIMS_T2V), ("core_i2v_v1", "i2v", make_core.DIMS_I2V),
+                              ("core_t2v_v2", "t2v", make_core.DIMS_T2V), ("core_i2v_v2", "i2v", make_core.DIMS_I2V)):
         path = suites.PROMPT_SETS[name]
         entries = json.load(open(path, encoding="utf-8"))
         assert len(entries) == 20 and suites.is_judged(path) and suites.suite_of_prompts(path) == suite
@@ -40,6 +41,14 @@ def check_sets():
         assert len(t) == 40 and t[0]["file"] == f"{entries[0]['id']}-0.mp4" and t[0]["prompt_id"] == entries[0]["id"]
         exp = suites.expected_per_dim(suite, 2, full_info=path)
         assert set(exp) == set(dims) and len(exp["visual"]) == 40
+    for suite in ("t2v", "i2v"):  # v2 only adds the one-shot sentence; checklists, ids and images stay the same
+        a = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v1"], encoding="utf-8"))
+        b = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v2"], encoding="utf-8"))
+        blank = {"prompt_en": None, "prompt_zh": None, "judge_prompt_en": None}
+        assert [{**e, **blank} for e in a] == [{**e, **blank} for e in b]
+        assert all(y["prompt_en"] == f"{x['prompt_en']} {make_core.ONE_SHOT[0]}" and
+                   y["prompt_zh"] == x["prompt_zh"] + make_core.ONE_SHOT[1] and
+                   y["judge_prompt_en"] == x["prompt_en"] for x, y in zip(a, b))
     # the VBench lists keep their old file names
     assert not suites.is_judged(suites.PROMPT_SETS["composite_v1"])
 
@@ -88,7 +97,7 @@ class ScriptedClient:
             if i in counts_part:
                 counts.append({"id": i, "count": self.expected.get(i, 1) + (1 if self.bad(i) else 0), "why": "counted"})
             elif i in events_part:
-                events.append({"id": i, "first_frame": -1 if self.bad(i) else 2 + k, "why": "seen"})
+                events.append({"id": i, "first_frame": -1 if self.bad(i) else 1 + len(events), "why": "seen"})
             else:
                 answers.append({"id": i, "answer": "no" if self.bad(i) else "yes", "frames": [0], "why": "ok"})
         text = json.dumps({"answers": answers, "events": events, "counts": counts})
@@ -159,6 +168,14 @@ def check_pipeline():
         assert all(len(set(v)) <= 2 for v in by_video.values())  # 2 samples per prompt share the prompt id tag
         judge.Client = factory(bad_b)
         assert judge.evaluate(b, cfg_path, log=lambda m: None, camera=False) == 0
+        # v2: the judge is shown the v1 prompt, without the appended "no cuts" sentence
+        v = make_run(root, "V2", "core_t2v_v2", 1, "t2v")
+        os.makedirs(os.path.join(v, "judge"), exist_ok=True)
+        json.dump({f: c for f, c in cams.items() if f.endswith("-0.mp4")}, open(os.path.join(v, "judge", "camera.json"), "w"))
+        judge.Client = factory(lambda i: False)
+        assert judge.evaluate(v, cfg_path, log=lambda m: None, camera=False) == 0
+        sent = json.dumps([m for _, msgs in clients["last"].calls for m in msgs], ensure_ascii=False)
+        assert make_core.ONE_SHOT[0] not in sent and entries["t02"]["prompt_en"] in sent
 
         ra, rb = judge_report.build(a), judge_report.build(b)
         sa = {r["dimension"]: r["score"] for r in ra["dimensions"]}
@@ -333,9 +350,48 @@ def check_votes():
         def ask(self, messages, ledger, tag):
             return json.dumps(next(replies)), {"usage": None, "cost": None}
     judge.sample_frames = lambda path, n, side: (["f"] * n, 5.0)
-    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 4, "side": 768, "votes": 3}, lambda rec: None)
+    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 8, "side": 768, "votes": 3}, lambda rec: None)
     assert r["items"]["x.01"]["pass"] is True and r["items"]["x.01"]["votes"] == [True, False, True]
     assert r["items"]["x.02"]["first_frame"] == 5 and r["items"]["x.02"]["pass"] is True
+
+
+def check_reply_values():
+    """Replies are read strictly: JSON true counts as yes, a frame outside the shown frames or a fractional count is
+    not an answer (asked again), and a worse second try does not replace a first reply that had some answers."""
+    assert judge.yes_no(True) is True and judge.yes_no("Yes ") is True and judge.yes_no("false") is False
+    assert judge.yes_no("maybe") is None and judge.yes_no(None) is None and judge.yes_no(1) is None
+    assert judge.yes_no("Yes.") is True and judge.yes_no("No, the cup is red") is False
+    assert judge.yes_no("yesterday") is None and judge.yes_no("nothing") is None
+    assert judge.frame_of({"first_frame": None}, 16) is None and judge.frame_of({}, 16) is None
+    assert judge.as_int(3) == 3 and judge.as_int("3") == 3 and judge.as_int(3.0) == 3
+    assert judge.as_int(2.5) is None and judge.as_int(True) is None and judge.as_int("2 cats") is None
+    assert judge.frame_of({"first_frame": 15}, 16) == 15 and judge.frame_of({"first_frame": -1}, 16) == -1
+    assert judge.frame_of({"first_frame": 16}, 16) is None and judge.frame_of({"first_frame": -2}, 16) is None
+    assert judge.frame_of({"first_frame": True}, 16) is None
+    judged = [{"id": "a"}, {"id": "b"}]
+    assert judge.scorable({"answers": [{"id": "a", "answer": True}, {"id": "b", "answer": "no"}]}, judged, [], [])
+    assert not judge.scorable({"answers": [{"id": "a", "answer": "yes"}, {"id": "b", "answer": "maybe"}]}, judged, [], [])
+    assert not judge.scorable({"events": [{"id": "e", "first_frame": 99}]}, [], [{"id": "e"}], [], 16)
+    assert not judge.scorable({"counts": [{"id": "c", "count": 2.5}]}, [], [], [{"id": "c"}])
+    assert not judge.scorable({"answers": None}, judged, [], []) and not judge.scorable({"answers": ["a"]}, judged, [], [])
+
+    entry = {"id": "y", "prompt_en": "p", "items": [{"id": "y.01", "dim": "visual", "kind": "judge", "q": "a"},
+                                                    {"id": "y.02", "dim": "visual", "kind": "judge", "q": "b"}]}
+    replies = iter(['{"answers": [{"id": "y.01", "answer": true}]}', "sorry, I can't"])
+
+    class C:
+        def ask(self, messages, ledger, tag):
+            return next(replies), {"usage": None, "cost": None}
+    r = judge.judge_video(C(), entry, "v.mp4", None, {"frames": 8, "side": 768, "votes": 1}, lambda rec: None)
+    assert r["items"]["y.01"]["pass"] is True, r["items"]  # kept from the first try, JSON true read as yes
+    assert r["items"]["y.02"]["pass"] is None and len(r["calls"]) == 2
+    assert "format" in judge.settings({"model": "m"}) and judge.redact("Bearer abcdefgh123") == "Bearer ***"
+    # a reply appended after a line that a crash cut off is not glued onto it (and lost)
+    path = os.path.join(tempfile.mkdtemp(), "calls", "v.jsonl")
+    os.makedirs(os.path.dirname(path))
+    open(path, "wb").write('{"key": "k", "dim": "visual", "vote": 0, "reply": "是'.encode()[:-1])  # cut mid-character
+    judge.CallLog(path, "k").add("visual", 0, '{"answers": []}', {}, True)
+    assert judge.CallLog(path, "k").get("visual", 0) is not None
 
 
 if __name__ == "__main__":
@@ -343,6 +399,7 @@ if __name__ == "__main__":
     check_sets()
     check_helpers()
     check_votes()
+    check_reply_values()
     check_pipeline()
     check_resume()
     print("judge tests passed")

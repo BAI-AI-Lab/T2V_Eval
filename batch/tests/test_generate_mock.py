@@ -86,8 +86,11 @@ def batch(*args, env_extra=None, background=False):
 
 def final_states(run):
     last = {}
-    for line in open(f"{TMP}/runs/{run}/manifest.jsonl"):
-        e = json.loads(line)
+    for line in open(f"{TMP}/runs/{run}/manifest.jsonl", encoding="utf-8", errors="replace"):
+        try:
+            e = json.loads(line)
+        except ValueError:  # a line cut off by a crash, skipped like generate.Manifest does
+            continue
         last[e["file"]] = e
     return last
 
@@ -334,8 +337,157 @@ def check_lost_answer():
           "after a kill mid-submit, the rerun finds the job by its key instead of submitting again")
 
 
+def check_review_fixes():
+    """Fixes from the review of #47-#49: a paid job never turns into a failed one, a cut-off manifest line loses
+    nothing, nothing is submitted after a stop, a present video keeps its job id, requeues are capped, and a refused
+    submit is looked up by its key before it counts as failed."""
+    sys.path.insert(0, BATCH)
+    import shutil
+    import threading
+    import generate
+    from adapters import TerminalError
+    from generate import Generator
+    src = os.path.join(f"{TMP}/runs/kill/videos", videos_in("kill")[0])
+    tasks = [{"prompt": "p", "sample": 0, "file": "p-0.mp4", "image": None}]
+    cfg = {"concurrency": 1, "poll_interval_s": 0.05}
+    quiet = lambda m: None  # noqa: E731
+
+    class A:
+        def __init__(self, poll="completed", submit_error=None, lookups=()):
+            self.poll_state, self.submit_error, self.lookups, self.submits = poll, submit_error, list(lookups), []
+
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            if self.submit_error:
+                raise TerminalError(self.submit_error)
+            return f"job-{len(self.submits)}"
+
+        def lookup(self, key):
+            return self.lookups.pop(0) if self.lookups else None
+
+        def poll(self, job_id):
+            return (self.poll_state, {"message": "parallel task over resource pack limit"})
+
+        def requeue(self, body):
+            return True
+
+        def failure_reason(self, body):
+            return "expired"
+
+        def download(self, job_id, body, dest):
+            shutil.copy(src, dest)
+
+    def run_dir(name, *events):
+        d = f"{TMP}/runs/{name}"
+        os.makedirs(d, exist_ok=True)
+        with open(f"{d}/manifest.jsonl", "w") as f:
+            f.write("".join(json.dumps({"t": 1, "file": "p-0.mp4", **e}) + "\n" for e in events))
+        return d
+
+    # 1. a generated video whose job now polls as failed stays download_error, also under --retry-failed
+    d = run_dir("rf-gen", {"event": "generated", "job_id": "J"})
+    a = A(poll="failed")
+    for retry in (False, True):
+        g = Generator(d, a, tasks, cfg, "x", retry_failed=retry, log=quiet)
+        g._backoff = lambda attempt, retry_after: 0.01
+        g.run()
+    st = final_states("rf-gen")["p-0.mp4"]
+    check(st["event"] == "download_error" and st["job_id"] == "J" and not a.submits,
+          "a paid job that later polls as failed is kept as download_error, --retry-failed does not pay again")
+
+    # 2. a line cut off by a crash does not swallow the next event
+    d = run_dir("rf-cut", {"event": "submitted", "job_id": "J"})
+    open(f"{d}/manifest.jsonl", "a").write('{"t": 2, "file": "p-0.mp4", "event": "gen')
+    Generator(d, A(), tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-cut")["p-0.mp4"]
+    check(st["event"] == "completed" and st.get("job_id") == "J", "after a cut-off manifest line the new events are kept")
+
+    # 3. stopped while waiting out a backoff: no submit
+    d = run_dir("rf-stop")
+    a = A()
+    g = Generator(d, a, tasks, cfg, "x", log=quiet)
+    g.pause_until = time.time() + 1.0
+    threading.Timer(0.2, g.stop.set).start()
+    g.run()
+    check(not a.submits, "a stop during a backoff submits nothing more")
+
+    # 4. a present video keeps its job id, so deleting it later means a download, not a new job
+    d = run_dir("rf-keep", {"event": "generated", "job_id": "J", "url": "u"})
+    os.makedirs(f"{d}/videos", exist_ok=True)
+    shutil.copy(src, f"{d}/videos/p-0.mp4")
+    Generator(d, A(), tasks, cfg, "x", log=quiet).reconcile()
+    os.remove(f"{d}/videos/p-0.mp4")
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    check(final_states("rf-keep")["p-0.mp4"]["event"] == "completed" and not a.submits,
+          "a video marked present keeps its job id: deleted later, it is downloaded again, not paid again")
+
+    # 5. a job refused over the concurrency limit again and again is given up after MAX_REQUEUES
+    old_max, generate.MAX_REQUEUES = generate.MAX_REQUEUES, 3
+    try:
+        d = run_dir("rf-cap")
+        a = A(poll="failed")
+        g = Generator(d, a, tasks, cfg, "x", log=quiet)
+        g._backoff = lambda attempt, retry_after: 0.01
+        g.run()
+        check(len(a.submits) == 3 and final_states("rf-cap")["p-0.mp4"]["event"] == "error", "requeues are capped")
+    finally:
+        generate.MAX_REQUEUES = old_max
+
+    # 6. a resubmit with the same key that is refused: look the job up again; not found -> error with the key
+    d = run_dir("rf-dup", {"event": "submitting", "key": "K"})
+    a = A(submit_error="duplicate external_task_id", lookups=[None, "J"])
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-dup")["p-0.mp4"]
+    check(st["event"] == "completed" and st["job_id"] == "J" and a.submits == ["K"],
+          "a refused resubmit finds the job by its key")
+    d = run_dir("rf-dup2", {"event": "submitting", "key": "K"})
+    a = A(submit_error="duplicate external_task_id")
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-dup2")["p-0.mp4"]
+    check(st["event"] == "error" and st.get("key") == "K", "a refused resubmit that can't be found stays error with its key")
+
+    # 6b. a rejection after a 429 is a plain rejection (the 429 means the API took nothing): failed, not error
+    from adapters import TransientError
+
+    class After429(A):
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            if len(self.submits) == 1:
+                raise TransientError("HTTP 429", rate_limited=True)
+            raise TerminalError("content policy")
+    d = run_dir("rf-429")
+    g = Generator(d, After429(), tasks, cfg, "x", log=quiet)
+    g._backoff = lambda attempt, retry_after: 0.01
+    g.run()
+    check(final_states("rf-429")["p-0.mp4"]["event"] == "failed", "a rejection after a 429 is failed, not error")
+    # 6c. refused again and again with the same key (across runs): failed after MAX_REFUSALS
+    d = run_dir("rf-refuse", {"event": "submitting", "key": "K"})
+    events = []
+    for _ in range(generate.MAX_REFUSALS):
+        Generator(d, A(submit_error="duplicate external_task_id"), tasks, cfg, "x", log=quiet).run()
+        events.append(final_states("rf-refuse")["p-0.mp4"]["event"])
+    check(events == ["error"] * (generate.MAX_REFUSALS - 1) + ["failed"],
+          f"a key refused {generate.MAX_REFUSALS} times is failed ({events})")
+    # 2b. a line cut in the middle of a UTF-8 character
+    d = run_dir("rf-utf8", {"event": "submitted", "job_id": "J"})
+    open(f"{d}/manifest.jsonl", "ab").write('{"t": 2, "file": "p-0.mp4", "reason": "失败'.encode()[:-1])
+    Generator(d, A(), tasks, cfg, "x", log=quiet).run()
+    check(final_states("rf-utf8")["p-0.mp4"]["event"] == "completed", "a manifest cut inside a UTF-8 character loads")
+
+    # 7. a first submit answered without a job id: found by its key, not failed
+    d = run_dir("rf-noid")
+    a = A(submit_error="no job id at 'data.id'", lookups=["J"])
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-noid")["p-0.mp4"]
+    check(st["event"] == "completed" and st["job_id"] == "J", "a submit answered without a job id is found by its key")
+
+
 def check_rounds(common, port):
-    """--rounds 1 generates only every prompt's first video; a later generate without it adds the rest."""
+    """--rounds 1 generates only every prompt's first video; a later generate without it adds the rest. A resumed
+    run keeps its own videos-per-prompt when --samples is not given."""
+    r = batch("generate", "--model", "mock", "--suite", "t2v", "--run", "kill")  # created with --samples 2
+    check(r.returncode == 0 and "other options" not in r.stderr, "resuming without --samples keeps the run's count")
     before = stats(port)["creates"]
     r = batch("generate", *common, "--run", "rounds", "--rounds", "1")
     st = final_states("rounds")
@@ -426,6 +578,7 @@ def main():
         check_job_id_kept()
         check_requeue()
         check_lost_answer()
+        check_review_fixes()
         check_one_generate_per_run(common)
         check_rounds(common, port)
     finally:

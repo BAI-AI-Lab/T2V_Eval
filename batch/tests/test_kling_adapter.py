@@ -76,9 +76,9 @@ def main():
     assert client(ok).lookup(None) is None
 
     # out of balance and pack used up come as 429 but must stop the run; concurrency and rate limits are waits
-    for code, err in ((1101, FatalError), (1102, FatalError), (1103, FatalError), (1303, TransientError),
+    for code, err in ((1101, FatalError), (1102, FatalError), (1103, FatalError), (1203, FatalError), (1303, TransientError),
                       (1302, TransientError)):
-        status = 403 if code == 1103 else 429
+        status = {1103: 403, 1203: 404}.get(code, 429)
         try:
             client(Resp(status, {"code": code, "message": "x"})).submit("a cat")
             raise AssertionError(f"{code} did not raise")
