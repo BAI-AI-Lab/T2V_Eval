@@ -64,24 +64,43 @@ def video_dim_scores(entry, result):
     return {d: sum(v) / len(v) for d, v in acc.items()}
 
 
-def clusters(run_dir):
+def current(run_dir, entries, results):
+    """(results to score, stale ones): a result counts only for the video that is there now, the checklist of now
+    and the judge settings of the last judge run; others (an interrupted re-judge under new settings, a replaced or
+    deleted video) are left out and reported."""
+    import judge
+    st = judge.read_json(os.path.join(run_dir, "judge_status.json")) or {}
+    sett = st.get("settings")
+    ok, stale = [], []
+    for r in results:
+        e = entries.get(r.get("prompt_id"))
+        video = os.path.join(run_dir, "videos", r.get("video") or "")
+        fresh = (e is not None and os.path.isfile(video) and r.get("items_hash") == judge.items_hash(e)
+                 and (not sett or r.get("settings") == sett)
+                 and (not r.get("video_sha1") or r["video_sha1"] == judge.file_hash(video)))
+        (ok if fresh else stale).append(r)
+    return ok, stale
+
+
+def clusters(run_dir, with_stale=False):
     meta = json.load(open(os.path.join(run_dir, "run.json")))
     entries = {e["id"]: e for e in json.load(open(meta["full_info"], encoding="utf-8"))}
     rows = collections.defaultdict(list)
-    results = load_results(run_dir)
+    results, stale = current(run_dir, entries, load_results(run_dir))
     for r in results:
         e = entries.get(r.get("prompt_id"))
         if not e:
             continue
         for d, s in video_dim_scores(e, r).items():
             rows[d].append((e["id"], s))
-    return {d: stats.Clusters(v) for d, v in rows.items()}, entries, results
+    out = {d: stats.Clusters(v) for d, v in rows.items()}, entries, results
+    return out + (stale,) if with_stale else out
 
 
 def build(run_dir):
     meta = json.load(open(os.path.join(run_dir, "run.json")))
     suite = meta["suite"]
-    cl, entries, results = clusters(run_dir)
+    cl, entries, results, stale = clusters(run_dir, with_stale=True)
     dims = suites.dims_of(suite, meta["full_info"])
     expected = suites.expected_per_dim(suite, meta["samples"], meta.get("per_dim"), meta["full_info"])
     have = set(os.listdir(os.path.join(run_dir, "videos"))) if os.path.isdir(os.path.join(run_dir, "videos")) else set()
@@ -163,6 +182,7 @@ def build(run_dir):
             "overall_ci": total_ci if totals else None, "overall_keys": OVERALL_KEYS[suite], "dimensions": rows,
             "generation": report.generation_summary(run_dir), "top_fails": top_fails, "per_prompt": per_prompt,
             "vote_agreement": agree[0] / agree[1] if agree[1] else None, "correlations": corr,
+            "stale_results": sorted(r.get("video") or "?" for r in stale),
             "judge": {k: js.get(k) for k in ("judge", "settings", "calls", "cost", "currency", "done", "total", "errors",
                                              "state", "fatal")}}
 
@@ -211,6 +231,10 @@ def markdown(r):
              f"每个视频 {st.get('frames') or '—'} 帧，投票 {st.get('votes') or 1} 次）；{j.get('calls') or 0} 次调用，"
              f"花费 {j.get('cost') or 0:.4f} {j.get('currency') or ''}".rstrip() + ("（按配置里的单价估算）" if j.get("cost") else ""),
              "- " + "；".join(r["nonstandard_reasons"]), ""]
+    if r.get("stale_results"):
+        lines += [f"- **注意**：{len(r['stale_results'])} 个视频的打分结果是旧的（judge 设置、检查表或视频本身变了，"
+                  f"或视频已删除），没有算进分数，重新运行评测会补上：{', '.join(r['stale_results'][:10])}"
+                  + (" ……" if len(r["stale_results"]) > 10 else ""), ""]
     if r["overall"]:
         keys = r["overall_keys"]
         lines += ["| " + " | ".join(f"{n} ↑" for _, n in keys) + " |", "|" + "---|" * len(keys),

@@ -160,7 +160,7 @@
     "id": "i01.18",
     "dim": "physics",
     "kind": "judge",
-    "q": "The bike's wheels rotate as it rolls.",
+    "q": "When the bike rolls, its wheels rotate.",
     "zh": "平衡车滑行时车轮在转",
     "source": "prompt"
    },
@@ -992,8 +992,8 @@
     "id": "i05.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -1686,7 +1686,7 @@
     "id": "i08.18",
     "dim": "physics",
     "kind": "judge",
-    "q": "The seagull's wings flap as it flies.",
+    "q": "When the seagull flies, its wings flap.",
     "zh": "海鸥飞行时在扇动翅膀",
     "source": "prompt"
    },
@@ -1864,8 +1864,8 @@
     "id": "i09.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -2073,8 +2073,8 @@
     "id": "i10.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -2493,8 +2493,8 @@
     "id": "i12.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -2695,8 +2695,8 @@
     "id": "i13.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -2759,8 +2759,8 @@
     "id": "i13.20",
     "dim": "physics",
     "kind": "judge",
-    "q": "The liquid level in the cup rises instead of staying the same or vanishing.",
-    "zh": "杯中液面上升，没有不变或消失",
+    "q": "When liquid is poured, the level in the cup rises instead of staying the same or vanishing.",
+    "zh": "倒的时候杯中液面上升，没有不变或消失",
     "source": "prompt"
    },
    {
@@ -2929,8 +2929,8 @@
     "id": "i14.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -3769,8 +3769,8 @@
     "id": "i18.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -3979,8 +3979,8 @@
     "id": "i19.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -4236,8 +4236,8 @@
     "id": "i20.17",
     "dim": "physics",
     "kind": "judge",
-    "q": "The smoke gradually spreads and fades as it rises.",
-    "zh": "烟在上升过程中逐渐扩散变淡",
+    "q": "When the smoke rises, it gradually spreads and fades.",
+    "zh": "烟上升时逐渐扩散变淡",
     "source": "prompt"
    },
    {

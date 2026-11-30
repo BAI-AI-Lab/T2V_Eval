@@ -1774,8 +1774,8 @@
     "id": "t08.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -2530,8 +2530,8 @@
     "id": "t11.19",
     "dim": "physics",
     "kind": "judge",
-    "q": "The seagulls flap their wings to fly.",
-    "zh": "海鸥扇动翅膀飞行",
+    "q": "When the seagulls fly, they flap their wings.",
+    "zh": "海鸥飞行时扇动翅膀",
     "source": "prompt"
    },
    {
@@ -2768,8 +2768,8 @@
     "id": "t12.19",
     "dim": "physics",
     "kind": "judge",
-    "q": "The bicycle wheels turn as she moves.",
-    "zh": "她前进时车轮在转",
+    "q": "When she rides, the bicycle wheels turn.",
+    "zh": "她骑行时车轮在转",
     "source": "prompt"
    },
    {
@@ -2950,8 +2950,8 @@
     "id": "t13.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -3260,8 +3260,8 @@
     "id": "t14.20",
     "dim": "physics",
     "kind": "judge",
-    "q": "The hooves touch the ground in a running rhythm instead of gliding.",
-    "zh": "马蹄按奔跑节奏着地，不是滑行",
+    "q": "When the horse runs, its hooves touch the ground in a running rhythm instead of gliding.",
+    "zh": "马奔跑时马蹄按节奏着地，不是滑行",
     "source": "prompt"
    },
    {
@@ -3418,8 +3418,8 @@
     "id": "t15.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
@@ -3898,8 +3898,8 @@
     "id": "t17.12",
     "dim": "motion",
     "kind": "judge",
-    "q": "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-    "zh": "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动",
+    "q": "The small motions described are visible, and apart from them the scene stays calm, without large unrequested movements.",
+    "zh": "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动",
     "source": "generic"
    },
    {
