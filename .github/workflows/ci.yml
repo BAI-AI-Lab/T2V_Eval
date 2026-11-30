@@ -64,6 +64,8 @@ jobs:
         run: python batch/tests/test_composite.py
       - name: Core prompt sets and judge pipeline (scripted judge, committed files up to date)
         run: python batch/tests/test_judge.py
+      - name: Kling adapter (offline)
+        run: python batch/tests/test_kling_adapter.py
       - name: Agent harness (confidence sequences, sampling, planner format, run results)
         run: python evaluation_agent/tests/test_harness.py
       - name: Agent regression suite grading (synthetic transcripts)

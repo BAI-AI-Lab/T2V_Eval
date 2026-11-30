@@ -200,7 +200,14 @@ class Generator:
                     self._wait_pause()
                     status, body = self.adapter.poll(job_id)
                 if status == "failed":
-                    self.manifest.write(t["file"], "failed", job_id=job_id, reason=self.adapter.failure_reason(body))
+                    reason = self.adapter.failure_reason(body)
+                    if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
+                        self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
+                        job_id, st = None, None
+                        self._rl_waits += 1
+                        self._sleep(self._backoff(min(self._rl_waits, 6), None))
+                        continue
+                    self.manifest.write(t["file"], "failed", job_id=job_id, reason=reason)
                     return self._count("new_failed")
                 # paid for from here on: record it before anything else can go wrong
                 self.manifest.write(t["file"], "generated", job_id=job_id, url=self._result_url(body))
@@ -234,6 +241,14 @@ class Generator:
                                         reason=str(e)[:300])
                 return self._count("interrupted")
         return self._count("interrupted")
+
+    def _requeue(self, body):
+        """The adapter says this failed job never started (it isn't billed), so submit it again instead of failing."""
+        f = getattr(self.adapter, "requeue", None)  # custom adapters may not have it
+        try:
+            return bool(f and f(body))
+        except Exception:
+            return False
 
     def _result_url(self, body):
         get = getattr(self.adapter, "result_url", None)  # custom adapters may not have it

@@ -5,6 +5,13 @@ Gateways that call themselves OpenAI-compatible often differ in the details, so 
 (see models.example/): request_format (multipart | json), paths, the response fields holding the job id, status,
 error and result URL, the status words, the per-kind fields (t2v / i2v, e.g. seconds and size, passed through
 as given), how the input image is sent (i2v.image_field, i2v.image_mode file | data_url), extra_fields, headers.
+
+APIs with their own JSON layout (e.g. Kling: models.example/kling-4.0.json) give per kind a "path" and a "body"
+template; the strings "{prompt}", "{image_base64}" and "{image_data_url}" in it are filled in, and nothing else
+(not even "model") is sent. "fatal_codes" lists the error codes in the response's "code_field" that mean no
+balance or no access, so the run stops instead of waiting (Kling sends "out of balance" as HTTP 429).
+"requeue_failures" lists error texts of failed jobs that never started (Kling may accept a job over the account's
+concurrency and fail it seconds later, unbilled); those are submitted again instead of counted as failed.
 """
 import base64
 import json
@@ -30,9 +37,12 @@ DEFAULTS = {
     "extra_fields": {},
     "t2v": {},
     "i2v": {},
+    "fatal_codes": [],
+    "requeue_failures": [],        # parts of a failed job's error that mean it never started, e.g. over the concurrency
+    "code_field": "code",
     "timeout_s": 60,
 }
-I2V_KEYS = ("image_field", "image_mode", "image_wrap")
+KIND_KEYS = ("image_field", "image_mode", "image_wrap", "path", "body")
 
 
 class TransientError(Exception):
@@ -99,6 +109,8 @@ class OpenAIVideo:
             r = self._session().request(method, url, headers={**self._headers(auth), **kw.pop("headers", {})}, **kw)
         except (requests.ConnectionError, requests.Timeout) as e:
             raise TransientError(f"{type(e).__name__}: {e}") from e
+        if r.status_code >= 400 and self._fatal_code(r):
+            raise FatalError(f"HTTP {r.status_code}: {r.text[:500]}")
         if r.status_code == 429 or r.status_code >= 500 or r.status_code == 408:
             ra = r.headers.get("Retry-After")
             raise TransientError(f"HTTP {r.status_code}: {r.text[:300]}",
@@ -109,6 +121,15 @@ class OpenAIVideo:
         if r.status_code >= 400:
             raise TerminalError(f"HTTP {r.status_code}: {r.text[:500]}")
         return r
+
+    def _fatal_code(self, r):
+        if not self.cfg["fatal_codes"]:
+            return False
+        try:
+            code = dig(r.json(), self.cfg["code_field"])
+        except ValueError:
+            return False
+        return code is not None and str(code) in {str(c) for c in self.cfg["fatal_codes"]}
 
     def _url(self, name, job_id=None):
         return self.base + self.cfg["paths"][name].format(id=job_id)
@@ -125,23 +146,26 @@ class OpenAIVideo:
         kind = "i2v" if image else "t2v"
         kind_cfg = self.cfg[kind]
         fields = {"model": self.cfg["model"], "prompt": prompt, **self.cfg["extra_fields"],
-                  **{k: v for k, v in kind_cfg.items() if k not in I2V_KEYS}}
+                  **{k: v for k, v in kind_cfg.items() if k not in KIND_KEYS}}
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
         img_field = kind_cfg.get("image_field", "input_reference")
         mode = kind_cfg.get("image_mode", "file")
-        if self.cfg["request_format"] == "json":
+        create = self.base + kind_cfg["path"] if kind_cfg.get("path") else self._url("create")
+        if kind_cfg.get("body") is not None:
+            r = self._request("POST", create, json=templated(kind_cfg["body"], prompt, image), headers=headers)
+        elif self.cfg["request_format"] == "json":
             body = dict(fields)
             if image:
                 url = data_url(image)
                 body[img_field] = {"image_url": url} if kind_cfg.get("image_wrap", True) else url
-            r = self._request("POST", self._url("create"), json=body, headers=headers)
+            r = self._request("POST", create, json=body, headers=headers)
         else:
             parts = {k: (None, v if isinstance(v, str) else json.dumps(v)) for k, v in fields.items()}
             if image and mode == "file":
                 parts[img_field] = (os.path.basename(image), open(image, "rb").read(), mime(image))
             elif image:
                 parts[img_field] = (None, data_url(image))
-            r = self._request("POST", self._url("create"), files=parts, headers=headers)
+            r = self._request("POST", create, files=parts, headers=headers)
         body = self._json(r)
         job_id = dig(body, self.cfg["id_field"])
         if not job_id:
@@ -166,6 +190,11 @@ class OpenAIVideo:
         url = dig(body, self.cfg["result_url_field"]) if self.cfg["result_url_field"] else None
         return url if isinstance(url, str) else None
 
+    def requeue(self, body):
+        """True when a failed job was refused before it started (not billed): the generator submits it again."""
+        msg = str(dig(body, self.cfg["error_field"]) or "")
+        return any(m in msg for m in self.cfg["requeue_failures"])
+
     def failure_reason(self, body):
         return describe_error(dig(body, self.cfg["error_field"])) or f"status {dig(body, self.cfg['status_field'])}"
 
@@ -182,6 +211,24 @@ class OpenAIVideo:
         with open(dest, "wb") as f:
             for chunk in r.iter_content(1 << 20):
                 f.write(chunk)
+
+
+def templated(template, prompt, image=None):
+    """The body template with "{prompt}", "{image_base64}" and "{image_data_url}" (whole strings) filled in."""
+    values = {"{prompt}": prompt}
+    if image:
+        raw = base64.b64encode(open(image, "rb").read()).decode()
+        values.update({"{image_base64}": raw, "{image_data_url}": f"data:{mime(image)};base64,{raw}"})
+
+    def fill(v):
+        if isinstance(v, dict):
+            return {k: fill(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [fill(x) for x in v]
+        if isinstance(v, str) and v.startswith("{image_") and v not in values:
+            raise TerminalError(f"the body template needs an input image for {v}")
+        return values.get(v, v) if isinstance(v, str) else v
+    return fill(template)
 
 
 def mime(path):

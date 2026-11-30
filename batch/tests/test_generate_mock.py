@@ -227,6 +227,65 @@ def check_job_id_kept():
           "the rerun finishes that job without submitting it again")
 
 
+def check_requeue():
+    """A job the API refused to start (failed as over the concurrency limit, not billed) is submitted again;
+    any other failure stays failed."""
+    sys.path.insert(0, BATCH)
+    import shutil
+    from generate import Generator
+    src = os.path.join(f"{TMP}/runs/kill/videos", videos_in("kill")[0])
+
+    class Adapter:
+        creates = 0
+
+        def submit(self, prompt, image=None, idempotency_key=None):
+            Adapter.creates += 1
+            return f"{prompt}-job-{Adapter.creates}"
+
+        def poll(self, job_id):
+            if job_id == "busy-job-1":
+                return "failed", {"message": "parallel task over resource pack limit"}
+            if job_id.startswith("bad-"):
+                return "failed", {"message": "content policy"}
+            return "completed", {}
+
+        def requeue(self, body):
+            return "parallel task" in body["message"]
+
+        def failure_reason(self, body):
+            return body["message"]
+
+        def download(self, job_id, body, dest):
+            shutil.copy(src, dest)
+
+    d = f"{TMP}/runs/requeue"
+    tasks = [{"prompt": "busy", "sample": 0, "file": "busy-0.mp4", "image": None},
+             {"prompt": "bad", "sample": 0, "file": "bad-0.mp4", "image": None}]
+    gen = Generator(d, Adapter(), tasks, {"concurrency": 1, "poll_interval_s": 0.1}, "requeue", log=lambda m: None)
+    gen._backoff = lambda attempt, retry_after: 0.1
+    gen.run()
+    st = final_states("requeue")
+    events = [json.loads(line)["event"] for line in open(f"{d}/manifest.jsonl") if '"busy-0.mp4"' in line]
+    check(st["busy-0.mp4"]["event"] == "completed" and "requeued" in events and Adapter.creates == 3,
+          "a job refused over the concurrency limit is submitted again and completes")
+    check(st["bad-0.mp4"]["event"] == "failed", "other failures stay failed")
+
+
+def check_one_generate_per_run(common):
+    """A second generate on a run that is already generating exits (code 5) instead of submitting the same videos."""
+    import fcntl
+    lines = sum(1 for _ in open(f"{TMP}/runs/kill/manifest.jsonl"))
+    lock = open(f"{TMP}/runs/kill/.generate.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        r = batch("generate", *common, "--run", "kill")
+        check(r.returncode == 5 and "already running" in r.stderr, "a second generate on the same run is refused")
+        check(sum(1 for _ in open(f"{TMP}/runs/kill/manifest.jsonl")) == lines, "and writes nothing")
+    finally:
+        lock.close()
+    check(batch("generate", *common, "--run", "kill").returncode == 0, "it runs once the first one is gone")
+
+
 def main():
     write_suite()
     mock, port = start_mock()
@@ -289,6 +348,8 @@ def main():
 
         check_downloads(port)
         check_job_id_kept()
+        check_requeue()
+        check_one_generate_per_run(common)
     finally:
         mock.terminate()
 

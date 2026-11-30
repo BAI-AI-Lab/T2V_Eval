@@ -26,7 +26,7 @@ so. A judge run that stops (kill, crash, no balance) resumes with only the calls
 
 Exit codes of generate / run: 0 all videos done (or failed for good), 1 some not finished (rerun to continue),
 2 needs --yes, 3 stopped on a key / balance / permission error or on downloads that keep failing, 4 stopped by
-request (STOP file or Ctrl-C).
+request (STOP file or Ctrl-C), 5 another generate is already running on the same run.
 """
 import argparse
 import json
@@ -222,6 +222,14 @@ def cmd_generate(args):
             print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
             return 2
         d, meta = open_run(args, create=True)
+    import fcntl
+    lock = open(os.path.join(d, ".generate.lock"), "w")  # held until this process exits
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print(f"another generate is already running on {meta['run']}: two at once could pay twice for a video",
+              file=sys.stderr)
+        return 5
     log = logger(os.path.join(d, "logs", "generate.log"))
     gen, cfg = make_generator(d, meta, args.retry_failed, log, args.resubmit_lost)
     gen.reconcile()
@@ -318,7 +326,7 @@ def cmd_compare(args):
 def cmd_run(args):
     args.run = args.run or default_run(args)
     rc = cmd_generate(args)
-    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request
+    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request, 5: already running
         return rc
     rc = cmd_evaluate(args)
     cmd_report(args)

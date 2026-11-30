@@ -25,6 +25,8 @@
 
 不用网页也可以：把 [`models.example/openai_compatible.json`](models.example/openai_compatible.json) 复制成服务器上的 `/etc/t2v_eval/models/<名称>.json` 填好，key 以 `<api_key_env>=...` 写进 `secrets.env`。`t2v-batch models` 列出已有的配置。
 
+请求体和 OpenAI 格式完全不同的平台，可以按类型（`t2v` / `i2v`）写 `path` 和 `body` 模板，模板里的 `"{prompt}"`、`"{image_base64}"`、`"{image_data_url}"` 会被替换，其余原样发送。`fatal_codes` 列出返回体 `code` 里表示“没余额、没权限”的错误码，遇到就整批停下，不会一直等。现成的例子是可灵官方 API：[`models.example/kling-4.0.json`](models.example/kling-4.0.json)（720p、10 秒，文生视频 16:9，图生视频用首帧图）。
+
 ## 2. 先估算，再小规模试跑
 网页上：选模型 →「填入试跑设置」→「估算」→「开始」。命令行：
 ```bash
@@ -137,6 +139,7 @@ cp models.example/mock.json /etc/t2v_eval/models/mock.json   # key：MOCK_VIDEO_
 t2v-batch run --model mock --suite t2v --per-dim 2 --samples 2
 ```
 `python tests/test_generate_mock.py` 不需要 GPU，检查生成的安全规则（包括各种下载故障之后每个视频只付一次钱），CI 每次都会跑。
+`python tests/test_kling_adapter.py` 离线检查可灵配置拼出的请求、查询结果的解析，以及哪些错误码会停下整批。
 `python tests/test_judge.py` 用脚本化的假 judge 跑完核心题库的打分、报告和对比（不联网、不需要 GPU），也检查题库文件是不是 `make_core.py` 的最新输出，以及 judge 中途出错、余额不足、结果文件损坏、视频换了之后的续跑（只补缺的调用）。
 
 ## 已知限制
