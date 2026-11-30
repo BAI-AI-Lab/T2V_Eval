@@ -223,7 +223,8 @@
    }
   ],
   "image_name": "a little girl wearing a purple helmet riding a blue bike.jpg",
-  "image_type": "single-human"
+  "image_type": "single-human",
+  "judge_prompt_en": "The toddler in the purple helmet pushes off with both feet and rolls the light blue balance bike slowly to the right along the path, glancing down at the front wheel, while a few leaves fall from the hedge behind her. The camera pans right to follow her."
  },
  {
   "id": "i02",
@@ -441,7 +442,8 @@
    }
   ],
   "image_name": "a man swinging a tennis racquet at a tennis ball.jpg",
-  "image_type": "single-human"
+  "image_type": "single-human",
+  "judge_prompt_en": "The player swings the racket forward, hits the tennis ball with a clean forehand, and the ball flies away to the right over the net; he then steps back into a ready stance. The camera pans right to follow the ball."
  },
  {
   "id": "i03",
@@ -667,7 +669,8 @@
    }
   ],
   "image_name": "a little boy jumping in the air over a puddle of water.jpg",
-  "image_type": "single-human"
+  "image_type": "single-human",
+  "judge_prompt_en": "The boy in the yellow raincoat lands with both boots in the puddle, sending muddy water splashing outward, then jumps again, while a gray cat runs across the alley behind him from left to right. The camera is static."
  },
  {
   "id": "i04",
@@ -877,7 +880,8 @@
    }
   ],
   "image_name": "a man and a woman walking under an umbrella next to a brick wall.jpg",
-  "image_type": "multiple-human"
+  "image_type": "multiple-human",
+  "judge_prompt_en": "The two people keep walking to the right under the teal umbrella along the brick wall as light rain begins to fall, with raindrops streaking down and the pavement slowly darkening. The camera pans right to follow them."
  },
  {
   "id": "i05",
@@ -1095,7 +1099,8 @@
    }
   ],
   "image_name": "an older woman and a young girl are knitting together.jpg",
-  "image_type": "multiple-human"
+  "image_type": "multiple-human",
+  "judge_prompt_en": "The grandmother guides the girl's hands as they knit together; the girl pulls the pink yarn, both of them laugh, and a ball of pink yarn rolls off the sofa onto the floor. The camera slowly zooms in on their hands."
  },
  {
   "id": "i06",
@@ -1321,7 +1326,8 @@
    }
   ],
   "image_name": "a dog carrying a soccer ball in its mouth.jpg",
-  "image_type": "animal"
+  "image_type": "animal",
+  "judge_prompt_en": "The dog drops the soccer ball, which bounces twice on the grass and rolls toward the camera, and then the dog chases after it. The camera is static."
  },
  {
   "id": "i07",
@@ -1523,7 +1529,8 @@
    }
   ],
   "image_name": "a red panda eating bamboo in a zoo.jpg",
-  "image_type": "animal"
+  "image_type": "animal",
+  "judge_prompt_en": "The red panda chews the bamboo leaves, then turns its head to the left and looks straight into the camera, while the released bamboo stalk sways back and forth. The camera slowly zooms out, revealing more of the green forest around it."
  },
  {
   "id": "i08",
@@ -1749,7 +1756,8 @@
    }
   ],
   "image_name": "a seagull is flying towards a person's hand.jpg",
-  "image_type": "animal"
+  "image_type": "animal",
+  "judge_prompt_en": "The seagull flaps its wings, swoops down, and snatches the bread from the person's open hand, then flies off to the left over the lake. The camera is static."
  },
  {
   "id": "i09",
@@ -1959,7 +1967,8 @@
    }
   ],
   "image_name": "an alley way in an old european city.jpg",
-  "image_type": "architecture"
+  "image_type": "architecture",
+  "judge_prompt_en": "A woman in a red coat walks up the stone steps from the bottom of the frame into the alley, away from the camera, while the ivy leaves rustle in the breeze. The camera slowly tilts up toward the cloudy sky."
  },
  {
   "id": "i10",
@@ -2168,7 +2177,8 @@
    }
   ],
   "image_name": "the town of hallstatt is surrounded by mountains and water.jpg",
-  "image_type": "architecture"
+  "image_type": "architecture",
+  "judge_prompt_en": "A small white ferry glides across the lake from right to left, leaving a V-shaped wake behind it, while smoke drifts from a chimney in the village. The camera slowly pans left."
  },
  {
   "id": "i11",
@@ -2378,7 +2388,8 @@
    }
   ],
   "image_name": "two people in a canoe on a lake with mountains in the background.jpg",
-  "image_type": "scenery"
+  "image_type": "scenery",
+  "judge_prompt_en": "The two people in the canoe paddle steadily toward the right of the frame, their paddles dipping in and out of the water and sending ripples across the mirror-like lake, while a white heron takes off from the water near the shore. The camera slowly zooms in."
  },
  {
   "id": "i12",
@@ -2580,7 +2591,8 @@
    }
   ],
   "image_name": "a group of hot air balloons flying over a valley.jpg",
-  "image_type": "scenery"
+  "image_type": "scenery",
+  "judge_prompt_en": "The hot air balloons rise slowly and drift to the right over the valley, and the burner of the nearest balloon flares with a bright orange flame. The camera slowly tilts down toward the valley floor."
  },
  {
   "id": "i13",
@@ -2814,7 +2826,8 @@
    }
   ],
   "image_name": "A person is pouring water into a teacup.jpg",
-  "image_type": "food"
+  "image_type": "food",
+  "judge_prompt_en": "Hot water keeps pouring from the copper kettle into the white teacup, the tea leaves swirl, and the cup fills with amber tea until the pouring stops, while steam rises from the cup. The camera is static."
  },
  {
   "id": "i14",
@@ -3032,7 +3045,8 @@
    }
   ],
   "image_name": "Chopsticks are picking up noodles from the bowl.jpg",
-  "image_type": "food"
+  "image_type": "food",
+  "judge_prompt_en": "The chopsticks lift the noodles higher out of the bowl, broth drips from the noodles back into the bowl, and then the noodles are lowered back into the soup. The camera slowly zooms in."
  },
  {
   "id": "i15",
@@ -3250,7 +3264,8 @@
    }
   ],
   "image_name": "a red and white tram traveling down a snowy street.jpg",
-  "image_type": "transportation"
+  "image_type": "transportation",
+  "judge_prompt_en": "The red and white tram moves toward the camera along the snowy street with its headlights glowing, as heavy snow keeps falling and a pedestrian with a black umbrella crosses the street behind the tram from left to right. The camera slowly tilts down."
  },
  {
   "id": "i16",
@@ -3452,7 +3467,8 @@
    }
   ],
   "image_name": "a blue fishing boat is navigating in the ocean next to a cruise ship.jpg",
-  "image_type": "transportation"
+  "image_type": "transportation",
+  "judge_prompt_en": "The blue fishing boat sails slowly to the left across the golden sea, gently rocking on the waves, while the seagulls circle around it and one of them dives into the water. The cruise ship in the background stays in place. The camera pans left to follow the boat."
  },
  {
   "id": "i17",
@@ -3654,7 +3670,8 @@
    }
   ],
   "image_name": "a dandelion blowing in the wind.jpg",
-  "image_type": "plant"
+  "image_type": "plant",
+  "judge_prompt_en": "A gust of wind blows across the dandelion and more seeds detach from the seed head, floating up and to the right into the blue sky, while the stem bends and springs back. The camera slowly zooms out."
  },
  {
   "id": "i18",
@@ -3864,7 +3881,8 @@
    }
   ],
   "image_name": "a living room with a christmas tree and a rocking chair.jpg",
-  "image_type": "indoor"
+  "image_type": "indoor",
+  "judge_prompt_en": "The empty rocking chair starts rocking gently back and forth, the Christmas tree lights begin to twinkle, and a fire is lit in the fireplace with flames dancing. The camera slowly pans right across the room."
  },
  {
   "id": "i19",
@@ -4082,7 +4100,8 @@
    }
   ],
   "image_name": "a snowman wearing a santa hat and scarf.jpg",
-  "image_type": "other"
+  "image_type": "other",
+  "judge_prompt_en": "Snow starts falling around the snowman, its red scarf flutters in the wind, and a small robin flies in and lands on top of its Santa hat. The camera is static."
  },
  {
   "id": "i20",
@@ -4267,6 +4286,7 @@
    }
   ],
   "image_name": "a blue and white smoke is swirly in the dark.jpg",
-  "image_type": "abstract"
+  "image_type": "abstract",
+  "judge_prompt_en": "The blue and white smoke curls and rises slowly upward, the swirls stretching thin and dissolving into the darkness, while a new thin wisp drifts in from the bottom left. The camera slowly tilts up, following the smoke."
  }
 ]

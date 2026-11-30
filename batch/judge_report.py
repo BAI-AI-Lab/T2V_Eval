@@ -276,7 +276,8 @@ def compare(run_a, run_b):
     warnings = []
     if ma.get("full_info") != mb.get("full_info"):
         warnings.append(f"两个运行的题库不同：A {suites.prompt_set_name(ma.get('full_info'))}，"
-                        f"B {suites.prompt_set_name(mb.get('full_info'))}")
+                        f"B {suites.prompt_set_name(mb.get('full_info'))}。差值里包含题库（提示词）改动的影响，"
+                        f"不能当作两个模型的差距")
     sa, sb = ({}, {})
     for d, s in ((run_a, sa), (run_b, sb)):
         p = os.path.join(d, "judge_status.json")

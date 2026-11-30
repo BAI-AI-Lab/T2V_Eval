@@ -242,7 +242,8 @@
    "subject": "human",
    "scene": "indoor",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "In a bright modern kitchen, a woman in a yellow apron cracks an egg into a glass bowl that stands to the left of a red frying pan, then whisks the egg with a fork. The camera stays static at counter height."
  },
  {
   "id": "t02",
@@ -473,7 +474,8 @@
    "subject": "human",
    "scene": "urban",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "Two children in red raincoats and blue rubber boots run from left to right along a wet cobblestone street at dusk, splashing through puddles, while warm shop lights reflect in the water. The camera pans right to follow them."
  },
  {
   "id": "t03",
@@ -718,7 +720,8 @@
    "subject": "animal",
    "scene": "park",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "A golden retriever leaps to catch a green frisbee in mid-air above a grassy park lawn, then lands and trots back toward a man in a gray hoodie who stands beside an oak tree on the right side of the frame. The camera is static."
  },
  {
   "id": "t04",
@@ -955,7 +958,8 @@
    "subject": "vehicle",
    "scene": "urban night",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "At night on a rain-soaked city intersection, a yellow taxi stops at a red traffic light while a cyclist in a white helmet rides past in front of it from right to left, and neon signs reflect on the wet asphalt. The camera slowly tilts up to reveal tall skyscrapers."
  },
  {
   "id": "t05",
@@ -1168,7 +1172,8 @@
    "subject": "nature",
    "scene": "coast",
    "difficulty": "easy"
-  }
+  },
+  "judge_prompt_en": "Ocean waves crash against black volcanic rocks on a rugged coastline, throwing white spray into the air, while a lighthouse with red and white stripes stands on the cliff on the right. The camera slowly zooms out."
  },
  {
   "id": "t06",
@@ -1405,7 +1410,8 @@
    "subject": "animal",
    "scene": "forest",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "A watercolor painting style animation of a small red fox walking from right to left through a snowy birch forest, leaving footprints in the snow, then stopping to look up at a black crow perched on a branch above it. The camera pans left."
  },
  {
   "id": "t07",
@@ -1652,7 +1658,8 @@
    "subject": "human",
    "scene": "indoor gym",
    "difficulty": "hard"
-  }
+  },
+  "judge_prompt_en": "In an indoor gym, a tall player in a green jersey dribbles a basketball twice, then jumps and shoots, and the ball arcs through the air and drops through the hoop, while a second player in a white jersey stands on the left side of the frame. The camera is static."
  },
  {
   "id": "t08",
@@ -1873,7 +1880,8 @@
    "subject": "hand and objects",
    "scene": "indoor table",
    "difficulty": "easy"
-  }
+  },
+  "judge_prompt_en": "Close-up of a hand pouring hot coffee from a silver kettle into a white ceramic mug on a wooden table, with steam rising from the mug and a croissant on a plate to the right of the mug. The camera slowly zooms in."
  },
  {
   "id": "t09",
@@ -2112,7 +2120,8 @@
    "subject": "animal",
    "scene": "ice",
    "difficulty": "hard"
-  }
+  },
+  "judge_prompt_en": "Claymation style: three small penguins slide one after another on their bellies down an icy slope into blue water, each making a splash, while a large orange sun sets behind an iceberg. The camera tilts down to follow them."
  },
  {
   "id": "t10",
@@ -2349,7 +2358,8 @@
    "subject": "human",
    "scene": "stage",
    "difficulty": "hard"
-  }
+  },
+  "judge_prompt_en": "A ballet dancer in a white tutu performs a slow pirouette on a dark theater stage under a single spotlight, then extends one leg back into an arabesque, while a black grand piano stands at the left edge of the stage. The camera pans left."
  },
  {
   "id": "t11",
@@ -2586,7 +2596,8 @@
    "subject": "animal",
    "scene": "harbor",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "A flock of white seagulls flies over a busy harbor with colorful fishing boats; one seagull swoops down and lands on a wooden post in the foreground while the others keep flying toward the open sea. The camera tilts down."
  },
  {
   "id": "t12",
@@ -2823,7 +2834,8 @@
    "subject": "human",
    "scene": "road",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "Anime style: a girl with short blue hair and a red scarf rides a bicycle down a hillside road lined with cherry blossom trees, as pink petals blow across the scene from right to left. The camera is static as she passes by."
  },
  {
   "id": "t13",
@@ -3068,7 +3080,8 @@
    "subject": "human",
    "scene": "office",
    "difficulty": "easy"
-  }
+  },
+  "judge_prompt_en": "In a sunlit office, a man in a navy suit standing on the left hands a blue folder to a woman sitting at a desk on the right; she opens the folder and nods. A potted plant stands on the desk next to a silver laptop. The camera slowly pans right."
  },
  {
   "id": "t14",
@@ -3289,7 +3302,8 @@
    "subject": "animal",
    "scene": "beach",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "A black horse gallops from right to left along the edge of the sea on a sandy beach at sunrise, kicking up wet sand and water droplets, while seagulls fly in the background. The camera pans left to follow the horse."
  },
  {
   "id": "t15",
@@ -3528,7 +3542,8 @@
    "subject": "objects",
    "scene": "still life",
    "difficulty": "easy"
-  }
+  },
+  "judge_prompt_en": "On a dark wooden table, a tall white candle burns to the left of a stack of three old leather books; a soft breeze makes the flame sway and lean to the right, and a thin line of smoke rises. The camera is static."
  },
  {
   "id": "t16",
@@ -3767,7 +3782,8 @@
    "subject": "human",
    "scene": "lake",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "Oil painting style: a small wooden rowboat with two people rowing glides across a calm mountain lake at sunset, leaving spreading ripples behind it, while snow-capped peaks are reflected in the water. The camera slowly zooms out."
  },
  {
   "id": "t17",
@@ -4012,7 +4028,8 @@
    "subject": "robot and plant",
    "scene": "windowsill",
    "difficulty": "easy"
-  }
+  },
+  "judge_prompt_en": "3D cartoon animation style: a small white robot with round blue eyes waters a potted sunflower on a windowsill using a green watering can, and the sunflower slowly turns its head toward the sunlight. The camera slowly zooms in."
  },
  {
   "id": "t18",
@@ -4241,7 +4258,8 @@
    "subject": "vehicle and crowd",
    "scene": "station",
    "difficulty": "medium"
-  }
+  },
+  "judge_prompt_en": "At a busy train station platform, a silver high-speed train pulls in on the left and comes to a stop, while passengers with suitcases wait behind a yellow safety line on the right. The camera slowly tilts up toward the glass roof."
  },
  {
   "id": "t19",
@@ -4478,7 +4496,8 @@
    "subject": "objects",
    "scene": "macro",
    "difficulty": "hard"
-  }
+  },
+  "judge_prompt_en": "Macro shot of an ice cube dropping into a tall glass of orange juice, splashing droplets, sinking briefly and then floating back up to the surface, while a slice of lemon rests on the rim of the glass. The camera slowly zooms in."
  },
  {
   "id": "t20",
@@ -4731,6 +4750,7 @@
    "subject": "human",
    "scene": "skate park",
    "difficulty": "hard"
-  }
+  },
+  "judge_prompt_en": "A skateboarder in a black T-shirt rolls from right to left down a concrete ramp at a skate park, ollies over a small orange traffic cone, and lands cleanly, while graffiti covers the wall behind him. The camera pans left to follow."
  }
 ]

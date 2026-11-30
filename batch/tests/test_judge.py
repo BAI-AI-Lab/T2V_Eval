@@ -44,9 +44,11 @@ def check_sets():
     for suite in ("t2v", "i2v"):  # v2 only adds the one-shot sentence; checklists, ids and images stay the same
         a = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v1"], encoding="utf-8"))
         b = json.load(open(suites.PROMPT_SETS[f"core_{suite}_v2"], encoding="utf-8"))
-        assert [{**e, "prompt_en": None, "prompt_zh": None} for e in a] == [{**e, "prompt_en": None, "prompt_zh": None} for e in b]
+        blank = {"prompt_en": None, "prompt_zh": None, "judge_prompt_en": None}
+        assert [{**e, **blank} for e in a] == [{**e, **blank} for e in b]
         assert all(y["prompt_en"] == f"{x['prompt_en']} {make_core.ONE_SHOT[0]}" and
-                   y["prompt_zh"] == x["prompt_zh"] + make_core.ONE_SHOT[1] for x, y in zip(a, b))
+                   y["prompt_zh"] == x["prompt_zh"] + make_core.ONE_SHOT[1] and
+                   y["judge_prompt_en"] == x["prompt_en"] for x, y in zip(a, b))
     # the VBench lists keep their old file names
     assert not suites.is_judged(suites.PROMPT_SETS["composite_v1"])
 
@@ -166,6 +168,14 @@ def check_pipeline():
         assert all(len(set(v)) <= 2 for v in by_video.values())  # 2 samples per prompt share the prompt id tag
         judge.Client = factory(bad_b)
         assert judge.evaluate(b, cfg_path, log=lambda m: None, camera=False) == 0
+        # v2: the judge is shown the v1 prompt, without the appended "no cuts" sentence
+        v = make_run(root, "V2", "core_t2v_v2", 1, "t2v")
+        os.makedirs(os.path.join(v, "judge"), exist_ok=True)
+        json.dump({f: c for f, c in cams.items() if f.endswith("-0.mp4")}, open(os.path.join(v, "judge", "camera.json"), "w"))
+        judge.Client = factory(lambda i: False)
+        assert judge.evaluate(v, cfg_path, log=lambda m: None, camera=False) == 0
+        sent = json.dumps([m for _, msgs in clients["last"].calls for m in msgs], ensure_ascii=False)
+        assert make_core.ONE_SHOT[0] not in sent and entries["t02"]["prompt_en"] in sent
 
         ra, rb = judge_report.build(a), judge_report.build(b)
         sa = {r["dimension"]: r["score"] for r in ra["dimensions"]}

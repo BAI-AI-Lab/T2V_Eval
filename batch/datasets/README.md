@@ -9,8 +9,8 @@
 | `core_t2v_v2` | `core_t2v_v2.json` | 20 | `core_t2v_v1` 每条提示词末尾加 “One continuous shot, no cuts.”，检查表相同；新的运行用它 |
 | `core_i2v_v2` | `core_i2v_v2.json` | 20 | `core_i2v_v1` 同样加这一句，检查表和输入图相同 |
 
-## 核心题库 core_*_v1（judge 打分）
-由 `make_core.py` 生成（`--check` 检查仓库里的文件是不是最新的）；**审题看 [`core_v1_review.md`](core_v1_review.md)**，里面有维度定义、合并自哪些 VBench 维度、通用检查项，以及每道题的中英文提示词和检查项。
+## 核心题库 core_*_v1 / core_*_v2（judge 打分）
+由 `make_core.py` 生成（`--check` 检查仓库里的文件是不是最新的）；v2 = v1 每条提示词末尾加 “One continuous shot, no cuts.”，judge 看到的仍是 v1 的提示词。**审题看 [`core_v1_review.md`](core_v1_review.md)**（两版共用），里面有维度定义、合并自哪些 VBench 维度、通用检查项，以及每道题的中英文提示词和检查项。
 
 | 维度 | 合并自 | 适用 |
 |---|---|---|

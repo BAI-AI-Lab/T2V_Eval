@@ -1,4 +1,4 @@
-"""Score a run of a core prompt set (datasets/core_*_v1.json) with a judge model and one measuring tool.
+"""Score a run of a core prompt set (datasets/core_*_v*.json) with a judge model and one measuring tool.
 
 Every prompt has a checklist; every item belongs to one dimension and is one of
 - judge:  a yes/no statement the judge model checks against the frames ("yes" means the video passes);
@@ -339,7 +339,7 @@ def judge_video(client, entry, video, image, cfg, ledger, saved=None):
                 votes.append(parse_json(old["reply"]))
                 continue
             q = question(judged, events, image=bool(img), counts=counts,
-                         prompt=entry["prompt_en"] if dim in PROMPT_DIMS else None)
+                         prompt=entry.get("judge_prompt_en") or entry["prompt_en"] if dim in PROMPT_DIMS else None)
             parsed = None
             for attempt in range(2):  # one more try when the reply is not usable JSON or misses items
                 text, rec = client.ask(prefix + [{"role": "user", "content": q}], ledger, f"{entry['id']} {dim}")
