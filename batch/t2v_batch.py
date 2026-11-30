@@ -13,7 +13,8 @@ every dimension with VBench and write a report.
 Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v1 / core_i2v_v1 or a .json path; see
 datasets/), --samples (default 5 as VBench, 4 for the core sets), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time),
---judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash).
+--judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash). Videos are generated round
+by round (every prompt's 1st video, then every 2nd, ...); generate --rounds K stops after the first K rounds.
 
 The core sets (core_t2v_v1, core_i2v_v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
@@ -179,12 +180,14 @@ def describe_plan(meta, gen_plan, cfg):
     return "\n".join(lines), left
 
 
-def make_generator(d, meta, retry_failed=False, log=print, resubmit_lost=False):
+def make_generator(d, meta, retry_failed=False, log=print, resubmit_lost=False, rounds=None):
+    """Videos go round by round: every prompt's 1st video, then every prompt's 2nd, ... so a run stopped early
+    still covers every prompt. rounds=K generates only the first K rounds this time."""
     from adapters import make
     from generate import Generator
     cfg = load_model(meta["model"])
-    return Generator(d, make(cfg, api_key(cfg)), run_tasks(meta), cfg, meta["run"], retry_failed, log,
-                     resubmit_lost), cfg
+    tasks = sorted((t for t in run_tasks(meta) if not rounds or t["sample"] < rounds), key=lambda t: t["sample"])
+    return Generator(d, make(cfg, api_key(cfg)), tasks, cfg, meta["run"], retry_failed, log, resubmit_lost), cfg
 
 
 def cmd_estimate(args):
@@ -195,7 +198,7 @@ def cmd_estimate(args):
     if not os.path.exists(os.path.join(d, "run.json")):  # estimating a new run leaves nothing behind
         scratch = d = tempfile.mkdtemp(prefix="t2v_estimate_")
     try:
-        gen, cfg = make_generator(d, meta)
+        gen, cfg = make_generator(d, meta, rounds=args.rounds)
         gen.reconcile()
         plan = gen.plan()
         text = describe_plan(meta, plan, cfg)[0]
@@ -231,7 +234,7 @@ def cmd_generate(args):
               file=sys.stderr)
         return 5
     log = logger(os.path.join(d, "logs", "generate.log"))
-    gen, cfg = make_generator(d, meta, args.retry_failed, log, args.resubmit_lost)
+    gen, cfg = make_generator(d, meta, args.retry_failed, log, args.resubmit_lost, args.rounds)
     gen.reconcile()
     text, _ = describe_plan(meta, gen.plan(), cfg)
     print(text, flush=True)
@@ -349,6 +352,8 @@ def main():
         p.add_argument("--judge", default=None, help="core sets: judge config name or .json path (default deepseek-flash)")
         p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # same as --prompts <path> (tests)
         p.add_argument("--run", default=None, help="run name or directory")
+        p.add_argument("--rounds", type=int, default=None,
+                       help="generate only the first K videos of each prompt this time (videos go round by round)")
 
     sub.add_parser("models")
     p = sub.add_parser("estimate")

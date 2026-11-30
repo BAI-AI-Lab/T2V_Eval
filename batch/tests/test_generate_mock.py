@@ -271,6 +271,19 @@ def check_requeue():
     check(st["bad-0.mp4"]["event"] == "failed", "other failures stay failed")
 
 
+def check_rounds(common, port):
+    """--rounds 1 generates only every prompt's first video; a later generate without it adds the rest."""
+    before = stats(port)["creates"]
+    r = batch("generate", *common, "--run", "rounds", "--rounds", "1")
+    st = final_states("rounds")
+    check(r.returncode == 0 and st and all(f.endswith("-0.mp4") for f in st), "--rounds 1 makes only the first videos")
+    first = stats(port)["creates"] - before
+    batch("generate", *common, "--run", "rounds")
+    st = final_states("rounds")
+    check(any(f.endswith("-1.mp4") for f in st) and stats(port)["creates"] - before == 2 * first,
+          "the next generate adds the second round, nothing twice")
+
+
 def check_one_generate_per_run(common):
     """A second generate on a run that is already generating exits (code 5) instead of submitting the same videos."""
     import fcntl
@@ -350,6 +363,7 @@ def main():
         check_job_id_kept()
         check_requeue()
         check_one_generate_per_run(common)
+        check_rounds(common, port)
     finally:
         mock.terminate()
 
