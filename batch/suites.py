@@ -11,7 +11,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # prompt lists other than VBench's own, by name (datasets/make_composite.py builds composite_v1)
 PROMPT_SETS = {"composite_v1": os.path.join(HERE, "datasets", "composite_v1.json"),
                # single-aspect twins of the first 5 prompts of each composite type (20 in all), for the pilot in #39
-               "composite_v1_atomic": os.path.join(HERE, "datasets", "composite_v1_atomic.json")}
+               "composite_v1_atomic": os.path.join(HERE, "datasets", "composite_v1_atomic.json"),
+               # core sets (datasets/make_core.py): 20 prompts each with a checklist, scored by a judge model (judge.py)
+               "core_t2v_v1": os.path.join(HERE, "datasets", "core_t2v_v1.json"),
+               "core_i2v_v1": os.path.join(HERE, "datasets", "core_i2v_v1.json")}
+SAMPLES_JUDGED = 4  # default videos per prompt for the judge-scored core sets
+CORE_I2V_RATIO = "16-9"  # the core I2V checklists name things visible in the 16-9 crops
 # I2V input images: <root>/<ratio>/<image_name>
 I2V_IMAGES = os.environ.get("T2V_I2V_IMAGES", f"{VBENCH}/vbench2_beta_i2v/data/crop")
 
@@ -57,8 +62,24 @@ def video_name(prompt, sample):
     return f"{prompt}-{sample}.mp4"
 
 
+def is_judged(full_info):
+    """True for a core prompt set: its entries carry checklists and are scored by judge.py, not by VBench."""
+    if not full_info:
+        return False
+    entries = json.load(open(full_info, encoding="utf-8"))
+    return bool(entries) and "items" in entries[0]
+
+
+def suite_of_prompts(full_info):
+    """'i2v' when the prompt list names input images, else 't2v'."""
+    entries = json.load(open(full_info, encoding="utf-8"))
+    return "i2v" if entries and "image_name" in entries[0] else "t2v"
+
+
 def load_prompts(suite, full_info=None):
-    """[{prompt, dimension: [...], image_name?}], one entry per distinct prompt (the T2V list repeats two)."""
+    """[{prompt, dimension: [...], image_name?, id?}], one entry per distinct prompt (the T2V list repeats two).
+    Core sets have an id per prompt; their videos are named <id>-<i>.mp4, since their prompts are too long for a file
+    name."""
     entries = json.load(open(full_info or default_full_info(suite), encoding="utf-8"))
     merged = {}
     for e in entries:
@@ -66,13 +87,20 @@ def load_prompts(suite, full_info=None):
         for d in e["dimension"]:
             if d not in p["dimension"]:
                 p["dimension"].append(d)
-        if "image_name" in e:
-            p["image_name"] = e["image_name"]
+        for k in ("image_name", "id"):
+            if k in e:
+                p[k] = e[k]
     return list(merged.values())
 
 
 def dims_of(suite, full_info=None):
-    """The suite's dimensions; with a custom prompt list, only those some prompt of the list is scored on."""
+    """The suite's dimensions; with a custom prompt list, only those some prompt of the list is scored on (for a core
+    set: its own dimensions, in the order the list uses)."""
+    if full_info and is_judged(full_info):
+        out = []
+        for e in json.load(open(full_info, encoding="utf-8")):
+            out += [d for d in e["dimension"] if d not in out]
+        return out
     dims = T2V_DIMS if suite == "t2v" else I2V_DIMS
     if not full_info:
         return dims
@@ -80,31 +108,35 @@ def dims_of(suite, full_info=None):
     return [d for d in dims if d in used]
 
 
-def select(prompts, suite, per_dim=None):
+def select(prompts, suite, per_dim=None, full_info=None):
     """All prompts, or the first `per_dim` prompts of every dimension (a quick run that still covers each one)."""
     if not per_dim:
         return prompts
     keep = set()
-    for d in dims_of(suite):
+    for d in dims_of(suite, full_info):
         keep.update(p["prompt"] for p in [p for p in prompts if d in p["dimension"]][:per_dim])
     return [p for p in prompts if p["prompt"] in keep]
 
 
+def file_of(p, sample):
+    return f"{p['id']}-{sample}.mp4" if p.get("id") else video_name(p["prompt"], sample)
+
+
 def tasks(suite, samples, per_dim=None, ratio="16-9", full_info=None, image_root=None):
-    prompts = select(load_prompts(suite, full_info), suite, per_dim)
+    prompts = select(load_prompts(suite, full_info), suite, per_dim, full_info)
     out = []
     for p in prompts:
         image = None
         if suite == "i2v":
             image = os.path.join(image_root or os.path.join(I2V_IMAGES, ratio), p["image_name"])
         for i in range(samples):
-            out.append({"prompt": p["prompt"], "sample": i, "file": video_name(p["prompt"], i), "image": image,
-                        "dimension": p["dimension"]})
+            out.append({"prompt": p["prompt"], "sample": i, "file": file_of(p, i), "image": image,
+                        "dimension": p["dimension"], "prompt_id": p.get("id")})
     return out
 
 
 def expected_per_dim(suite, samples, per_dim=None, full_info=None):
     """dimension -> list of expected video file names, for the coverage table in the report."""
-    prompts = select(load_prompts(suite, full_info), suite, per_dim)
-    return {d: [video_name(p["prompt"], i) for p in prompts if d in p["dimension"] for i in range(samples)]
+    prompts = select(load_prompts(suite, full_info), suite, per_dim, full_info)
+    return {d: [file_of(p, i) for p in prompts if d in p["dimension"] for i in range(samples)]
             for d in dims_of(suite, full_info)}

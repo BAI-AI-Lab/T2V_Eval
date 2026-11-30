@@ -1,0 +1,19 @@
+{
+  "_comment": "Judge for the core prompt sets (batch/judge.py). Copy to /etc/t2v_eval/judges/deepseek-flash.json on the server; the key goes in /etc/t2v_eval/secrets.env as DEEPSEEK_API_KEY=... (or set it in the web UI). Prices are USD per million tokens; DeepSeek bills off-peak rates outside peak_hours_utc on weekdays and all weekend. est_cost_per_video is only for the estimate (measured about 0.003-0.01 per video with 16 frames, effort low).",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-flash",
+  "api_key_env": "DEEPSEEK_API_KEY",
+  "reasoning_effort": "low",
+  "frames": 16,
+  "side": 768,
+  "votes": 1,
+  "concurrency": 4,
+  "timeout_s": 300,
+  "max_retries": 4,
+  "max_tokens": 8000,
+  "price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2},
+  "offpeak_price_per_mtok": {"input": 0.15, "cache_hit": 0.003, "output": 0.6},
+  "peak_hours_utc": [[1, 4], [6, 10]],
+  "currency": "USD",
+  "est_cost_per_video": 0.01
+}

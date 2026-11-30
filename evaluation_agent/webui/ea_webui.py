@@ -558,6 +558,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, batch_api.models())
             if url.path == "/api/batch/runs":
                 return self._send(200, batch_api.runs())
+            if url.path == "/api/batch/judges":
+                return self._send(200, batch_api.judges())
             if len(parts) == 4 and parts[:3] == ["api", "batch", "run"]:
                 return self._send(*batch_api.run_detail(parts[3], clean_log))
             if len(parts) == 5 and parts[:3] == ["api", "batch", "run"] and parts[4] == "report.md":
@@ -612,6 +614,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(*batch_api.delete_run(body))
             if self.path == "/api/batch/compare":
                 return self._send(*batch_api.compare(body))
+            if self.path == "/api/batch/judge_key":
+                return self._send(*batch_api.set_judge_key(body))
             if self.path == "/api/models/save":
                 return self._send(*model_config.save(body))
             if self.path == "/api/models/delete":

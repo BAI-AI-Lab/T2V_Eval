@@ -203,12 +203,15 @@ textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; 
       <div class="grid2">
         <label class="field">被测模型<select id="bModel"></select></label>
         <label class="field">类型<select id="bSuite"><option value="t2v">文生视频 T2V（16 个维度）</option><option value="i2v">图生视频 I2V（9 个维度）</option></select></label>
-        <label class="field">每条提示词的视频数<select id="bSamples"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
+        <label class="field">每条提示词的视频数<select id="bSamples"><option>8</option><option>7</option><option>6</option><option selected>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label>
         <label class="field">每个维度的提示词条数<input id="bPerDim" placeholder="留空 = 全部" inputmode="numeric"></label>
         <label class="field" id="bPromptsWrap">题库<select id="bPrompts">
-          <option value="vbench">VBench 原题（944 条）</option>
-          <option value="composite_v1">组合题 composite_v1（100 条，每条覆盖多个维度）</option>
-          <option value="composite_v1_atomic">组合题拆开的单项题 composite_v1_atomic（试点对照用）</option></select></label>
+          <option value="vbench">VBench 原题（T2V 944 条 / I2V 1118 条）</option>
+          <option value="core_t2v_v1" data-suite="t2v">核心题库 core_t2v_v1（20 条，judge 按 10 个维度打分）</option>
+          <option value="core_i2v_v1" data-suite="i2v" hidden>核心题库 core_i2v_v1（20 条，judge 按 10 个维度打分）</option>
+          <option value="composite_v1" data-suite="t2v">组合题 composite_v1（100 条，每条覆盖多个维度）</option>
+          <option value="composite_v1_atomic" data-suite="t2v">组合题拆开的单项题 composite_v1_atomic（试点对照用）</option></select></label>
+        <label class="field" id="bJudgeWrap" hidden>judge 模型<select id="bJudge"></select><span class="muted small" id="bJudgeNote"></span></label>
         <label class="field" id="bRatioWrap" hidden>输入图比例<select id="bRatio"><option>16-9</option><option>1-1</option><option>8-5</option><option>7-4</option><option>3-2</option></select></label>
         <label class="field">运行名（可选）<input id="bRun" placeholder="默认：模型-类型-时间"></label>
       </div>
@@ -221,6 +224,7 @@ textarea.json { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; 
       <div id="bMsg" class="small" style="margin-top:8px"></div>
       <div class="note">
         全套 = VBench 全部提示词 × 5 个视频（T2V 4720 个，I2V 5590 个），分数可以和排行榜比较。第一次接新 API 先点「填入试跑设置」，确认格式对得上再跑全量。
+        核心题库 = 每套 20 条题，每条带检查表，由 judge 模型按 10 个维度打分（默认每条 4 个视频，T2V/I2V 各 80 个），分数只能和同一题库、同一 judge 的运行比较。
         生成可以随时停，再点「继续」不会重复提交已提交的任务，也不会重复付费。
       </div>
     </section>
@@ -446,17 +450,47 @@ const errHtml = e => `<span style="color:var(--bad)">${esc(e.message)}</span>`;
 function bForm() {
   return {model: $("bModel").value, suite: $("bSuite").value, samples: Number($("bSamples").value),
           per_dim: $("bPerDim").value.trim() || null, ratio: $("bRatio").value, run: $("bRun").value.trim() || null,
-          prompts: $("bSuite").value === "t2v" ? $("bPrompts").value : "vbench"};
+          prompts: $("bPrompts").value, judge: $("bJudge").value || null};
 }
 function bInvalidate() { bEst = null; $("bStart").disabled = true; $("bEstimateBox").innerHTML = ""; }
-for (const id of ["bModel", "bSuite", "bSamples", "bPerDim", "bRatio", "bRun", "bPrompts"]) {
+for (const id of ["bModel", "bSuite", "bSamples", "bPerDim", "bRatio", "bRun", "bPrompts", "bJudge"]) {
   $(id).addEventListener("input", bInvalidate);
   $(id).addEventListener("change", bInvalidate);
 }
-$("bSuite").addEventListener("change", () => {
-  $("bRatioWrap").hidden = $("bSuite").value !== "i2v";
-  $("bPromptsWrap").hidden = $("bSuite").value !== "t2v";
+const CORE_SETS = ["core_t2v_v1", "core_i2v_v1"];
+function bSyncPrompts() {  // prompt lists for the chosen suite only; the judge field for the core sets
+  const suite = $("bSuite").value;
+  $("bRatioWrap").hidden = suite !== "i2v";
+  for (const o of $("bPrompts").options) o.hidden = !!o.dataset.suite && o.dataset.suite !== suite;
+  if ($("bPrompts").selectedOptions[0].hidden) { $("bPrompts").value = "vbench"; $("bSamples").value = "5"; }
+  $("bJudgeWrap").hidden = !CORE_SETS.includes($("bPrompts").value);
+  const pinned = $("bPrompts").value === "core_i2v_v1";  // its checklists were written for the 16-9 crops
+  if (pinned) $("bRatio").value = "16-9";
+  $("bRatio").disabled = pinned;
+}
+$("bSuite").addEventListener("change", bSyncPrompts);
+$("bPrompts").addEventListener("change", () => {
+  bSyncPrompts();
+  $("bSamples").value = CORE_SETS.includes($("bPrompts").value) ? "4" : "5";
+  if (!$("bJudgeWrap").hidden) loadBatchJudges();
 });
+async function loadBatchJudges() {
+  try {
+    const js = await api("/api/batch/judges"), cur = $("bJudge").value;
+    $("bJudge").innerHTML = js.map(j => `<option value="${esc(j.name)}">${esc(j.name)}（${esc(j.model || "")}${j.reasoning_effort ? `，推理 ${esc(j.reasoning_effort)}` : ""}）${j.key_set ? "" : " · 未设置 key"}</option>`).join("");
+    if (cur && js.some(j => j.name === cur)) $("bJudge").value = cur;
+    const j = js.find(x => x.name === $("bJudge").value);
+    $("bJudgeNote").innerHTML = !js.length ? `还没有 judge 配置（放在 /etc/t2v_eval/judges/）`
+      : j && !j.key_set ? `<span style="color:var(--bad)">${esc(j.api_key_env)} 还没设置：</span><input id="bJudgeKey" type="password" placeholder="粘贴 API key" style="width:12em"> <button id="bJudgeKeySave">保存</button>`
+      : j ? `key 已设置${j.est_cost_per_video != null ? ` · 每个视频约 ${j.est_cost_per_video}` : ""}` : "";
+    const save = $("bJudgeKeySave");
+    if (save) save.onclick = async () => {
+      try { await api("/api/batch/judge_key", {name: $("bJudge").value, key: $("bJudgeKey").value}); loadBatchJudges(); }
+      catch (e) { $("bJudgeNote").innerHTML += " " + errHtml(e); }
+    };
+  } catch (e) { $("bJudgeNote").innerHTML = errHtml(e); }
+}
+$("bJudge").addEventListener("change", loadBatchJudges);
 const DIM_ZH = {subject_consistency: "主体一致性", background_consistency: "背景一致性", temporal_flickering: "时间闪烁",
   motion_smoothness: "运动平滑度", dynamic_degree: "动态程度", aesthetic_quality: "美学质量", imaging_quality: "成像质量",
   object_class: "物体类别", multiple_objects: "多物体", human_action: "人物动作", color: "颜色", spatial_relationship: "空间关系",
@@ -582,12 +616,15 @@ async function stopBatch(run) {
   loadBatchRuns();
 }
 
-function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
+async function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
   $("bModel").value = r.model; $("bSuite").value = r.suite; $("bSamples").value = String(r.samples);
   $("bPerDim").value = r.per_dim || ""; $("bRatio").value = r.ratio || "16-9"; $("bRun").value = r.run;
-  $("bRatioWrap").hidden = r.suite !== "i2v";
-  $("bPromptsWrap").hidden = r.suite !== "t2v";
   $("bPrompts").value = r.prompts && r.prompts !== "vbench" ? r.prompts : "vbench";
+  bSyncPrompts();
+  if (CORE_SETS.includes($("bPrompts").value)) {  // the judge list must be there before the estimate reads it
+    await loadBatchJudges();
+    if (r.judge && r.judge.judge) { $("bJudge").value = r.judge.judge; await loadBatchJudges(); }
+  }
   window.scrollTo({top: 0, behavior: "smooth"});
   $("bEstimate").click();
 }
@@ -604,8 +641,10 @@ async function openBatchRun(run) {
   const sameRun = $("bDetail").dataset.run === run;
   const openState = sameRun ? [...$("bDetail").querySelectorAll("details")].map(x => x.open) : null;
   const g = d.generate_status || {}, rep = d.report, evs = (d.evaluate_status || {}).dims || {};
-  const keys = d.suite === "t2v" ? [["total", "总分"], ["quality", "质量分"], ["semantic", "语义分"]]
-                                 : [["total", "总分"], ["i2v", "图生视频一致性分"], ["quality", "质量分"]];
+  const keys = rep && rep.overall_keys ? rep.overall_keys
+    : d.suite === "t2v" ? [["total", "总分"], ["quality", "质量分"], ["semantic", "语义分"]]
+                        : [["total", "总分"], ["i2v", "图生视频一致性分"], ["quality", "质量分"]];
+  const jd = d.judge || (rep && rep.judge);
   const dims = rep ? rep.dimensions : Object.keys(evs).map(k => ({dimension: k, name: k, state: evs[k].state}));
   const stateZh = {done: "完成", running: "评测中", pending: "等待", failed: "失败", skipped: "跳过"};
   $("bDetail").innerHTML = `
@@ -622,6 +661,7 @@ async function openBatchRun(run) {
     ${rep && rep.overall ? `<div class="scores">${keys.map(([k, n]) => `<div class="score-box"><span class="muted small">${n}</span><b>${pctf(rep.overall[k])}</b><span class="muted small">${ciText((rep.overall_ci || {})[k])}</span></div>`).join("")}</div>`
       : rep ? `<div class="note">总分要等全部维度都有分：缺 ${esc(rep.missing_dimensions.join(", "))}</div>` : ""}
     ${progRow("生成", g.done, g.total)}
+    ${jd ? progRow("judge", jd.done, jd.total) + `<div class="muted small" style="margin-top:4px">judge ${esc(jd.judge || "")}：${jd.calls ?? 0} 次调用，花费约 ${(jd.cost ?? 0).toFixed(4)}${jd.errors ? ` · ${jd.errors} 个视频有错误` : ""}${jd.fatal ? ` · <span style="color:var(--bad)">${esc(jd.fatal)}</span>` : ""}</div>` : ""}
     <div class="muted small" style="margin-top:4px">失败 ${g.failed ?? 0} · 进行中 ${g.in_flight ?? 0} · 待提交 ${g.to_submit ?? "?"}${g.videos_per_hour ? ` · 每小时 ${g.videos_per_hour} 个` : ""}${g.eta_s ? ` · 预计还要 ${(g.eta_s / 3600).toFixed(1)} 小时` : ""}</div>
     ${dims.length ? `<table class="dims"><tr><th>维度</th><th>分数 [95% 区间]</th><th>等级</th><th>视频（评测/生成/应有）</th><th>状态</th></tr>
       ${dims.map(x => `<tr><td>${esc(x.name)} <span class="muted small">${esc(x.dimension)}</span>
@@ -631,7 +671,10 @@ async function openBatchRun(run) {
         <td class="num">${x.videos_expected != null ? `${x.videos_evaluated ?? "—"}/${x.videos_generated}/${x.videos_expected}` : "—"}</td>
         <td>${esc(stateZh[(evs[x.dimension] || {}).state || x.state] || (evs[x.dimension] || {}).state || x.state || "")}${(evs[x.dimension] || {}).seconds ? ` · ${evs[x.dimension].seconds}s` : ""}</td></tr>`).join("")}
       </table>` : ""}
-    ${rep && rep.overall_ci !== undefined ? `<div class="muted small" style="margin-top:6px">区间按提示词做聚类 bootstrap，只说明换一批同类题目时分数会变化多少。标「仅作检查」的维度在近期模型上已经饱和或接近随机，不要用来区分模型。</div>` : ""}
+    ${rep && rep.scorer === "judge" ? `<div class="muted small" style="margin-top:6px">分数 = 通过的检查项占比。区间按提示词做聚类 bootstrap，只说明换一批同类题目时分数会变化多少，不包含 judge 本身的误差。</div>`
+      : rep && rep.overall_ci !== undefined ? `<div class="muted small" style="margin-top:6px">区间按提示词做聚类 bootstrap，只说明换一批同类题目时分数会变化多少。标「仅作检查」的维度在近期模型上已经饱和或接近随机，不要用来区分模型。</div>` : ""}
+    ${rep && (rep.top_fails || []).length ? `<details><summary>最常不通过的检查项</summary><table class="dims"><tr><th>题</th><th>维度</th><th>检查项</th><th>不通过率</th></tr>
+      ${rep.top_fails.slice(0, 15).map(f => `<tr><td>${esc(f.prompt)}</td><td>${esc((rep.dimensions.find(x => x.dimension === f.dim) || {}).name || f.dim)}</td><td>${esc(f.zh)}</td><td class="num">${Math.round(100 * f.fail_rate)}%</td></tr>`).join("")}</table></details>` : ""}
     ${rep && rep.generation && (rep.generation.failure_reasons || []).length ? `<details open><summary>生成失败的原因</summary>${rep.generation.failure_reasons.map(([why, n]) => `<div class="small">${n} 个：${esc(why)}</div>`).join("")}</details>` : ""}
     <details ${d.active ? "open" : ""}><summary>日志</summary><pre class="log">${esc(d.log.join("\n") || "（还没有输出）")}</pre></details>`;
   $("bDetail").dataset.run = run;

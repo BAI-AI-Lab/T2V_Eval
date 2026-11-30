@@ -44,6 +44,22 @@ t2v-batch run --model <模型名> --suite t2v --prompts composite_v1 --samples 2
 - 需要 `vbench/PATCHES_COMPOSITE.diff`，`deploy/install.sh` 会自动打上。
 - 设计、规则、验证结果和试点计划见 [`datasets/README.md`](datasets/README.md)。
 
+## 核心题库 + judge 打分（T2V、I2V 各 20 条）
+`--prompts core_t2v_v1` / `--prompts core_i2v_v1`（网页上选「题库」，再选 judge 模型）：
+- 每套 20 条题，每条带一份是/否检查表，按 10 个维度打分（7 个两套共用，3 个各自独有；维度定义和每道题的检查项见 [`datasets/core_v1_review.md`](datasets/core_v1_review.md)）。
+- 默认每条 4 个视频：每个模型 T2V、I2V 各 80 个视频。
+- 不用 VBench 打分：镜头运动由工具测量（VBench-I2V 的 CoTracker 镜头分类 + RANSAC 全局运动拟合），其余检查项由 judge 模型回答，每个维度单独调用一次（`judge.py`）。事件顺序和数量让 judge 报帧号、报数字，由程序比较；只有画面、时序、运动三个维度的调用给 judge 看提示词。
+- I2V 核心题库只能用 16-9 的输入图（检查项是按 16-9 裁剪写的）。
+```bash
+t2v-batch run --model <模型名> --suite t2v --prompts core_t2v_v1 --judge deepseek-flash --run <模型名>-core-t2v
+t2v-batch run --model <模型名> --suite i2v --prompts core_i2v_v1 --judge deepseek-flash --run <模型名>-core-i2v
+```
+- judge 配置：把 [`judges.example/deepseek-flash.json`](judges.example/deepseek-flash.json) 复制成服务器上的 `/etc/t2v_eval/judges/deepseek-flash.json`；key 写进 `secrets.env`（`DEEPSEEK_API_KEY=...`），或者在网页上选了 judge 之后直接粘贴。
+- 结果：`judge/<视频>.json`（每次调用的原始回答和 token 用量）、`judge/camera.json`、`judge/usage.jsonl`（每次调用的花费）、`judge_status.json`，报告是 `report.md` / `report.json`。续跑只补没评完的视频；judge 设置或题目的检查项变了，对应的视频会重评。
+- 分数只能和同一题库、同一 judge 设置的运行比较（`t2v-batch compare` 会检查）。
+- 实测花费（DeepSeek V4.1 Flash，16 帧，推理强度 low）：每个视频约 9–10 次调用，第一次之后帧都走缓存，约 0.003–0.01 美元一个视频。
+- judge 的能力边界和这样用的原因见 `judge.py` 开头和 LOGBOOK 2026-11-25。
+
 ## 3. 全量
 ```bash
 setsid nohup t2v-batch run --model <模型名> --suite t2v --yes > /tmp/<模型名>-t2v.log 2>&1 &
@@ -112,6 +128,7 @@ cp models.example/mock.json /etc/t2v_eval/models/mock.json   # key：MOCK_VIDEO_
 t2v-batch run --model mock --suite t2v --per-dim 2 --samples 2
 ```
 `python tests/test_generate_mock.py` 不需要 GPU，检查生成的安全规则，CI 每次都会跑。
+`python tests/test_judge.py` 用脚本化的假 judge 跑完核心题库的打分、报告和对比（不联网、不需要 GPU），也检查题库文件是不是 `make_core.py` 的最新输出。
 
 ## 已知限制
 - 目前只有 OpenAI 格式的适配器，靠配置项覆盖各平台的差异。差异太大的平台可以写一个 Python 类，用 `"adapter": "python:模块.类名"` 接入。

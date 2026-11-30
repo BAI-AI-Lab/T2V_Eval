@@ -86,9 +86,13 @@ link t2v-batch /opt/t2v_batch/t2v-batch.sh batch/t2v-batch.sh
 
 # batch evaluation: model configs and keys live outside the repo
 if [ -d "$REPO/batch" ] && [ $CHECK = 0 ]; then
-  mkdir -p /etc/t2v_eval/models /opt/t2v_runs
+  mkdir -p /etc/t2v_eval/models /etc/t2v_eval/judges /opt/t2v_runs
   if [ ! -e /etc/t2v_eval/secrets.env ]; then
     (umask 077; echo "# API keys for t2v-batch, KEY=VALUE per line. Not in the git repo." > /etc/t2v_eval/secrets.env)
+  fi
+  # judge for the core prompt sets: the example has no key (set DEEPSEEK_API_KEY in secrets.env or in the web UI)
+  if [ ! -e /etc/t2v_eval/judges/deepseek-flash.json ] && [ -e "$REPO/batch/judges.example/deepseek-flash.json" ]; then
+    cp "$REPO/batch/judges.example/deepseek-flash.json" /etc/t2v_eval/judges/deepseek-flash.json
   fi
 fi
 
