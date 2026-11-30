@@ -17,11 +17,14 @@
 - 适配器：每种类型（`t2v` / `i2v`）可以写 `path` 和 `body` 模板，`"{prompt}"`、`"{image_base64}"`、`"{image_data_url}"` 会被替换，其余原样发送；`fatal_codes` 里的业务码（返回体 `code`）直接停下整批（退出码 3）；`requeue_failures` 里的失败原因表示任务没开始，重新提交。
 - `generate.py`：上面这种任务写 `requeued`（保留原任务 ID 备查），退避后重新提交，不算失败。
 - `t2v_batch.py`：`generate` 对运行目录加文件锁，第二个进程以退出码 5 退出，什么都不写。
+- 提交前先在 manifest 写 `submitting`（带一个随机键），键随请求发出（可灵是 `options.external_task_id`，OpenAI 格式是 `Idempotency-Key`）。提交的回答丢了（超时、kill、崩溃）时，重试和重跑先按键查任务（可灵 `GET /tasks?external_task_ids=`），查不到再用同一个键提交；重新提交（被并发拒绝、`--retry-failed`）用新键。原来 kill 落在「平台已接单、还没写 manifest」的瞬间会再付一次钱：CI 上 `test_generate_mock.py` 因此偶发失败，本地重复 15 次出现 1 次。
+- `generate --rounds K` 和按轮次生成：先生成每条题的第 1 个视频，再生成第 2 个……中途停下时每条题都已经有视频。
 - `models.example/kling-4.0.json`：可灵国内站，720p、10 秒，文生视频 16:9，图生视频首帧用 base64。
 
 **验证**
 - 新增 `tests/test_kling_adapter.py`（离线）：文生、图生的请求路径和请求体，查询结果的解析（成功、失败、进行中），1101/1102/1103 停下、1302/1303 等待、1301 只让这一个视频失败，模板缺图时报错。
-- `test_generate_mock.py` 新增：被并发拒绝的任务重新提交并完成、其他失败仍记失败；同一运行的第二个 `generate` 被拒绝（退出码 5、manifest 不变），第一个退出后可以正常运行。
+- `test_generate_mock.py` 新增：被并发拒绝的任务重新提交并完成、用的是新键，其他失败仍记失败；同一运行的第二个 `generate` 被拒绝（退出码 5、manifest 不变），第一个退出后可以正常运行；提交的回答丢失后按键找回任务、或用同一个键重发，不会多出一个任务；kill 在提交中途后重跑按键找回原任务；`--rounds 1` 只生成每条题的第 1 个视频。mock 现在会识别 `Idempotency-Key`。
+- kill 中途重跑的场景重复 15 次：改之前 1 次多提交，改之后 0 次。把「按键找回」改回旧行为，对应测试失败。
 - 服务器真实调用：文生视频第 1 个 1280×720、24 fps、10.04 秒、带音轨，`usage.output_duration` 10，从资源包扣 10 积分，生成 267 秒；图生视频第 1 个同样规格，首帧和输入图的相关系数 0.987，扣 10 积分，生成 316 秒。被并发拒绝的那个任务 `billing.amount` 为 0。
 
 ## 2026-11-29 · 兜底：付过钱的视频一定留住，judge 断点续跑

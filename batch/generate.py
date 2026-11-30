@@ -20,14 +20,19 @@ Rules that keep a paid video:
   are kept in unreadable/ (outside videos/, which VBench lists) instead of being thrown away;
 - a "completed" video whose file has gone missing is downloaded again from its job id, not regenerated.
 A STOP file in the run directory makes the workers finish their current step and exit.
-Known gap: if the submit request times out after the API has accepted the job, the retry submits it again (the
-Idempotency-Key header prevents that only on APIs that honour it).
+- before a job is submitted, a "submitting" event with a fresh random key goes into the manifest, and the key goes
+  with the request (Idempotency-Key header, or e.g. Kling's options.external_task_id through the body template);
+  when the answer is lost (timeout, kill, crash), the retry and the rerun first look the job up by that key
+  (adapters with lookup()), and otherwise send the same key again, so an API that honours it returns the job it
+  already has instead of starting (and billing) a second one. A new attempt (retry_failed, requeue) gets a new key.
+Remaining gap: an API with neither a lookup by key nor idempotency can still get a lost submit twice.
 """
 import json
 import os
 import random
 import threading
 import time
+import uuid
 
 import cv2
 
@@ -35,6 +40,11 @@ from adapters import FatalError, TerminalError, TransientError
 
 GENERATED = ("generated", "download_error")  # the API finished the job; only the download is missing
 RESUMABLE = ("submitted", "timeout", "error") + GENERATED  # job id recorded but no video yet
+UNANSWERED = ("submitting", "error")  # with a key but no job id: sent, and the API may have the job
+
+
+def new_key():
+    return "t2vb-" + uuid.uuid4().hex[:24]
 
 
 def check_video(path):
@@ -178,14 +188,23 @@ class Generator:
             return self._count("skipped")
         job_id = st.get("job_id") if st and st["event"] in RESUMABLE and not self._lost(st) else None
         was_generated = bool(job_id and st["event"] in GENERATED)
+        key = st.get("key") if st and st["event"] in UNANSWERED and not st.get("job_id") else None
         attempt, t0 = 0, time.time()
         while not self._stopping():
             try:
                 self._wait_pause()
                 if job_id is None:
-                    job_id = self.adapter.submit(t["prompt"], t.get("image"),
-                                                 idempotency_key=f"{self.run_id}/{t['file']}")
-                    self.manifest.write(t["file"], "submitted", job_id=job_id, sample=t["sample"])
+                    if key:  # sent before but the answer was lost: the API may already have this job
+                        job_id = self._lookup(key)
+                        if job_id:
+                            self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"],
+                                                note="found by its key")
+                    else:
+                        key = new_key()
+                        self.manifest.write(t["file"], "submitting", key=key)
+                    if job_id is None:
+                        job_id = self.adapter.submit(t["prompt"], t.get("image"), idempotency_key=key)
+                        self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"])
                     submitted_at = time.time()
                 else:
                     submitted_at = st.get("t", time.time()) if st else time.time()
@@ -203,7 +222,7 @@ class Generator:
                     reason = self.adapter.failure_reason(body)
                     if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
                         self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
-                        job_id, st = None, None
+                        job_id, st, key = None, None, None  # the next attempt gets a new key
                         self._rl_waits += 1
                         self._sleep(self._backoff(min(self._rl_waits, 6), None))
                         continue
@@ -223,7 +242,7 @@ class Generator:
                 attempt += 1
                 if attempt > self.max_retries:
                     self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
-                                        reason=str(e)[:300])
+                                        reason=str(e)[:300], **({"key": key} if key and not job_id else {}))
                     return self._count("interrupted")
                 delay = self._backoff(attempt, e.retry_after)
                 self.log(f"retry {attempt}/{self.max_retries} in {delay:.0f}s: {t['file']}: {str(e)[:120]}")
@@ -241,6 +260,11 @@ class Generator:
                                         reason=str(e)[:300])
                 return self._count("interrupted")
         return self._count("interrupted")
+
+    def _lookup(self, key):
+        """The job id the API has for this key, or None (also for adapters that can't look jobs up by key)."""
+        f = getattr(self.adapter, "lookup", None)
+        return f(key) if f else None
 
     def _requeue(self, body):
         """The adapter says this failed job never started (it isn't billed), so submit it again instead of failing."""
@@ -349,8 +373,9 @@ class Generator:
                 except Exception as e:  # a bug in one task must not take the run down, nor lose its job id
                     st = self.manifest.state.get(t["file"]) or {}
                     jid = st.get("job_id") if st.get("event") in RESUMABLE else None
+                    key = st.get("key") if not jid and st.get("event") in UNANSWERED else None
                     self.manifest.write(t["file"], "download_error" if st.get("event") in GENERATED else "error",
-                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300])
+                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300], **({"key": key} if key else {}))
                     self.log(f"unexpected error on {t['file']}: {type(e).__name__}: {e}")
 
         threads = [threading.Thread(target=worker, daemon=True) for _ in range(self.cfg.get("concurrency", 2))]

@@ -236,10 +236,11 @@ def check_requeue():
     src = os.path.join(f"{TMP}/runs/kill/videos", videos_in("kill")[0])
 
     class Adapter:
-        creates = 0
+        creates, keys = 0, []
 
         def submit(self, prompt, image=None, idempotency_key=None):
             Adapter.creates += 1
+            Adapter.keys.append((prompt, idempotency_key))
             return f"{prompt}-job-{Adapter.creates}"
 
         def poll(self, job_id):
@@ -269,6 +270,68 @@ def check_requeue():
     check(st["busy-0.mp4"]["event"] == "completed" and "requeued" in events and Adapter.creates == 3,
           "a job refused over the concurrency limit is submitted again and completes")
     check(st["bad-0.mp4"]["event"] == "failed", "other failures stay failed")
+    busy = [k for p, k in Adapter.keys if p == "busy"]
+    check(len(busy) == 2 and len(set(busy)) == 2 and all(busy), "the resubmitted job goes with a new key")
+
+
+def check_lost_answer():
+    """A submit whose answer is lost (a timeout after the API took the job, or a kill) is not paid twice: the retry
+    finds the job by its key, or sends the same key again to an API that honours it."""
+    sys.path.insert(0, BATCH)
+    import shutil
+    from adapters import TransientError
+    from generate import Generator
+    src = os.path.join(f"{TMP}/runs/kill/videos", videos_in("kill")[0])
+
+    class NoLookup:  # honours the key, can't look jobs up (like the mock and OpenAI-format APIs)
+        def __init__(self, lose=1):
+            self.jobs, self.sent, self.lose = {}, [], lose
+
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.sent.append(idempotency_key)
+            if idempotency_key not in self.jobs:
+                self.jobs[idempotency_key] = f"job-{len(self.jobs) + 1}"
+            if self.lose:  # the API started the job, the answer never arrives
+                self.lose -= 1
+                raise TransientError("read timed out")
+            return self.jobs[idempotency_key]
+
+        def poll(self, job_id):
+            return "completed", {}
+
+        def failure_reason(self, body):
+            return ""
+
+        def download(self, job_id, body, dest):
+            shutil.copy(src, dest)
+
+    class Lookup(NoLookup):  # can look jobs up by key (like Kling's external_task_id)
+        def lookup(self, key):
+            return self.jobs.get(key)
+
+    tasks = [{"prompt": "p", "sample": 0, "file": "p-0.mp4", "image": None}]
+    cfg = {"concurrency": 1, "poll_interval_s": 0.1}
+    for name, a in (("lost-lookup", Lookup()), ("lost-key", NoLookup())):
+        gen = Generator(f"{TMP}/runs/{name}", a, tasks, cfg, name, log=lambda m: None)
+        gen._backoff = lambda attempt, retry_after: 0.1
+        gen.run()
+        done = final_states(name)["p-0.mp4"]["event"] == "completed"
+        if name == "lost-lookup":
+            check(done and len(a.jobs) == 1 and len(a.sent) == 1, "a lost answer: the retry finds the job by its key")
+        else:
+            check(done and len(a.jobs) == 1 and len(a.sent) == 2 and a.sent[0] == a.sent[1],
+                  "without lookup, the retry sends the same key")
+    # killed between sending and recording the answer: the manifest ends with "submitting"
+    d = f"{TMP}/runs/lost-kill"
+    os.makedirs(d, exist_ok=True)
+    a = Lookup(lose=0)
+    a.jobs["t2vb-killed"] = "job-old"
+    with open(f"{d}/manifest.jsonl", "w") as f:
+        f.write(json.dumps({"t": 1, "file": "p-0.mp4", "event": "submitting", "key": "t2vb-killed"}) + "\n")
+    Generator(d, a, tasks, cfg, "lost-kill", log=lambda m: None).run()
+    st = final_states("lost-kill")["p-0.mp4"]
+    check(st["event"] == "completed" and st["job_id"] == "job-old" and not a.sent,
+          "after a kill mid-submit, the rerun finds the job by its key instead of submitting again")
 
 
 def check_rounds(common, port):
@@ -362,6 +425,7 @@ def main():
         check_downloads(port)
         check_job_id_kept()
         check_requeue()
+        check_lost_answer()
         check_one_generate_per_run(common)
         check_rounds(common, port)
     finally:

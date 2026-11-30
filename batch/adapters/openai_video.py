@@ -7,8 +7,9 @@ error and result URL, the status words, the per-kind fields (t2v / i2v, e.g. sec
 as given), how the input image is sent (i2v.image_field, i2v.image_mode file | data_url), extra_fields, headers.
 
 APIs with their own JSON layout (e.g. Kling: models.example/kling-4.0.json) give per kind a "path" and a "body"
-template; the strings "{prompt}", "{image_base64}" and "{image_data_url}" in it are filled in, and nothing else
-(not even "model") is sent. "fatal_codes" lists the error codes in the response's "code_field" that mean no
+template; the strings "{prompt}", "{image_base64}", "{image_data_url}" and "{idempotency_key}" in it are filled in,
+and nothing else (not even "model") is sent. paths.lookup (with {key}) finds a job by that key, so a submit whose
+answer was lost is not paid twice (Kling: options.external_task_id, GET /tasks?external_task_ids=). "fatal_codes" lists the error codes in the response's "code_field" that mean no
 balance or no access, so the run stops instead of waiting (Kling sends "out of balance" as HTTP 429).
 "requeue_failures" lists error texts of failed jobs that never started (Kling may accept a job over the account's
 concurrency and fail it seconds later, unbilled); those are submitted again instead of counted as failed.
@@ -18,6 +19,7 @@ import json
 import mimetypes
 import os
 import threading
+import urllib.parse
 
 import requests
 
@@ -29,6 +31,7 @@ DEFAULTS = {
     "error_field": "error",
     "result_url_field": None,      # e.g. "video_url" when the status body links to the file instead of /content
     "result_url_auth": False,      # send the API key when downloading result_url
+    "lookup_id_field": None,       # with paths.lookup ("...?key={key}"): the job id in the answer (default id_field)
     "status_completed": ["completed", "succeeded", "success", "succeed"],
     "status_failed": ["failed", "error", "cancelled", "canceled", "expired"],
     "auth_header": "Authorization",
@@ -152,7 +155,8 @@ class OpenAIVideo:
         mode = kind_cfg.get("image_mode", "file")
         create = self.base + kind_cfg["path"] if kind_cfg.get("path") else self._url("create")
         if kind_cfg.get("body") is not None:
-            r = self._request("POST", create, json=templated(kind_cfg["body"], prompt, image), headers=headers)
+            r = self._request("POST", create, json=templated(kind_cfg["body"], prompt, image, idempotency_key),
+                              headers=headers)
         elif self.cfg["request_format"] == "json":
             body = dict(fields)
             if image:
@@ -171,6 +175,18 @@ class OpenAIVideo:
         if not job_id:
             raise TerminalError(f"no job id at '{self.cfg['id_field']}' in {json.dumps(body)[:300]}")
         return str(job_id)
+
+    def lookup(self, key):
+        """The id of the job submitted with this key, or None (not found, or no paths.lookup configured)."""
+        path = self.cfg["paths"].get("lookup")
+        if not path or not key:
+            return None
+        try:
+            body = self._json(self._request("GET", self.base + path.format(key=urllib.parse.quote(key, safe=""))))
+        except TerminalError:
+            return None
+        job_id = dig(body, self.cfg["lookup_id_field"] or self.cfg["id_field"])
+        return str(job_id) if job_id else None
 
     def poll(self, job_id):
         """("pending" | "completed" | "failed", response body)"""
@@ -213,9 +229,10 @@ class OpenAIVideo:
                 f.write(chunk)
 
 
-def templated(template, prompt, image=None):
-    """The body template with "{prompt}", "{image_base64}" and "{image_data_url}" (whole strings) filled in."""
-    values = {"{prompt}": prompt}
+def templated(template, prompt, image=None, key=None):
+    """The body template with "{prompt}", "{image_base64}", "{image_data_url}" and "{idempotency_key}" (whole
+    strings) filled in."""
+    values = {"{prompt}": prompt, "{idempotency_key}": key or ""}
     if image:
         raw = base64.b64encode(open(image, "rb").read()).decode()
         values.update({"{image_base64}": raw, "{image_data_url}": f"data:{mime(image)};base64,{raw}"})

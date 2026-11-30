@@ -40,15 +40,17 @@ def client(resp):
 def main():
     ok = Resp(200, {"code": 0, "data": {"id": "893605946402811985", "status": "submitted"}})
     c = client(ok)
-    assert c.submit("a cat") == "893605946402811985"
+    assert c.submit("a cat", idempotency_key="t2vb-abc") == "893605946402811985"
     method, url, body = c._local.s.calls[-1]
     assert url == "https://api-beijing.klingai.com/text-to-video/kling-4.0", url
-    assert body == {"prompt": "a cat", "settings": {"resolution": "720p", "duration": 10, "aspect_ratio": "16:9"}}, body
+    assert body == {"prompt": "a cat", "settings": {"resolution": "720p", "duration": 10, "aspect_ratio": "16:9"},
+                    "options": {"external_task_id": "t2vb-abc"}}, body
 
     img = os.path.join(tempfile.mkdtemp(), "x.jpg")
     open(img, "wb").write(b"\xff\xd8 not really a jpeg")
-    c.submit("a dog", image=img)
+    c.submit("a dog", image=img, idempotency_key="t2vb-def")
     _, url, body = c._local.s.calls[-1]
+    assert body["options"] == {"external_task_id": "t2vb-def"}
     assert url.endswith("/image-to-video/kling-4.0"), url
     assert body["contents"] == [{"type": "prompt", "text": "a dog"},
                                 {"type": "first_frame", "url": base64.b64encode(open(img, "rb").read()).decode()}]
@@ -64,6 +66,14 @@ def main():
     state, b = client(Resp(200, failed)).poll("1")
     assert state == "failed" and "内容安全" in c.failure_reason(b)
     assert client(Resp(200, {"code": 0, "data": [{"id": "1", "status": "processing"}]})).poll("1")[0] == "pending"
+
+    # a job is found by the key it was submitted with (a submit whose answer was lost is not paid twice)
+    c = client(Resp(200, {"code": 0, "data": [{"id": "77", "status": "processing", "external_id": "t2vb-abc"}]}))
+    assert c.lookup("t2vb-abc") == "77"
+    assert c._local.s.calls[-1][1] == "https://api-beijing.klingai.com/tasks?external_task_ids=t2vb-abc"
+    assert client(Resp(200, {"code": 0, "data": []})).lookup("t2vb-abc") is None
+    assert client(Resp(400, {"code": 1201, "message": "not found"})).lookup("t2vb-abc") is None
+    assert client(ok).lookup(None) is None
 
     # out of balance and pack used up come as 429 but must stop the run; concurrency and rate limits are waits
     for code, err in ((1101, FatalError), (1102, FatalError), (1103, FatalError), (1303, TransientError),

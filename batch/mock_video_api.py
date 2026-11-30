@@ -10,6 +10,7 @@ Prompts containing a --fail-prompt string (or a --fail-rate share, chosen by has
 T2V videos come from --replay-cache (official VBench sampled videos, matched by prompt) when available, otherwise
 a synthetic clip; I2V videos are a slow zoom into the input image. GET /mock/stats counts creates per prompt.
 GET /mock/fault?content=404|garbage|drop|ok[&n=N] breaks the next N video downloads (all of them without N).
+A create with an Idempotency-Key the mock has seen returns that job again and is not counted as a new create.
 """
 import argparse
 import base64
@@ -33,6 +34,7 @@ import numpy as np
 
 ARGS = None
 JOBS = {}
+KEYS = {}  # Idempotency-Key -> job id: a repeated create returns the job it already started, like APIs that honour it
 LOCK = threading.Lock()
 CREATES = collections.Counter()
 REPLAY = {}
@@ -205,6 +207,9 @@ class Handler(BaseHTTPRequestHandler):
             active = sum(1 for j in JOBS.values() if time.time() - j["created"] < ARGS.latency)
             if active >= ARGS.max_active:
                 return self._send(429, {"error": {"message": "too many concurrent jobs"}}, headers={"Retry-After": "2"})
+            key = self.headers.get("Idempotency-Key")
+            if key and key in KEYS:  # the same request again (its answer was lost): the job it already started
+                return self._send(200, public(JOBS[KEYS[key]]))
             prompt = f["prompt"]
             h = int(hashlib.md5(prompt.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
             job = {"id": "video_" + uuid.uuid4().hex[:24], "prompt": prompt, "model": f.get("model", "mock-video"),
@@ -213,6 +218,8 @@ class Handler(BaseHTTPRequestHandler):
                    "prompt_fails": any(s in prompt for s in ARGS.fail_prompt) or h < ARGS.fail_rate}
             CREATES[prompt] += 1
             JOBS[job["id"]] = job
+            if key:
+                KEYS[key] = job["id"]
         self._send(200, public(job))
 
     def do_GET(self):
