@@ -201,6 +201,9 @@ class Generator:
         st = self.manifest.state.get(t["file"])
         if st and st["event"] == "failed" and not self.retry_failed:
             return self._count("skipped")
+        if st and st.get("prev_job_id") and st["event"] == "requeued" and not self.resubmit_lost:
+            st = self.manifest.write(t["file"], "download_error", job_id=st["prev_job_id"],
+                                     note="a --resubmit-lost attempt was left unfinished: back to the paid job")
         if st and st["event"] == "completed" and st.get("job_id"):  # the file went missing during this run
             st = self.manifest.write(t["file"], "generated", job_id=st["job_id"], url=st.get("url"),
                                      note="video file missing: download it again")
@@ -210,6 +213,7 @@ class Generator:
         prev_job = st.get("prev_job_id") if key else None  # the generated job a --resubmit-lost attempt replaces
         maybe_sent = bool(key)  # the API may hold a job for this key (False after a 429: that request was refused)
         refusals = st.get("refusals", 0) if key else 0
+        poll_errors = st.get("poll_errors", 0) if st and st["event"] == "error" and st.get("job_id") else 0
         attempt, requeues, t0 = 0, 0, time.time()
         while not self._stopping():
             try:
@@ -221,6 +225,8 @@ class Generator:
                         job_id = self._lookup(key)
                         if not job_id and maybe_sent:  # just created jobs may not be listed yet: ask again first
                             job_id = self._settle(key)
+                            if not job_id and self._stopping():  # stopped while waiting: send nothing
+                                break
                         if job_id:
                             self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"],
                                                 note="found by its key")
@@ -232,7 +238,8 @@ class Generator:
                     else:
                         key = new_key()
                         lost = st.get("job_id") if st and st["event"] in GENERATED else None  # --resubmit-lost
-                        self.manifest.write(t["file"], "submitting", key=key, **({"prev_job_id": lost} if lost else {}))
+                        prev_job = prev_job or lost
+                        self.manifest.write(t["file"], "submitting", key=key, **self._prev(prev_job))
                     if job_id is None:
                         try:
                             job_id = self.adapter.submit(t["prompt"], t.get("image"), idempotency_key=key)
@@ -243,7 +250,8 @@ class Generator:
                                 refusals += 1
                                 if maybe_sent and refusals < MAX_REFUSALS:  # likely a duplicate key: the job may exist
                                     self.manifest.write(t["file"], "error", key=key, refusals=refusals,
-                                                        reason=f"resubmit with the same key refused: {e}"[:300])
+                                                        reason=f"resubmit with the same key refused: {e}"[:300],
+                                                        **self._prev(prev_job))
                                     self.log(f"{t['file']}: resubmit with the same key refused, will look it up "
                                              f"again next run: {str(e)[:120]}")
                                     return self._count("interrupted")
@@ -274,11 +282,12 @@ class Generator:
                         return self._count("interrupted")
                     if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
                         requeues += 1
-                        self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
+                        self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason, **self._prev(prev_job))
                         job_id, st, key = None, None, None  # the next attempt gets a new key
                         maybe_sent, refusals = False, 0
                         if requeues >= MAX_REQUEUES:
-                            self.manifest.write(t["file"], "error", reason=f"refused {requeues} times in a row: {reason}"[:300])
+                            self.manifest.write(t["file"], "error", reason=f"refused {requeues} times in a row: {reason}"[:300],
+                                                **self._prev(prev_job))
                             return self._count("interrupted")
                         self._sleep(self._backoff(min(self._rate_wait(), 6), None))
                         continue
@@ -300,7 +309,8 @@ class Generator:
                 if attempt > self.max_retries:
                     self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
                                         reason=str(e)[:300],
-                                        **({"key": key, "refusals": refusals} if key and not job_id else {}))
+                                        **({"key": key, "refusals": refusals, **self._prev(prev_job)}
+                                           if key and not job_id else {}))
                     return self._count("interrupted")
                 delay = self._backoff(attempt, e.retry_after)
                 self.log(f"retry {attempt}/{self.max_retries} in {delay:.0f}s: {t['file']}: {str(e)[:120]}")
@@ -309,7 +319,16 @@ class Generator:
                     self.manifest.write(t["file"], "download_error", job_id=job_id, reason=str(e)[:500])
                     return self._count("interrupted")
                 if job_id:  # the job exists (and may be billed); asking about it failed: poll it again next run
-                    self.manifest.write(t["file"], "error", job_id=job_id, reason=str(e)[:500])
+                    poll_errors += 1
+                    if poll_errors >= MAX_REFUSALS:  # the API keeps refusing to talk about this job: give up on it
+                        self.manifest.write(t["file"], "failed", job_id=job_id, poll_errors=poll_errors,
+                                            reason=f"asking about the job failed {poll_errors} runs in a row: {e}"[:500])
+                        return self._count("new_failed")
+                    self.manifest.write(t["file"], "error", job_id=job_id, poll_errors=poll_errors, reason=str(e)[:500])
+                    return self._count("interrupted")
+                if prev_job:  # a --resubmit-lost attempt was rejected: the video already paid for is still there
+                    self.manifest.write(t["file"], "download_error", job_id=prev_job,
+                                        reason=f"the --resubmit-lost attempt was rejected: {e}"[:500])
                     return self._count("interrupted")
                 self.manifest.write(t["file"], "failed", job_id=job_id, reason=str(e)[:500],
                                     **({"key": key} if key and not job_id else {}))
@@ -328,6 +347,11 @@ class Generator:
         with self.pause_lock:
             self._rl_waits += 1
             return self._rl_waits
+
+    @staticmethod
+    def _prev(prev_job):
+        """Carried on every event of a --resubmit-lost attempt, so a later plain run can go back to the paid job."""
+        return {"prev_job_id": prev_job} if prev_job else {}
 
     def _settle(self, key):
         """Look a key up again a few times, lookup_settle_s apart, before its job is sent again."""
@@ -454,8 +478,10 @@ class Generator:
                     st = self.manifest.state.get(t["file"]) or {}
                     jid = st.get("job_id") if st.get("event") in RESUMABLE else None
                     key = st.get("key") if not jid and st.get("event") in UNANSWERED else None
+                    keep = {"key": key, **({"prev_job_id": st["prev_job_id"]} if st.get("prev_job_id") else {})} \
+                        if key else {}
                     self.manifest.write(t["file"], "download_error" if st.get("event") in GENERATED else "error",
-                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300], **({"key": key} if key else {}))
+                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300], **keep)
                     self.log(f"unexpected error on {t['file']}: {type(e).__name__}: {e}")
 
         threads = [threading.Thread(target=worker, daemon=True) for _ in range(self.cfg.get("concurrency", 2))]

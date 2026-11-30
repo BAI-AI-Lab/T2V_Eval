@@ -521,6 +521,43 @@ def check_review_fixes():
     st = final_states("rf-settle")["p-0.mp4"]
     check(st["event"] == "completed" and st["job_id"] == "J" and not a.submits, "a just-created job is found after a short wait")
 
+    # 13. stopped while waiting to look a key up again: nothing is sent
+    a = A(lookups=[None, None, None, None])
+    a.cfg = {"lookup_settle_s": 0.5}
+    d = run_dir("rf-settle-stop", {"event": "submitting", "key": "K"})
+    g = Generator(d, a, tasks, cfg, "x", log=quiet)
+    threading.Timer(0.2, g.stop.set).start()
+    g.run()
+    check(not a.submits, "a stop during the wait before a resend sends nothing")
+    # 14. a --resubmit-lost attempt that runs out of retries, or is rejected, keeps the paid job for a plain run
+    from adapters import TransientError as TE
+
+    class Flaky(A):
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            raise TE("read timed out")
+    d = run_dir("rf-lost2", {"event": "download_error", "job_id": "J"})
+    g = Generator(d, Flaky(), tasks, {**cfg, "max_retries": 1}, "x", resubmit_lost=True, log=quiet)
+    g._backoff = lambda attempt, retry_after: 0.01
+    g.run()
+    check(final_states("rf-lost2")["p-0.mp4"].get("prev_job_id") == "J", "an exhausted --resubmit-lost attempt keeps the old job")
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost2")["p-0.mp4"]
+    check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits,
+          "and the next plain run downloads it instead of paying")
+    d = run_dir("rf-lost3", {"event": "download_error", "job_id": "J"})
+    Generator(d, A(submit_error="content policy"), tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
+    st = final_states("rf-lost3")["p-0.mp4"]
+    check(st["event"] == "download_error" and st["job_id"] == "J", "a rejected --resubmit-lost attempt goes back to the paid job")
+    # 15. a job the API keeps answering 4xx about becomes failed after 3 runs (then --retry-failed can decide)
+    d = run_dir("rf-poll3", {"event": "submitted", "job_id": "J"})
+    events = []
+    for _ in range(3):
+        Generator(d, PollBroken(), tasks, cfg, "x", log=quiet).run()
+        events.append(final_states("rf-poll3")["p-0.mp4"]["event"])
+    check(events == ["error", "error", "failed"], f"a job that can't be asked about fails after 3 runs ({events})")
+
     # 7. a first submit answered without a job id: found by its key, not failed
     d = run_dir("rf-noid")
     a = A(submit_error="no job id at 'data.id'", lookups=["J"])

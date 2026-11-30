@@ -463,18 +463,28 @@ def order_items(entry, results):
 def camera_pass(target, measured):
     """measured: {"cotracker": [labels], "global": {"label": ...}} from judge_tools (an older plain list is the
     CoTracker labels). Static passes when the global fit finds no camera motion (CoTracker 'static' / 'None' when
-    the fit is missing); a movement passes when either method reports it, unless the global fit says the camera
-    is static (CoTracker reports movements on static shots with moving water, and pan_left on nearly every video in
-    the PR #47 demo table)."""
+    the fit is missing); a movement passes when either method reports it, unless the global fit is sure the camera
+    is still (CoTracker reports movements on static shots with moving water, and pan_left on nearly every video in
+    the PR #47 demo table). "Sure" leaves room for slow moves, which the fit can read as static."""
     if isinstance(measured, list):
         measured = {"cotracker": measured}
     co = measured.get("cotracker") or []
     gl = (measured.get("global") or {}).get("label")
     if target == "static":
         return gl == "static" if gl else bool(co) and set(co) <= {"static", "None"}
-    if gl == "static":
+    if gl == "static" and sure_still(measured["global"]):
         return False
     return target in co or target == gl
+
+
+SURE_STILL = 0.03  # half of judge_tools.MOVE / ZOOM
+
+
+def sure_still(g):
+    """The global fit measured (almost) no motion, on at least half of the frame pairs."""
+    biggest = max(abs(g.get(k) or 0) for k in ("pan", "tilt", "zoom"))
+    pairs, total = g.get("pairs"), g.get("pairs_total")
+    return biggest < SURE_STILL and (pairs is None or not total or pairs * 2 >= total)
 
 
 def camera_items(entry, results, measured):

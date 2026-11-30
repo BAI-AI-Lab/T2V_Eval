@@ -79,7 +79,10 @@ def check_helpers():
     assert cp("zoom_in", {"cotracker": ["None"], "global": {"label": "zoom_in"}})
     assert not cp("zoom_out", {"cotracker": ["pan_left"], "global": {"label": "pan_left"}})
     # CoTracker alone does not pass a movement the global fit calls static (it reports pan_left on almost anything)
-    assert not cp("pan_left", {"cotracker": ["tilt_down", "pan_left"], "global": {"label": "static"}})
+    still = {"label": "static", "pan": 0.002, "tilt": 0.001, "zoom": 0.0, "pairs": 31, "pairs_total": 31}
+    assert not cp("pan_left", {"cotracker": ["tilt_down", "pan_left"], "global": still})
+    assert cp("tilt_up", {"cotracker": ["tilt_up"], "global": {**still, "tilt": 0.045}})  # slow tilt under the threshold
+    assert cp("pan_left", {"cotracker": ["pan_left"], "global": {**still, "pairs": 5}})  # too few pairs to be sure
     assert cp("pan_left", {"cotracker": ["pan_left"]})  # no global fit: CoTracker decides
     # frames: the first and the last frame are always shown
     assert judge.frame_indices(241, 16)[0] == 0 and judge.frame_indices(241, 16)[-1] == 240

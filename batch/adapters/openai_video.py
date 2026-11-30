@@ -194,7 +194,8 @@ class OpenAIVideo:
         if job_id:
             return str(job_id)
         empty = self.cfg["lookup_not_found"]
-        if empty and dig(body, empty) != []:
+        code = dig(body, self.cfg["code_field"])
+        if empty and (dig(body, empty) != [] or code not in (None, 0, "0")):
             raise TransientError(f"unexpected lookup answer for {key}: {json.dumps(body)[:200]}")
         return None
 
@@ -240,7 +241,8 @@ class OpenAIVideo:
                 f.write(chunk)
                 n += len(chunk)
         want = r.headers.get("Content-Length")
-        if want and want.isdigit() and n != int(want):  # a cut-off mp4 can still look whole to OpenCV
+        packed = r.headers.get("Content-Encoding", "identity").lower() not in ("", "identity")  # length is compressed
+        if want and want.isdigit() and not packed and n != int(want):  # a cut-off mp4 can still look whole to OpenCV
             raise TransientError(f"download cut short: {n} of {want} bytes")
 
 

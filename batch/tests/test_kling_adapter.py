@@ -74,7 +74,7 @@ def main():
     # observed 2026-11-30: an unknown external_task_ids (and an unknown task_ids) gets HTTP 200, code 0, data []
     assert client(Resp(200, {"code": 0, "message": "SUCCEED", "data": []})).lookup("t2vb-abc") is None
     for bad in (Resp(400, {"code": 1201, "message": "x"}), Resp(200, {"code": 5000, "data": None}),
-                Resp(200, {"code": 0})):  # can't tell: an error to retry, never "not found" (that resends the job)
+                Resp(200, {"code": 0}), Resp(200, {"code": 5000, "data": []})):  # can't tell: an error to retry, never "not found" (that resends the job)
         try:
             client(bad).lookup("t2vb-abc")
             raise AssertionError(f"{bad.text} read as not found")
@@ -95,6 +95,8 @@ def main():
         raise AssertionError("a cut download passed")
     except TransientError:
         pass
+    Cut.headers = {**Cut.headers, "Content-Encoding": "gzip"}  # the length counts compressed bytes: not comparable
+    c.download("1", done, os.path.join(tempfile.mkdtemp(), "v.mp4"))
 
     # out of balance and pack used up come as 429 but must stop the run; concurrency and rate limits are waits
     for code, err in ((1101, FatalError), (1102, FatalError), (1103, FatalError), (1203, FatalError), (1303, TransientError),

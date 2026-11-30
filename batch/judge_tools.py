@@ -9,7 +9,8 @@ The judge model reads tilts and zooms as pans, so the camera item is measured, w
   (OpenCV), summed over the clip. RANSAC discards local motion, so it is the better judge of "the camera does not
   move", but it is less sensitive to slow tilts.
 Rule (judge.camera_pass): a static request passes when the global fit finds no camera motion; a moving request
-passes when either method reports the requested direction.
+passes when either method reports the requested direction, unless the global fit is sure the camera is still
+(every motion under half the threshold, measured on at least half of the frame pairs).
 
 camera() runs this file as a subprocess inside the vbench env on one GPU (about 13 GB and 6 s per 720p video).
 """
@@ -81,6 +82,7 @@ def global_motion(path, n=32, side=512):
         gray.append(cv2.cvtColor(f, cv2.COLOR_RGB2GRAY))
     h, w = gray[0].shape
     pan = tilt = zoom = 0.0
+    pairs = 0
     for a, b in zip(gray, gray[1:]):
         p0 = cv2.goodFeaturesToTrack(a, maxCorners=400, qualityLevel=0.01, minDistance=7)
         if p0 is None or len(p0) < 12:
@@ -96,12 +98,13 @@ def global_motion(path, n=32, side=512):
         pan += (m[0, 0] * cx + m[0, 1] * cy + m[0, 2] - cx) / w
         tilt += (m[1, 0] * cx + m[1, 1] * cy + m[1, 2] - cy) / h
         zoom += math.log(math.hypot(m[0, 0], m[1, 0]))
+        pairs += 1
     cand = {("zoom_in" if zoom > 0 else "zoom_out"): abs(zoom) / ZOOM,
             ("pan_left" if pan > 0 else "pan_right"): abs(pan) / MOVE,
             ("tilt_up" if tilt > 0 else "tilt_down"): abs(tilt) / MOVE}
     best = max(cand, key=cand.get)
     return {"pan": round(pan, 4), "tilt": round(tilt, 4), "zoom": round(zoom, 4),
-            "label": best if cand[best] >= 1 else "static"}
+            "label": best if cand[best] >= 1 else "static", "pairs": pairs, "pairs_total": len(gray) - 1}
 
 
 def _worker(list_path, out_path):
