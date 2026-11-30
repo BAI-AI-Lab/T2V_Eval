@@ -360,6 +360,9 @@ def check_reply_values():
     not an answer (asked again), and a worse second try does not replace a first reply that had some answers."""
     assert judge.yes_no(True) is True and judge.yes_no("Yes ") is True and judge.yes_no("false") is False
     assert judge.yes_no("maybe") is None and judge.yes_no(None) is None and judge.yes_no(1) is None
+    assert judge.yes_no("Yes.") is True and judge.yes_no("No, the cup is red") is False
+    assert judge.yes_no("yesterday") is None and judge.yes_no("nothing") is None
+    assert judge.frame_of({"first_frame": None}, 16) is None and judge.frame_of({}, 16) is None
     assert judge.as_int(3) == 3 and judge.as_int("3") == 3 and judge.as_int(3.0) == 3
     assert judge.as_int(2.5) is None and judge.as_int(True) is None and judge.as_int("2 cats") is None
     assert judge.frame_of({"first_frame": 15}, 16) == 15 and judge.frame_of({"first_frame": -1}, 16) == -1
@@ -386,7 +389,7 @@ def check_reply_values():
     # a reply appended after a line that a crash cut off is not glued onto it (and lost)
     path = os.path.join(tempfile.mkdtemp(), "calls", "v.jsonl")
     os.makedirs(os.path.dirname(path))
-    open(path, "w").write('{"key": "k", "dim": "visual", "vote": 0, "usable": tr')
+    open(path, "wb").write('{"key": "k", "dim": "visual", "vote": 0, "reply": "是'.encode()[:-1])  # cut mid-character
     judge.CallLog(path, "k").add("visual", 0, '{"answers": []}', {}, True)
     assert judge.CallLog(path, "k").get("visual", 0) is not None
 

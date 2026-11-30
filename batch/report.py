@@ -98,7 +98,7 @@ def generation_summary(run_dir):
     if not os.path.exists(path):
         return {}
     last = {}
-    for line in open(path, encoding="utf-8"):
+    for line in open(path, encoding="utf-8", errors="replace"):
         try:
             e = json.loads(line)
         except ValueError:

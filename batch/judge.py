@@ -111,7 +111,7 @@ class CallLog:
         self.path, self.key, self.ok = path, key, {}
         end_line(path)
         if os.path.exists(path):
-            for line in open(path, encoding="utf-8"):
+            for line in open(path, encoding="utf-8", errors="replace"):
                 try:
                     e = json.loads(line)
                 except ValueError:
@@ -341,13 +341,13 @@ def yes_no(v):
     """True / False for a yes-or-no answer ("yes", "no", JSON true / false, "true" / "false"), None otherwise."""
     if isinstance(v, bool):
         return v
-    t = str(v).strip().lower() if isinstance(v, str) else None
-    return True if t in ("yes", "true") else False if t in ("no", "false") else None
+    m = re.match(r"\s*(yes|no|true|false)\b", v, re.I) if isinstance(v, str) else None  # also "Yes." / "No, ..."
+    return m.group(1).lower() in ("yes", "true") if m else None
 
 
 def frame_of(a, n_frames=None):
     """The event's first frame from a reply entry: -1 (never) or an index of a shown frame; None when invalid."""
-    f = as_int((a or {}).get("first_frame"))
+    f = as_int((a or {}).get("first_frame"))  # null is no answer (asked again), not "never": that is -1
     if f is None or f < -1 or (n_frames is not None and f >= n_frames):
         return None
     return f
@@ -497,7 +497,7 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     ledger_path = os.path.join(jdir, "usage.jsonl")
     calls0, cost0 = 0, 0.0  # what earlier, interrupted sessions already spent (the ledger is append-only)
     if os.path.exists(ledger_path):
-        for line in open(ledger_path, encoding="utf-8"):
+        for line in open(ledger_path, encoding="utf-8", errors="replace"):
             try:
                 cost0 += json.loads(line).get("cost") or 0
                 calls0 += 1

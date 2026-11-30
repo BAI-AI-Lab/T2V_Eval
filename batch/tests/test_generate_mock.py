@@ -86,7 +86,7 @@ def batch(*args, env_extra=None, background=False):
 
 def final_states(run):
     last = {}
-    for line in open(f"{TMP}/runs/{run}/manifest.jsonl"):
+    for line in open(f"{TMP}/runs/{run}/manifest.jsonl", encoding="utf-8", errors="replace"):
         try:
             e = json.loads(line)
         except ValueError:  # a line cut off by a crash, skipped like generate.Manifest does
@@ -446,6 +446,34 @@ def check_review_fixes():
     Generator(d, a, tasks, cfg, "x", log=quiet).run()
     st = final_states("rf-dup2")["p-0.mp4"]
     check(st["event"] == "error" and st.get("key") == "K", "a refused resubmit that can't be found stays error with its key")
+
+    # 6b. a rejection after a 429 is a plain rejection (the 429 means the API took nothing): failed, not error
+    from adapters import TransientError
+
+    class After429(A):
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            if len(self.submits) == 1:
+                raise TransientError("HTTP 429", rate_limited=True)
+            raise TerminalError("content policy")
+    d = run_dir("rf-429")
+    g = Generator(d, After429(), tasks, cfg, "x", log=quiet)
+    g._backoff = lambda attempt, retry_after: 0.01
+    g.run()
+    check(final_states("rf-429")["p-0.mp4"]["event"] == "failed", "a rejection after a 429 is failed, not error")
+    # 6c. refused again and again with the same key (across runs): failed after MAX_REFUSALS
+    d = run_dir("rf-refuse", {"event": "submitting", "key": "K"})
+    events = []
+    for _ in range(generate.MAX_REFUSALS):
+        Generator(d, A(submit_error="duplicate external_task_id"), tasks, cfg, "x", log=quiet).run()
+        events.append(final_states("rf-refuse")["p-0.mp4"]["event"])
+    check(events == ["error"] * (generate.MAX_REFUSALS - 1) + ["failed"],
+          f"a key refused {generate.MAX_REFUSALS} times is failed ({events})")
+    # 2b. a line cut in the middle of a UTF-8 character
+    d = run_dir("rf-utf8", {"event": "submitted", "job_id": "J"})
+    open(f"{d}/manifest.jsonl", "ab").write('{"t": 2, "file": "p-0.mp4", "reason": "失败'.encode()[:-1])
+    Generator(d, A(), tasks, cfg, "x", log=quiet).run()
+    check(final_states("rf-utf8")["p-0.mp4"]["event"] == "completed", "a manifest cut inside a UTF-8 character loads")
 
     # 7. a first submit answered without a job id: found by its key, not failed
     d = run_dir("rf-noid")

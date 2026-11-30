@@ -44,6 +44,7 @@ UNANSWERED = ("submitting", "error")  # with a key but no job id: sent, and the 
 
 
 MAX_REQUEUES = 50  # a job refused as over the concurrency limit this many times in a row: give up until the rerun
+MAX_REFUSALS = 3  # a resubmit with the same key refused this many times (across runs): a rejection, so failed
 
 
 def new_key():
@@ -80,7 +81,7 @@ class Manifest:
                 if f.read(1) != b"\n":
                     f.write(b"\n")
         if os.path.exists(path):
-            for line in open(path, encoding="utf-8"):
+            for line in open(path, encoding="utf-8", errors="replace"):
                 try:
                     e = json.loads(line)
                 except ValueError:
@@ -203,6 +204,8 @@ class Generator:
         job_id = st.get("job_id") if st and st["event"] in RESUMABLE and not self._lost(st) else None
         was_generated = bool(job_id and st["event"] in GENERATED)
         key = st.get("key") if st and st["event"] in UNANSWERED and not st.get("job_id") else None
+        maybe_sent = bool(key)  # the API may hold a job for this key (False after a 429: that request was refused)
+        refusals = st.get("refusals", 0) if key else 0
         attempt, requeues, t0 = 0, 0, time.time()
         while not self._stopping():
             try:
@@ -210,8 +213,7 @@ class Generator:
                 if self._stopping():  # stopped while waiting out a backoff: don't submit (and pay for) another job
                     break
                 if job_id is None:
-                    reused = bool(key)
-                    if reused:  # sent before but the answer was lost: the API may already have this job
+                    if key:  # sent before but the answer was lost: the API may already have this job
                         job_id = self._lookup(key)
                         if job_id:
                             self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"],
@@ -226,13 +228,14 @@ class Generator:
                             # refused, or accepted without a usable answer: the job may exist all the same
                             job_id = self._lookup(key)
                             if not job_id:
-                                if reused:  # most likely refused as a duplicate key: the first job may exist
-                                    self.manifest.write(t["file"], "error", key=key,
+                                refusals += 1
+                                if maybe_sent and refusals < MAX_REFUSALS:  # likely a duplicate key: the job may exist
+                                    self.manifest.write(t["file"], "error", key=key, refusals=refusals,
                                                         reason=f"resubmit with the same key refused: {e}"[:300])
                                     self.log(f"{t['file']}: resubmit with the same key refused, will look it up "
                                              f"again next run: {str(e)[:120]}")
                                     return self._count("interrupted")
-                                raise
+                                raise  # a plain rejection (or refused again and again): failed, with its key
                         self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"])
                         with self.pause_lock:
                             self._rl_waits = 0  # accepted again: the next 429 starts with a short wait
@@ -270,6 +273,8 @@ class Generator:
                 self.manifest.write(t["file"], "generated", job_id=job_id, url=self._result_url(body))
                 return self._fetch(t, job_id, body, dest, t0)
             except TransientError as e:
+                if job_id is None and key and not getattr(e, "rate_limited", False):
+                    maybe_sent = True  # a timeout or 5xx on submit: the API may have taken the job anyway
                 if getattr(e, "rate_limited", False):  # 429 means wait, not broken: back off without using a retry
                     waits = self._rate_wait()
                     delay = self._backoff(min(waits, 6), e.retry_after)
