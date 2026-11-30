@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 import make_core  # noqa: E402
 import suites  # noqa: E402
 import judge  # noqa: E402
-import judge_report  # noqa: E402
+import judge_report
+import judge_tools  # noqa: E402
 import stats  # noqa: E402
 
 
@@ -77,6 +78,24 @@ def check_helpers():
     assert cp("tilt_up", {"cotracker": ["tilt_up", "pan_left"], "global": {"label": "pan_left"}})
     assert cp("zoom_in", {"cotracker": ["None"], "global": {"label": "zoom_in"}})
     assert not cp("zoom_out", {"cotracker": ["pan_left"], "global": {"label": "pan_left"}})
+    # CoTracker alone does not pass a movement the global fit calls static (it reports pan_left on almost anything)
+    still = {"label": "static", "pan": 0.002, "tilt": 0.001, "zoom": 0.0, "pairs": 31, "pairs_total": 31}
+    assert not cp("pan_left", {"cotracker": ["tilt_down", "pan_left"], "global": still})
+    assert cp("tilt_up", {"cotracker": ["tilt_up"], "global": {**still, "tilt": 0.045}})  # slow tilt under the threshold
+    assert cp("pan_left", {"cotracker": ["pan_left"], "global": {**still, "pairs": 5}})  # too few pairs to be sure
+    assert cp("pan_left", {"cotracker": ["pan_left"], "global": {"label": "static"}})  # no numbers: not sure
+    assert cp("pan_left", {"cotracker": ["pan_left"]})  # no global fit: CoTracker decides
+    # frames: the first and the last frame are always shown
+    assert judge.frame_indices(241, 16)[0] == 0 and judge.frame_indices(241, 16)[-1] == 240
+    assert len(judge.frame_indices(241, 16)) == 16 and judge.frame_indices(1, 16) == [0]
+    # event order: a later event seen earlier fails the order item
+    entry = {"items": [{"id": "e1", "kind": "event"}, {"id": "e2", "kind": "event"}, {"id": "o", "kind": "order"}]}
+    res = {"e1": {"pass": True, "first_frame": 9}, "e2": {"pass": True, "first_frame": 3}}
+    judge.order_items(entry, res)
+    assert res["o"]["pass"] is False
+    res = {"e1": {"pass": True, "first_frame": 3}, "e2": {"pass": True, "first_frame": 3}}
+    judge.order_items(entry, res)
+    assert res["o"]["pass"] is True
     q = judge.question([{"id": "x.01", "q": "A cat."}], [{"id": "x.02", "q": "It jumps."}])
     assert "x.01" in q and "x.02" in q and '"events"' in q and '"answers"' in q
 
@@ -151,7 +170,9 @@ def check_pipeline():
 
         a = make_run(root, "A", "core_t2v_v1", 2, "t2v")
         b = make_run(root, "B", "core_t2v_v1", 2, "t2v")
-        cams = {t["file"]: [entries[t["prompt_id"]]["camera"]] for t in suites.tasks("t2v", 2, full_info=suites.PROMPT_SETS["core_t2v_v1"])}
+        sha = judge.file_hash(os.path.join(a, "videos", "t01-0.mp4"))  # every fake video has the same bytes
+        cams = {t["file"]: {"cotracker": [entries[t["prompt_id"]]["camera"]], "sha1": sha}
+                for t in suites.tasks("t2v", 2, full_info=suites.PROMPT_SETS["core_t2v_v1"])}
         for d in (a, b):
             os.makedirs(os.path.join(d, "judge"), exist_ok=True)
             json.dump(cams, open(os.path.join(d, "judge", "camera.json"), "w"))
@@ -214,6 +235,7 @@ def check_pipeline():
         judge.Client = lambda cfg, log=print: clients.setdefault("c", ScriptedClient(lambda i: False, fail_first_parse=True,
                                                                                     expected=expected))
         assert judge.evaluate(c2, cfg_path, log=lambda m: None, camera=False) == 0
+        assert all("BBBB" in json.dumps(msgs) for _, msgs in clients["c"].calls)  # the input image is in every call
         rc = judge_report.build(c2)
         cam = [r for r in rc["dimensions"] if r["dimension"] == "camera_style"][0]
         assert cam["score"] is None  # I2V has no style items and the camera tool did not run
@@ -336,6 +358,74 @@ def check_resume():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_fresh_results():
+    """The report scores only results for the current videos, checklist and judge settings; the camera is measured
+    again for a replaced video; two judges can't score one run at once; more votes reuse the first one."""
+    root = tempfile.mkdtemp(prefix="t2v_judge_fresh_")
+    cfg_path = os.path.join(root, "fake-judge.json")
+    cfg = {"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 2, "votes": 1}
+    json.dump(cfg, open(cfg_path, "w"))
+    judge.sample_frames = lambda path, n, side: (["data:image/jpeg;base64,AAAA"] * n, 5.0)
+    real_client, real_camera, made, measured = judge.Client, judge_tools.camera, [], []
+    judge.Client = lambda c, log=print: made.append(ScriptedClient(lambda i: False)) or made[-1]
+    judge_tools.camera = lambda vd, files, gpus=None, log=print: measured.append(sorted(files)) or {f: {"cotracker": ["static"], "global": {"label": "static"}} for f in files}
+    try:
+        d = make_run(root, "F", "core_t2v_v2", 1, "t2v")
+        assert judge.evaluate(d, cfg_path, log=lambda m: None) == 0 and len(measured[0]) == 20
+        r = judge_report.build(d)
+        assert not r["stale_results"] and r["overall"]
+        # a replaced video: measured again (only it), its old result is stale until it is judged again
+        open(os.path.join(d, "videos", "t03-0.mp4"), "wb").write(b"\1")
+        r = judge_report.build(d)
+        assert r["stale_results"] == ["t03-0.mp4"], r["stale_results"]
+        assert judge.evaluate(d, cfg_path, log=lambda m: None) == 0 and measured[-1] == ["t03-0.mp4"]
+        assert not judge_report.build(d)["stale_results"]
+        # judge settings changed but the re-judge was cut short: the old results are not mixed in
+        st = json.load(open(os.path.join(d, "judge_status.json")))
+        st["settings"] = {**st["settings"], "frames": 99}
+        json.dump(st, open(os.path.join(d, "judge_status.json"), "w"))
+        r = judge_report.build(d)
+        assert len(r["stale_results"]) == 20 and r["overall"] is None
+        assert "旧的" in judge_report.markdown(r)
+        # going from 1 vote to 3 reuses the first vote: 2 new calls per dimension, not 3
+        json.dump({**cfg, "votes": 3}, open(cfg_path, "w"))
+        n_dims = sum(len({i["dim"] for i in e["items"] if i["kind"] in ("judge", "event", "count")})
+                     for e in json.load(open(suites.PROMPT_SETS["core_t2v_v2"], encoding="utf-8")))
+        before = sum(len(c.calls) for c in made)
+        assert judge.evaluate(d, cfg_path, log=lambda m: None) == 0
+        assert sum(len(c.calls) for c in made) - before == 2 * n_dims, (sum(len(c.calls) for c in made) - before, n_dims)
+        # a second judge on the same run is refused
+        import fcntl
+        held = open(os.path.join(d, ".judge.lock"), "w")
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert judge.evaluate(d, cfg_path, log=lambda m: None) == 5
+        held.close()
+    finally:
+        judge.Client, judge_tools.camera = real_client, real_camera
+        shutil.rmtree(root, ignore_errors=True)
+
+
+def check_stop_file():
+    """The STOP file (stop button, `t2v-batch stop`) stops the judge: no more calls, state stopped, exit code 4."""
+    root = tempfile.mkdtemp(prefix="t2v_judge_stop_")
+    cfg_path = os.path.join(root, "fake-judge.json")
+    json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 1, "votes": 1}, open(cfg_path, "w"))
+    judge.sample_frames = lambda path, n, side: (["data:image/jpeg;base64,AAAA"] * n, 5.0)
+    real_client, made = judge.Client, []
+    judge.Client = lambda cfg, log=print: made.append(ScriptedClient(lambda i: False)) or made[-1]
+    try:
+        d = make_run(root, "S", "core_t2v_v2", 1, "t2v")
+        os.makedirs(os.path.join(d, "judge"))
+        json.dump({}, open(os.path.join(d, "judge", "camera.json"), "w"))
+        open(os.path.join(d, "STOP"), "w").close()
+        assert judge.evaluate(d, cfg_path, log=lambda m: None, camera=False) == 4
+        st = json.load(open(os.path.join(d, "judge_status.json")))
+        assert st["state"] == "stopped" and not made[0].calls, st
+    finally:
+        judge.Client = real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_votes():
     """With 3 votes the majority decides, and a tie between frames uses the median of the frames seen."""
     entry = {"id": "x", "prompt_en": "p", "items": [
@@ -399,6 +489,8 @@ if __name__ == "__main__":
     check_sets()
     check_helpers()
     check_votes()
+    check_stop_file()
+    check_fresh_results()
     check_reply_values()
     check_pipeline()
     check_resume()

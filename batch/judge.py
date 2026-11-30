@@ -187,13 +187,21 @@ def call_cost(usage, start, cfg):
 
 
 # ---------------------------------------------------------------- frames
+def frame_indices(total, n):
+    """n evenly spaced frame indices that include the first and the last frame (the I2V first-frame item and the
+    "at the end" items are about exactly those)."""
+    if n <= 1 or total <= 1:
+        return [0] * max(1, min(n, 1))
+    return [round(i * (total - 1) / (n - 1)) for i in range(n)]
+
+
 def sample_frames(path, n, side):
-    """n frames at the centres of n equal segments, longest side at most `side` px, as JPEG data URLs."""
+    """n evenly spaced frames from the first to the last, longest side at most `side` px, as JPEG data URLs."""
     import decord
     from PIL import Image
     vr = decord.VideoReader(path)
     total = len(vr)
-    idx = [min(total - 1, int((i + 0.5) * total / n)) for i in range(n)]
+    idx = frame_indices(total, n)
     fps = vr.get_avg_fps() or 0
     return [jpeg(Image.fromarray(vr[i].asnumpy()), side) for i in idx], (total / fps if fps else None)
 
@@ -263,8 +271,10 @@ def question(items, events, image=False, counts=(), prompt=None):
 
 
 _SAMPLE_ITEMS = [{"id": "x", "q": "Q"}]
-FORMAT = hashlib.sha1("\n".join([SYSTEM, ACK, question(_SAMPLE_ITEMS, _SAMPLE_ITEMS, True, _SAMPLE_ITEMS, "P"),
-                                  question(_SAMPLE_ITEMS, [], False)]).encode()).hexdigest()[:10]  # see settings()
+FORMAT = hashlib.sha1("\n".join([  # see settings(): instructions, question and frame text, and how frames are picked
+    SYSTEM, ACK, question(_SAMPLE_ITEMS, _SAMPLE_ITEMS, True, _SAMPLE_ITEMS, "P"), question(_SAMPLE_ITEMS, [], False),
+    json.dumps(prefix_messages({}, ["F", "G"], 1.0, "I")), json.dumps(prefix_messages({}, ["F"], None)),
+    json.dumps(frame_indices(241, 16))]).encode()).hexdigest()[:10]
 
 
 def parse_json(text):
@@ -453,14 +463,30 @@ def order_items(entry, results):
 def camera_pass(target, measured):
     """measured: {"cotracker": [labels], "global": {"label": ...}} from judge_tools (an older plain list is the
     CoTracker labels). Static passes when the global fit finds no camera motion (CoTracker 'static' / 'None' when
-    the fit is missing); a movement passes when either method reports it."""
+    the fit is missing); a movement passes when either method reports it, unless the global fit is sure the camera
+    is still (CoTracker reports movements on static shots with moving water, and pan_left on nearly every video in
+    the PR #47 demo table). "Sure" leaves room for slow moves, which the fit can read as static."""
     if isinstance(measured, list):
         measured = {"cotracker": measured}
     co = measured.get("cotracker") or []
     gl = (measured.get("global") or {}).get("label")
     if target == "static":
         return gl == "static" if gl else bool(co) and set(co) <= {"static", "None"}
+    if gl == "static" and sure_still(measured["global"]):
+        return False
     return target in co or target == gl
+
+
+SURE_STILL = 0.03  # half of judge_tools.MOVE / ZOOM
+
+
+def sure_still(g):
+    """The global fit measured (almost) no motion, on at least half of the frame pairs; missing data is not sure."""
+    vals = [g.get(k) for k in ("pan", "tilt", "zoom")]
+    pairs, total = g.get("pairs"), g.get("pairs_total")
+    if any(not isinstance(v, (int, float)) for v in vals) or not pairs or not total:
+        return False
+    return max(abs(v) for v in vals) < SURE_STILL and pairs * 2 >= total
 
 
 def camera_items(entry, results, measured):
@@ -478,13 +504,23 @@ def entries_of(meta):
 
 
 def items_hash(entry):
-    return hashlib.sha1(json.dumps([entry["prompt_en"], entry["items"]], sort_keys=True).encode()).hexdigest()[:12]
+    """The checklist and both prompts (the generation prompt and the one the judge is shown)."""
+    return hashlib.sha1(json.dumps([entry["prompt_en"], entry.get("judge_prompt_en"), entry["items"]],
+                                   sort_keys=True).encode()).hexdigest()[:12]
 
 
 def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     """Judge every generated video of the run. Returns 0 when every video is scored, 1 when some are not,
-    3 when the run stopped on a key / balance error."""
+    3 when the run stopped on a key / balance error, 4 when stopped by request (STOP file), 5 when another judge is
+    already scoring this run."""
+    import fcntl
     import judge_tools
+    lock_file = open(os.path.join(run_dir, ".judge.lock"), "w")  # held until this function returns
+    try:
+        fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        log("judge: another judge is already scoring this run (both would pay for the same calls)")
+        return 5
     meta = json.load(open(os.path.join(run_dir, "run.json")))
     cfg = load_judge(judge or meta.get("judge"))
     entries = entries_of(meta)
@@ -527,11 +563,17 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     # 1. camera movement, measured once per video on a GPU (cached in camera.json)
     cam_path = os.path.join(jdir, "camera.json")
     cams = read_json(cam_path) or {}  # missing or damaged: measured again
+    hashes = {t["file"]: file_hash(os.path.join(videos_dir, t["file"])) for t in tasks}
+    for f in list(cams):  # a measurement of another video under this name (regenerated, replaced) is dropped
+        if f in hashes and (not isinstance(cams[f], dict) or cams[f].get("sha1") != hashes[f]):
+            del cams[f]
     todo = [t["file"] for t in tasks if t["file"] not in cams]
     if camera and todo:
         log(f"camera: measuring {len(todo)} videos")
         try:
-            cams.update(judge_tools.camera(videos_dir, todo, gpus=gpus, log=log))
+            got = judge_tools.camera(videos_dir, todo, gpus=gpus, log=log)
+            cams.update({f: {**(m if isinstance(m, dict) else {"cotracker": m}), "sha1": hashes.get(f)}
+                         for f, m in got.items()})
             write_json(cam_path, cams)
         except Exception as e:  # no GPU or VBench missing: the camera items are left out of the scores
             log(f"camera: tool failed, camera items are skipped: {str(e)[:300]}")
@@ -539,14 +581,16 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     # 2. judge calls, several videos in parallel, the dimensions of one video one after another (prompt cache)
     sett = settings(cfg)
     client = Client(cfg, log)
-    fatal = []
+    fatal, stopped = [], []
 
     def judge_one(t):
         entry = entries[t["prompt_id"]]
         video = os.path.join(videos_dir, t["file"])
         out_path = os.path.join(jdir, t["file"][:-4] + ".json")
-        vhash = file_hash(video)
+        vhash = hashes.get(t["file"]) or file_hash(video)
         key = hashlib.sha1(json.dumps([sett, items_hash(entry), vhash], sort_keys=True).encode()).hexdigest()[:16]
+        call_key = hashlib.sha1(json.dumps([{k: v for k, v in sett.items() if k != "votes"}, items_hash(entry), vhash],
+                                           sort_keys=True).encode()).hexdigest()[:16]
         old = read_json(out_path) if os.path.exists(out_path) else None
         if os.path.exists(out_path) and not isinstance(old, dict):
             log(f"judge: {out_path} is damaged, scoring the video again from the saved replies")
@@ -558,7 +602,7 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
             with lock:
                 state["done"] += 1
             return
-        saved = CallLog(os.path.join(jdir, "calls", t["file"][:-4] + ".jsonl"), key)
+        saved = CallLog(os.path.join(jdir, "calls", t["file"][:-4] + ".jsonl"), call_key)
         try:
             r = judge_video(client, entry, video, t.get("image"), cfg, ledger, saved)
         except Fatal as e:
@@ -580,8 +624,13 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
         if n % 10 == 0 or n == state["total"]:
             log(f"judge: {n}/{state['total']} videos, {state['calls']} calls, cost {state['cost']:.4f}")
 
+    stop_file = os.path.join(run_dir, "STOP")  # written by `t2v-batch stop` and the web UI's stop button
+
     def one(t):
-        if fatal:
+        if fatal or stopped:
+            return
+        if os.path.exists(stop_file):
+            stopped.append(True)
             return
         try:
             judge_one(t)
@@ -607,6 +656,11 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
         save_status()
         log(f"judge STOPPED: {fatal[0]}")
         return 3
+    if stopped:
+        state.update(state="stopped", fatal="stopped by request")
+        save_status()
+        log(f"judge stopped by request: {state['done']}/{state['total']} videos")
+        return 4
     state["state"] = "done" if state["done"] == state["total"] and not state["errors"] else "partial"
     state["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
     save_status()

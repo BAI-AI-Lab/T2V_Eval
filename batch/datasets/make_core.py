@@ -87,7 +87,8 @@ GENERIC = [
      "背景的布局和外观保持一致（镜头运动和提示词要求的变化除外）"),
     ("temporal", "There is no unintended flicker in brightness, color, or texture.",
      "没有非预期的亮度、颜色或纹理闪烁"),
-    # a frozen video loses points through the motion-level item and the events, not twice more here
+    # a frozen video loses points through the motion-level item (every level asks for visible motion) and the
+    # events, not twice more here
     ("motion", "Movement is smooth and continuous, without jitter or stutter (if nothing moves, answer yes).",
      "运动流畅连续，没有抖动或卡顿（画面里没有东西在动时算通过）"),
     ("motion", "Anything that moves does so in a natural way and at a plausible speed (if nothing moves, answer yes).",
@@ -98,8 +99,9 @@ MOTION_LEVEL = {
              "主体明显按描述在动，视频不是几乎静止的"),
     "medium": ("motion", "The main subject visibly moves as described; the video is not nearly static.",
                "主体可见地按描述在动，视频不是几乎静止的"),
-    "low": ("motion", "Apart from the small motions described, the scene stays calm, without large unrequested movements.",
-            "除了描述中的小幅运动外，画面保持平静，没有多余的大幅运动"),
+    "low": ("motion", "The small motions described are visible, and apart from them the scene stays calm, without "
+                      "large unrequested movements.",
+            "描述中的小幅运动看得见，除此之外画面保持平静，没有多余的大幅运动"),
 }
 GENERIC_I2V = [
     ("background_fidelity", "The first frame closely matches the input image (same subject, layout, and colors).",
@@ -291,7 +293,7 @@ T2V = [
                 ("attribute", "The post is wooden.", "桩子是木头的"),
                 ("spatial", "The wooden post is in the foreground, closer to the camera than the boats.", "木桩在前景，比渔船离镜头近"),
                 ("spatial", "The other seagulls fly away from the landing one, toward the sea.", "其余海鸥离开落下的那只，飞向海面"),
-                ("physics", "The seagulls flap their wings to fly.", "海鸥扇动翅膀飞行"),
+                ("physics", "When the seagulls fly, they flap their wings.", "海鸥飞行时扇动翅膀"),
                 ("physics", "When a seagull lands, it slows down and stands on the post instead of passing through it.", "海鸥落下时减速并站在木桩上，没有穿过木桩"),
                 ("structure", "No seagull shows extra, missing, or merged wings or heads.", "海鸥没有多出、缺少或粘连的翅膀或头"),
                 ("structure", "The boats keep rigid shapes.", "渔船保持刚性形状")]),
@@ -308,7 +310,7 @@ T2V = [
                 ("attribute", "The petals and blossoms are pink.", "花瓣和樱花是粉色的"),
                 ("spatial", "The cherry trees line both sides of the road.", "樱花树在路两旁"),
                 ("spatial", "The petals drift from right to left across the frame.", "花瓣在画面中从右往左飘"),
-                ("physics", "The bicycle wheels turn as she moves.", "她前进时车轮在转"),
+                ("physics", "When she rides, the bicycle wheels turn.", "她骑行时车轮在转"),
                 ("physics", "The petals drift with the wind and fall gradually instead of shooting upward.", "花瓣随风飘落，不会往上飞"),
                 ("physics", "The scarf trails behind her in the wind.", "围巾在风中向后飘"),
                 ("structure", "The bicycle keeps two wheels and an intact frame, without parts appearing, vanishing, or merging.", "自行车始终是两个轮子、车架完整，没有零件凭空出现、消失或粘连"),
@@ -343,7 +345,8 @@ T2V = [
                 ("spatial", "The seagulls are in the background, behind the horse.", "海鸥在背景里、马的后方"),
                 ("spatial", "The horse runs along the water's edge.", "马沿着水边跑"),
                 ("physics", "Sand and water droplets kicked up by the hooves fall back down.", "马蹄踢起的沙和水珠会落回地面"),
-                ("physics", "The hooves touch the ground in a running rhythm instead of gliding.", "马蹄按奔跑节奏着地，不是滑行"),
+                ("physics", "When the horse runs, its hooves touch the ground in a running rhythm instead of gliding.",
+                 "马奔跑时马蹄按节奏着地，不是滑行"),
                 ("structure", "The horse shows no extra, missing, or merged legs while galloping.", "马奔跑时没有多出、缺少或粘连的腿"),
                 ("structure", "The horse's head, mane, and tail look normal.", "马的头、鬃毛和尾巴正常")]),
     dict(id="t15", camera="static", motion="low", tags=dict(subject="objects", scene="still life", difficulty="easy"),
@@ -468,7 +471,7 @@ I2V = [
                 ("subject_fidelity", "The balance bike keeps its light blue frame and white seat.", "平衡车保持浅蓝色车架和白色车座"),
                 ("background_fidelity", "The green hedge and the paved path stay as in the input image.", "绿色树篱和路面与输入图一致"),
                 ("text_change", "A few leaves fall from the hedge.", "树篱上飘下几片叶子"),
-                ("physics", "The bike's wheels rotate as it rolls.", "平衡车滑行时车轮在转"),
+                ("physics", "When the bike rolls, its wheels rotate.", "平衡车滑行时车轮在转"),
                 ("physics", "When leaves fall, they drift downward.", "叶子落下时向下飘"),
                 ("structure", "The child shows no extra, missing, or merged arms or legs, and her feet touch the ground when pushing.", "小孩没有多出、缺少或粘连的手脚，蹬地时脚着地"),
                 ("structure", "The bike's wheels stay round, without wheels appearing, vanishing, or merging.", "平衡车车轮保持圆形，没有车轮凭空出现、消失或粘连")]),
@@ -566,7 +569,7 @@ I2V = [
                 ("subject_fidelity", "The hand and the orange sleeve look the same as in the input image.", "手和橙色袖子与输入图一致"),
                 ("background_fidelity", "The lake, the far shore with trees, and the other birds on the water stay as in the input image.", "湖面、对岸树林和水上其他鸟与输入图一致"),
                 ("text_change", "The bread is gone from the hand at the end.", "最后手里的面包没有了"),
-                ("physics", "The seagull's wings flap as it flies.", "海鸥飞行时在扇动翅膀"),
+                ("physics", "When the seagull flies, its wings flap.", "海鸥飞行时在扇动翅膀"),
                 ("physics", "When the bread is taken, it moves with the seagull's beak, not on its own.", "面包被叼走时跟着鸟嘴移动，不会自己动"),
                 ("structure", "The seagull shows no extra, missing, or merged wings or heads in any frame.", "海鸥在任何一帧都没有多出、缺少或粘连的翅膀或头"),
                 ("structure", "The hand has no extra, missing, or fused fingers.", "手没有多指、少指或手指粘连")]),
@@ -639,7 +642,8 @@ I2V = [
                 ("text_change", "The tea in the cup turns amber.", "杯中的茶变成琥珀色"),
                 ("text_change", "Steam rises from the cup.", "茶杯冒出热气"),
                 ("physics", "When water pours, the stream falls continuously into the cup.", "倒水时水流连续落进杯中"),
-                ("physics", "The liquid level in the cup rises instead of staying the same or vanishing.", "杯中液面上升，没有不变或消失"),
+                ("physics", "When liquid is poured, the level in the cup rises instead of staying the same or vanishing.",
+                 "倒的时候杯中液面上升，没有不变或消失"),
                 ("structure", "The kettle spout, the cup, and the pitcher keep rigid shapes.", "壶嘴、茶杯和茶海保持刚性形状")]),
     dict(id="i14", image="Chopsticks are picking up noodles from the bowl.jpg", type="food", camera="zoom_in",
          motion="low",
@@ -735,7 +739,7 @@ I2V = [
          items=[("subject_fidelity", "The smoke keeps the blue and white colors of the input image.", "烟保持输入图中的蓝白颜色"),
                 ("background_fidelity", "The background stays black.", "背景保持黑色"),
                 ("text_change", "A new thin wisp of smoke appears from the bottom left.", "左下方出现一缕新的细烟"),
-                ("physics", "The smoke gradually spreads and fades as it rises.", "烟在上升过程中逐渐扩散变淡"),
+                ("physics", "When the smoke rises, it gradually spreads and fades.", "烟上升时逐渐扩散变淡"),
                 ("physics", "The smoke moves like a fluid, without rigid or jerky motion.", "烟的运动是流体式的，没有僵硬或跳跃")]),
 ]
 

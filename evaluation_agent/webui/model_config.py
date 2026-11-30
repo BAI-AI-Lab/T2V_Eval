@@ -11,7 +11,23 @@ import urllib.request
 MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
 SECRETS = os.environ.get("T2V_SECRETS", "/etc/t2v_eval/secrets.env")
 EXAMPLE = os.environ.get("T2V_MODEL_EXAMPLE", "/opt/t2v_batch/models.example/openai_compatible.json")
-SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
+SAFE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]*$")  # no "." / ".."
+JUDGES_DIR = os.environ.get("T2V_JUDGES_DIR", "/etc/t2v_eval/judges")
+
+
+def _judge_key_vars():
+    """The key variables the judge configs use: a model must neither take one over nor delete it."""
+    out = set()
+    if os.path.isdir(JUDGES_DIR):
+        for f in os.listdir(JUDGES_DIR):
+            try:
+                var = json.load(open(os.path.join(JUDGES_DIR, f), encoding="utf-8")).get("api_key_env") \
+                    if f.endswith(".json") else None
+            except (OSError, ValueError, AttributeError):
+                var = None
+            if var:
+                out.add(var)
+    return out
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
 # the form's fields; anything else (paths, id_field, status_field, result_url_field, extra_fields, headers, ...)
 # is edited as JSON under "advanced"
@@ -167,6 +183,8 @@ def save(body):
     var = (old or {}).get("api_key_env") or re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_") + "_API_KEY"
     if not ENV_NAME.match(var):
         var = "MODEL_" + var
+    if not old and var in _judge_key_vars():  # e.g. a model named "deepseek" and the judge's DEEPSEEK_API_KEY
+        var = var[:-len("_API_KEY")] + "_VIDEO_API_KEY" if var.endswith("_API_KEY") else var + "_VIDEO"
     cfg["api_key_env"] = var
     key = body.get("api_key")
     if isinstance(key, str) and key.strip():
@@ -187,8 +205,8 @@ def delete(body):
         return 404, {"error": "没有这个模型"}
     os.remove(os.path.join(MODELS_DIR, name + ".json"))
     var = cfg.get("api_key_env")
-    if var and not any(m.get("api_key_env") == var for m in list_models()):
-        _write_secret(var, None)  # no other config uses this key
+    if var and not any(m.get("api_key_env") == var for m in list_models()) and var not in _judge_key_vars():
+        _write_secret(var, None)  # no other model config or judge uses this key
     return 200, {"ok": True}
 
 

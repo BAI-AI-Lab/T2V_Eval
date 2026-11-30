@@ -16,6 +16,8 @@
                    "options": {"external_task_id": "{idempotency_key}"}}},
   "paths": {"retrieve": "/tasks?task_ids={id}", "lookup": "/tasks?external_task_ids={key}"},
   "lookup_id_field": "data.0.id",
+  "lookup_not_found": "data",
+  "lookup_settle_s": 20,
   "id_field": "data.id",
   "status_field": "data.0.status",
   "error_field": "data.0.message",

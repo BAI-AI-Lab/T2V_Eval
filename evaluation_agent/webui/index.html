@@ -464,7 +464,8 @@ function bSyncPrompts() {  // prompt lists for the chosen suite only; the judge 
   const suite = $("bSuite").value;
   $("bRatioWrap").hidden = suite !== "i2v";
   for (const o of $("bPrompts").options) o.hidden = !!o.dataset.suite && o.dataset.suite !== suite;
-  if ($("bPrompts").selectedOptions[0].hidden) { $("bPrompts").value = "vbench"; $("bSamples").value = "5"; }
+  const sel = $("bPrompts").selectedOptions[0];
+  if (!sel || sel.hidden) { $("bPrompts").value = "vbench"; $("bSamples").value = "5"; }
   $("bJudgeWrap").hidden = !CORE_SETS.includes($("bPrompts").value);
   const pinned = ["core_i2v_v1", "core_i2v_v2"].includes($("bPrompts").value);  // its checklists were written for the 16-9 crops
   if (pinned) $("bRatio").value = "16-9";
@@ -619,13 +620,19 @@ async function stopBatch(run) {
 }
 
 async function resumeBatch(r) {  // same options as the run had; the estimate shows what is left before anything starts
+  const prompts = r.prompts && r.prompts !== "vbench" ? r.prompts : "vbench";
+  if (![...$("bPrompts").options].some(o => o.value === prompts)) {  // e.g. made on the command line with a .json list
+    alert(`${r.run} 用的题库 ${prompts} 不在网页的列表里，请在命令行继续：t2v-batch run --run ${r.run} ...`);
+    return;
+  }
   $("bModel").value = r.model; $("bSuite").value = r.suite; $("bSamples").value = String(r.samples);
   $("bPerDim").value = r.per_dim || ""; $("bRatio").value = r.ratio || "16-9"; $("bRun").value = r.run;
-  $("bPrompts").value = r.prompts && r.prompts !== "vbench" ? r.prompts : "vbench";
+  $("bPrompts").value = prompts;
   bSyncPrompts();
   if (CORE_SETS.includes($("bPrompts").value)) {  // the judge list must be there before the estimate reads it
     await loadBatchJudges();
-    if (r.judge && r.judge.judge) { $("bJudge").value = r.judge.judge; await loadBatchJudges(); }
+    const jn = r.judge_name || (r.judge && r.judge.judge);  // the judge the run was created with
+    if (jn) { $("bJudge").value = jn; await loadBatchJudges(); }
   }
   window.scrollTo({top: 0, behavior: "smooth"});
   $("bEstimate").click();

@@ -32,6 +32,9 @@ DEFAULTS = {
     "result_url_field": None,      # e.g. "video_url" when the status body links to the file instead of /content
     "result_url_auth": False,      # send the API key when downloading result_url
     "lookup_id_field": None,       # with paths.lookup ("...?key={key}"): the job id in the answer (default id_field)
+    "lookup_not_found": None,      # the field that is an empty list when no job has the key (Kling: "data"); any
+                                   # other answer without a job id is an error to retry, never "not found"
+    "lookup_settle_s": 0,          # before resending a key whose answer was lost: wait and look up 3 more times
     "status_completed": ["completed", "succeeded", "success", "succeed"],
     "status_failed": ["failed", "error", "cancelled", "canceled", "expired"],
     "auth_header": "Authorization",
@@ -177,16 +180,24 @@ class OpenAIVideo:
         return str(job_id)
 
     def lookup(self, key):
-        """The id of the job submitted with this key, or None (not found, or no paths.lookup configured)."""
+        """The id of the job submitted with this key, or None when the API says it has none (or there is no
+        paths.lookup). A failed or unexpected answer raises TransientError: "can't tell" must never read as "not
+        found", because "not found" leads to sending the job again."""
         path = self.cfg["paths"].get("lookup")
         if not path or not key:
             return None
         try:
             body = self._json(self._request("GET", self.base + path.format(key=urllib.parse.quote(key, safe=""))))
-        except TerminalError:
-            return None
+        except TerminalError as e:
+            raise TransientError(f"lookup of {key} failed: {e}")
         job_id = dig(body, self.cfg["lookup_id_field"] or self.cfg["id_field"])
-        return str(job_id) if job_id else None
+        if job_id:
+            return str(job_id)
+        empty = self.cfg["lookup_not_found"]
+        code = dig(body, self.cfg["code_field"])
+        if empty and (dig(body, empty) != [] or code not in (None, 0, "0")):
+            raise TransientError(f"unexpected lookup answer for {key}: {json.dumps(body)[:200]}")
+        return None
 
     def poll(self, job_id):
         """("pending" | "completed" | "failed", response body)"""
@@ -224,9 +235,15 @@ class OpenAIVideo:
         ctype = r.headers.get("Content-Type", "")
         if "json" in ctype or "html" in ctype:
             raise TransientError(f"expected a video, got {ctype}: {r.text[:200]}")
+        n = 0
         with open(dest, "wb") as f:
             for chunk in r.iter_content(1 << 20):
                 f.write(chunk)
+                n += len(chunk)
+        want = r.headers.get("Content-Length")
+        packed = r.headers.get("Content-Encoding", "identity").lower() not in ("", "identity")  # length is compressed
+        if want and want.isdigit() and not packed and n != int(want):  # a cut-off mp4 can still look whole to OpenCV
+            raise TransientError(f"download cut short: {n} of {want} bytes")
 
 
 def templated(template, prompt, image=None, key=None):

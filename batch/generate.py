@@ -75,6 +75,7 @@ class Manifest:
         self.path = path
         self.lock = threading.Lock()
         self.state = {}
+        self.prev = {}  # file -> the paid job of an unfinished --resubmit-lost attempt, from anywhere in the history
         if os.path.exists(path) and os.path.getsize(path):  # a line a crash cut off must not swallow the next event
             with open(path, "rb+") as f:
                 f.seek(-1, os.SEEK_END)
@@ -87,6 +88,7 @@ class Manifest:
                 except ValueError:
                     continue  # a line cut short by a crash
                 self.state[e["file"]] = e
+                self._track(e)
 
     def write(self, file, event, **fields):
         e = {"t": round(time.time(), 1), "file": file, "event": event, **fields}
@@ -96,7 +98,14 @@ class Manifest:
                 f.flush()
                 os.fsync(f.fileno())
             self.state[file] = e
+            self._track(e)
         return e
+
+    def _track(self, e):
+        if e.get("prev_job_id"):
+            self.prev[e["file"]] = e["prev_job_id"]
+        elif e.get("event") in ("generated", "completed", "download_error"):  # a video exists again: attempt over
+            self.prev.pop(e.get("file"), None)
 
 
 class Generator:
@@ -201,11 +210,30 @@ class Generator:
         st = self.manifest.state.get(t["file"])
         if st and st["event"] == "failed" and not self.retry_failed:
             return self._count("skipped")
+        # the paid job a --resubmit-lost attempt replaces, until the replacement has a video
+        prev_job = (st or {}).get("prev_job_id") or self.manifest.prev.get(t["file"])
+
+        def w(event, **fields):
+            if prev_job and event not in ("generated", "completed", "download_error"):
+                fields.setdefault("prev_job_id", prev_job)
+            return self.manifest.write(t["file"], event, **fields)
+
+        if prev_job and not self.resubmit_lost and not (st.get("job_id") and st["event"] in RESUMABLE) \
+                and not (st.get("key") and st["event"] in UNANSWERED):
+            # a --resubmit-lost attempt that never got a live job (requeued, refused, given up): a plain run goes
+            # back to the video already paid for (a live new job is followed; a lost answer is looked up first)
+            st = self.manifest.write(t["file"], "download_error", job_id=prev_job,
+                                     note="a --resubmit-lost attempt was left unfinished: back to the paid job")
+            prev_job = None
+        if st and st["event"] == "completed" and st.get("job_id"):  # the file went missing during this run
+            st = w("generated", job_id=st["job_id"], url=st.get("url"),
+                                     note="video file missing: download it again")
         job_id = st.get("job_id") if st and st["event"] in RESUMABLE and not self._lost(st) else None
         was_generated = bool(job_id and st["event"] in GENERATED)
         key = st.get("key") if st and st["event"] in UNANSWERED and not st.get("job_id") else None
         maybe_sent = bool(key)  # the API may hold a job for this key (False after a 429: that request was refused)
         refusals = st.get("refusals", 0) if key else 0
+        poll_errors = st.get("poll_errors", 0) if st and st["event"] == "error" and st.get("job_id") else 0
         attempt, requeues, t0 = 0, 0, time.time()
         while not self._stopping():
             try:
@@ -215,12 +243,23 @@ class Generator:
                 if job_id is None:
                     if key:  # sent before but the answer was lost: the API may already have this job
                         job_id = self._lookup(key)
+                        if not job_id and maybe_sent:  # just created jobs may not be listed yet: ask again first
+                            job_id = self._settle(key)
+                            if not job_id and self._stopping():  # stopped while waiting: send nothing
+                                break
                         if job_id:
-                            self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"],
+                            w("submitted", job_id=job_id, key=key, sample=t["sample"],
                                                 note="found by its key")
+                        elif prev_job and not self.resubmit_lost:  # never resent: keep the video already paid for
+                            job_id, was_generated, key = prev_job, True, None
+                            w("download_error", job_id=job_id, note="the --resubmit-lost attempt never reached the API")
+                            prev_job = None
+                            continue
                     else:
                         key = new_key()
-                        self.manifest.write(t["file"], "submitting", key=key)
+                        lost = st.get("job_id") if st and st["event"] in GENERATED else None  # --resubmit-lost
+                        prev_job = prev_job or lost
+                        w("submitting", key=key)
                     if job_id is None:
                         try:
                             job_id = self.adapter.submit(t["prompt"], t.get("image"), idempotency_key=key)
@@ -230,22 +269,25 @@ class Generator:
                             if not job_id:
                                 refusals += 1
                                 if maybe_sent and refusals < MAX_REFUSALS:  # likely a duplicate key: the job may exist
-                                    self.manifest.write(t["file"], "error", key=key, refusals=refusals,
+                                    w("error", key=key, refusals=refusals,
                                                         reason=f"resubmit with the same key refused: {e}"[:300])
                                     self.log(f"{t['file']}: resubmit with the same key refused, will look it up "
                                              f"again next run: {str(e)[:120]}")
                                     return self._count("interrupted")
                                 raise  # a plain rejection (or refused again and again): failed, with its key
-                        self.manifest.write(t["file"], "submitted", job_id=job_id, key=key, sample=t["sample"])
+                        w("submitted", job_id=job_id, key=key, sample=t["sample"])
                         with self.pause_lock:
                             self._rl_waits = 0  # accepted again: the next 429 starts with a short wait
                     submitted_at = time.time()
                 else:
                     submitted_at = st.get("t", time.time()) if st else time.time()
                 status, body = self.adapter.poll(job_id)
+                poll_errors = 0  # the API answered about this job
                 while status == "pending":
                     if time.time() - submitted_at > self.job_timeout and time.time() - t0 > self.job_timeout:
-                        self.manifest.write(t["file"], "timeout", job_id=job_id)  # rerun polls it again
+                        # rerun polls it again; a job that made the video before stays one that only needs downloading
+                        w("download_error" if was_generated else "timeout", job_id=job_id,
+                                            reason="no answer from the API within job_timeout_s")
                         return self._count("interrupted")
                     self._sleep(self.poll_interval)
                     if self._stopping():
@@ -255,23 +297,31 @@ class Generator:
                 if status == "failed":
                     reason = self.adapter.failure_reason(body)
                     if was_generated:  # this job made the video before; the API no longer hands it out
-                        self.manifest.write(t["file"], "download_error", job_id=job_id,
+                        w("download_error", job_id=job_id,
                                             reason=f"the job now reports failed: {reason}"[:300])
                         return self._count("interrupted")
                     if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
+                        if prev_job and not self.resubmit_lost:  # a plain run doesn't start a replacement of its own
+                            st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job was refused: {reason}"[:300])
+                            job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                            continue
                         requeues += 1
-                        self.manifest.write(t["file"], "requeued", job_id=job_id, reason=reason)
+                        w("requeued", job_id=job_id, reason=reason)
                         job_id, st, key = None, None, None  # the next attempt gets a new key
                         maybe_sent, refusals = False, 0
                         if requeues >= MAX_REQUEUES:
-                            self.manifest.write(t["file"], "error", reason=f"refused {requeues} times in a row: {reason}"[:300])
+                            w("error", reason=f"refused {requeues} times in a row: {reason}"[:300])
                             return self._count("interrupted")
                         self._sleep(self._backoff(min(self._rate_wait(), 6), None))
                         continue
-                    self.manifest.write(t["file"], "failed", job_id=job_id, reason=reason)
+                    if prev_job:  # the replacement failed at the API: the video already paid for is still there
+                        st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job failed: {reason}"[:300])
+                        job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                        continue
+                    w("failed", job_id=job_id, reason=reason)
                     return self._count("new_failed")
                 # paid for from here on: record it before anything else can go wrong
-                self.manifest.write(t["file"], "generated", job_id=job_id, url=self._result_url(body))
+                w("generated", job_id=job_id, url=self._result_url(body))
                 return self._fetch(t, job_id, body, dest, t0)
             except TransientError as e:
                 if job_id is None and key and not getattr(e, "rate_limited", False):
@@ -284,7 +334,7 @@ class Generator:
                     continue
                 attempt += 1
                 if attempt > self.max_retries:
-                    self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
+                    w("download_error" if was_generated else "error", job_id=job_id,
                                         reason=str(e)[:300],
                                         **({"key": key, "refusals": refusals} if key and not job_id else {}))
                     return self._count("interrupted")
@@ -292,16 +342,32 @@ class Generator:
                 self.log(f"retry {attempt}/{self.max_retries} in {delay:.0f}s: {t['file']}: {str(e)[:120]}")
             except TerminalError as e:
                 if was_generated:  # the API made this video but no longer hands it out: never a failed job
-                    self.manifest.write(t["file"], "download_error", job_id=job_id, reason=str(e)[:500])
+                    w("download_error", job_id=job_id, reason=str(e)[:500])
                     return self._count("interrupted")
-                self.manifest.write(t["file"], "failed", job_id=job_id, reason=str(e)[:500],
+                if job_id:  # the job exists (and may be billed); asking about it failed: poll it again next run
+                    poll_errors += 1
+                    if poll_errors >= MAX_REFUSALS and prev_job:  # give up on the replacement, keep the paid job
+                        st = w("download_error", job_id=prev_job, reason=f"asking about the --resubmit-lost job failed: {e}"[:500])
+                        job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                        continue
+                    if poll_errors >= MAX_REFUSALS:  # the API keeps refusing to talk about this job: give up on it
+                        w("failed", job_id=job_id, poll_errors=poll_errors,
+                                            reason=f"asking about the job failed {poll_errors} runs in a row: {e}"[:500])
+                        return self._count("new_failed")
+                    w("error", job_id=job_id, poll_errors=poll_errors, reason=str(e)[:500])
+                    return self._count("interrupted")
+                if prev_job:  # a --resubmit-lost attempt was rejected: the video already paid for is still there
+                    st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost attempt was rejected: {e}"[:500])
+                    job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                    continue
+                w("failed", job_id=job_id, reason=str(e)[:500],
                                     **({"key": key} if key and not job_id else {}))
                 return self._count("new_failed")
             except FatalError as e:
                 self.fatal = str(e)
                 self.stop.set()
                 if job_id:
-                    self.manifest.write(t["file"], "download_error" if was_generated else "error", job_id=job_id,
+                    w("download_error" if was_generated else "error", job_id=job_id,
                                         reason=str(e)[:300])
                 return self._count("interrupted")
         return self._count("interrupted")
@@ -311,6 +377,18 @@ class Generator:
         with self.pause_lock:
             self._rl_waits += 1
             return self._rl_waits
+
+    def _settle(self, key):
+        """Look a key up again a few times, lookup_settle_s apart, before its job is sent again."""
+        wait = getattr(self.adapter, "cfg", {}).get("lookup_settle_s") or 0
+        for _ in range(3 if wait else 0):
+            self._sleep(wait)
+            if self._stopping():
+                return None
+            job_id = self._lookup(key)
+            if job_id:
+                return job_id
+        return None
 
     def _lookup(self, key):
         """The job id the API has for this key, or None (also for adapters that can't look jobs up by key)."""
@@ -425,8 +503,10 @@ class Generator:
                     st = self.manifest.state.get(t["file"]) or {}
                     jid = st.get("job_id") if st.get("event") in RESUMABLE else None
                     key = st.get("key") if not jid and st.get("event") in UNANSWERED else None
+                    keep = {**({"key": key} if key else {}),
+                            **({"prev_job_id": st["prev_job_id"]} if st.get("prev_job_id") else {})}
                     self.manifest.write(t["file"], "download_error" if st.get("event") in GENERATED else "error",
-                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300], **({"key": key} if key else {}))
+                                        job_id=jid, reason=f"{type(e).__name__}: {e}"[:300], **keep)
                     self.log(f"unexpected error on {t['file']}: {type(e).__name__}: {e}")
 
         threads = [threading.Thread(target=worker, daemon=True) for _ in range(self.cfg.get("concurrency", 2))]

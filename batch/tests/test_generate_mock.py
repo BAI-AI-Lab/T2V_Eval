@@ -475,6 +475,140 @@ def check_review_fixes():
     Generator(d, A(), tasks, cfg, "x", log=quiet).run()
     check(final_states("rf-utf8")["p-0.mp4"]["event"] == "completed", "a manifest cut inside a UTF-8 character loads")
 
+    # 8. a completed video whose file disappears during the run is downloaded again, not paid for again
+    d = run_dir("rf-gone", {"event": "completed", "job_id": "J", "url": "u"})
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run_task(tasks[0])  # no reconcile: the file went away mid-run
+    check(final_states("rf-gone")["p-0.mp4"]["event"] == "completed" and not a.submits,
+          "a video deleted during the run is downloaded again from its job id")
+    # 9. asking about a live job fails with a 4xx: error with the job id (polled again), not failed
+    class PollBroken(A):
+        def poll(self, job_id):
+            raise TerminalError("HTTP 404: <html>gateway</html>")
+    d = run_dir("rf-poll", {"event": "submitted", "job_id": "J"})
+    a = PollBroken()
+    Generator(d, a, tasks, cfg, "x", retry_failed=True, log=quiet).run()
+    st = final_states("rf-poll")["p-0.mp4"]
+    check(st["event"] == "error" and st["job_id"] == "J" and not a.submits,
+          "a poll error on a live job keeps it resumable, --retry-failed does not pay again")
+    # 10. a generated job that times out polling stays download_error
+    class Pending(A):
+        def poll(self, job_id):
+            return "pending", {}
+    d = run_dir("rf-tmo", {"event": "download_error", "job_id": "J"})
+    Generator(d, Pending(), tasks, {**cfg, "job_timeout_s": 0.2}, "x", log=quiet).run()
+    check(final_states("rf-tmo")["p-0.mp4"]["event"] == "download_error", "a generated job that times out stays download_error")
+    # 11. --resubmit-lost whose submit never got through: the next run without it keeps the paid job
+    from adapters import FatalError
+
+    class Broke(A):
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            raise FatalError("HTTP 429: balance not enough")
+    d = run_dir("rf-lost", {"event": "download_error", "job_id": "J"})
+    Generator(d, Broke(), tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
+    check(final_states("rf-lost")["p-0.mp4"].get("prev_job_id") == "J", "a --resubmit-lost attempt remembers the old job")
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost")["p-0.mp4"]
+    check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits,
+          "the next run without --resubmit-lost downloads the old job instead of paying")
+    # 12. a lost answer: the key is looked up again (lookup_settle_s) before the job is sent again
+    a = A(lookups=[None, None, "J"])
+    a.cfg = {"lookup_settle_s": 0.05}
+    d = run_dir("rf-settle", {"event": "submitting", "key": "K"})
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-settle")["p-0.mp4"]
+    check(st["event"] == "completed" and st["job_id"] == "J" and not a.submits, "a just-created job is found after a short wait")
+
+    # 13. stopped while waiting to look a key up again: nothing is sent
+    a = A(lookups=[None, None, None, None])
+    a.cfg = {"lookup_settle_s": 0.5}
+    d = run_dir("rf-settle-stop", {"event": "submitting", "key": "K"})
+    g = Generator(d, a, tasks, cfg, "x", log=quiet)
+    threading.Timer(0.2, g.stop.set).start()
+    g.run()
+    check(not a.submits, "a stop during the wait before a resend sends nothing")
+    # 14. a --resubmit-lost attempt that runs out of retries, or is rejected, keeps the paid job for a plain run
+    from adapters import TransientError as TE
+
+    class Flaky(A):
+        def submit(self, prompt, image=None, idempotency_key=None):
+            self.submits.append(idempotency_key)
+            raise TE("read timed out")
+    d = run_dir("rf-lost2", {"event": "download_error", "job_id": "J"})
+    g = Generator(d, Flaky(), tasks, {**cfg, "max_retries": 1}, "x", resubmit_lost=True, log=quiet)
+    g._backoff = lambda attempt, retry_after: 0.01
+    g.run()
+    check(final_states("rf-lost2")["p-0.mp4"].get("prev_job_id") == "J", "an exhausted --resubmit-lost attempt keeps the old job")
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost2")["p-0.mp4"]
+    check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits,
+          "and the next plain run downloads it instead of paying")
+    d = run_dir("rf-lost3", {"event": "download_error", "job_id": "J"})
+    Generator(d, A(submit_error="content policy"), tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
+    st = final_states("rf-lost3")["p-0.mp4"]
+    check(st["event"] == "completed" and st["job_id"] == "J", "a rejected --resubmit-lost attempt goes back to the paid job")
+    # 14b. the paths the second review found: given up after requeues, stopped mid-attempt, requeued in a plain run
+    old_max, generate.MAX_REQUEUES = generate.MAX_REQUEUES, 2
+    try:
+        d = run_dir("rf-lost4", {"event": "download_error", "job_id": "J"})
+        g = Generator(d, A(poll="failed"), tasks, cfg, "x", resubmit_lost=True, log=quiet)
+        g._backoff = lambda attempt, retry_after: 0.01
+        g.run()
+        st = final_states("rf-lost4")["p-0.mp4"]
+        check(st["event"] == "error" and st.get("prev_job_id") == "J", "an attempt given up after requeues keeps the old job")
+        a = A()
+        Generator(d, a, tasks, cfg, "x", log=quiet).run()
+        st = final_states("rf-lost4")["p-0.mp4"]
+        check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits,
+              "and a plain run goes back to it instead of paying")
+    finally:
+        generate.MAX_REQUEUES = old_max
+    class OnlyJ2Refused(A):
+        def poll(self, job_id):
+            return ("failed", {"message": "parallel task over resource pack limit"}) if job_id == "J2" \
+                else ("completed", {})
+    d = run_dir("rf-lost5", {"event": "submitted", "job_id": "J2", "prev_job_id": "J"})
+    a = OnlyJ2Refused()  # the replacement is refused over the concurrency limit while a plain run follows it
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost5")["p-0.mp4"]
+    check(not a.submits and st.get("job_id") == "J" and st["event"] == "completed",
+          "a plain run following a replacement never submits one of its own (it downloads the paid one)")
+    d = run_dir("rf-lost6", {"event": "requeued", "job_id": "J2", "prev_job_id": "J"})
+    a = A(poll="completed")
+    Generator(d, a, tasks, cfg, "x", resubmit_lost=True, log=quiet).run()
+    sent = [json.loads(line) for line in open(f"{d}/manifest.jsonl") if '"submitting"' in line]
+    check(len(a.submits) == 1 and sent and sent[-1].get("prev_job_id") == "J",
+          "a second --resubmit-lost run still carries the old job")
+
+    # 14d. a valid video that appears during the run (run_task without reconcile) is just marked completed
+    d = run_dir("rf-appear", {"event": "submitted", "job_id": "J"})
+    os.makedirs(f"{d}/videos", exist_ok=True)
+    shutil.copy(src, f"{d}/videos/p-0.mp4")
+    a = A()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run_task(tasks[0])
+    st = final_states("rf-appear")["p-0.mp4"]
+    check(st["event"] == "completed" and st.get("job_id") == "J" and not a.submits, "a video that appears mid-run is kept")
+
+    # 14c. the old job is found in the history even when the last event doesn't carry it
+    d = run_dir("rf-lost7", {"event": "download_error", "job_id": "J"}, {"event": "submitting", "key": "K", "prev_job_id": "J"},
+                {"event": "submitted", "job_id": "J2", "key": "K"})
+    a = OnlyJ2Refused()
+    Generator(d, a, tasks, cfg, "x", log=quiet).run()
+    st = final_states("rf-lost7")["p-0.mp4"]
+    check(not a.submits and st["event"] == "completed" and st["job_id"] == "J",
+          "the paid job of an unfinished attempt is found in the history, and downloaded in the same run")
+
+    # 15. a job the API keeps answering 4xx about becomes failed after 3 runs (then --retry-failed can decide)
+    d = run_dir("rf-poll3", {"event": "submitted", "job_id": "J"})
+    events = []
+    for _ in range(3):
+        Generator(d, PollBroken(), tasks, cfg, "x", log=quiet).run()
+        events.append(final_states("rf-poll3")["p-0.mp4"]["event"])
+    check(events == ["error", "error", "failed"], f"a job that can't be asked about fails after 3 runs ({events})")
+
     # 7. a first submit answered without a job id: found by its key, not failed
     d = run_dir("rf-noid")
     a = A(submit_error="no job id at 'data.id'", lookups=["J"])
@@ -486,6 +620,14 @@ def check_review_fixes():
 def check_rounds(common, port):
     """--rounds 1 generates only every prompt's first video; a later generate without it adds the rest. A resumed
     run keeps its own videos-per-prompt when --samples is not given."""
+    write_model("serial", port, concurrency=1)  # round by round: every prompt's first video before any second one
+    batch("generate", "--model", "serial", "--suite", "t2v", "--samples", "2", "--full-info", f"{TMP}/t2v.json",
+          "--run", "order")
+    sent = [json.loads(line)["file"] for line in open(f"{TMP}/runs/order/manifest.jsonl") if '"submitting"' in line]
+    check(len(sent) == 6 and all(f.endswith("-0.mp4") for f in sent[:3]) and all(f.endswith("-1.mp4") for f in sent[3:]),
+          f"videos are submitted round by round ({sent})")
+    check(batch("generate", "--model", "mock", "--suite", "t2v", "--run", "kill", "--rounds", "0").returncode == 2,
+          "--rounds 0 is refused")
     r = batch("generate", "--model", "mock", "--suite", "t2v", "--run", "kill")  # created with --samples 2
     check(r.returncode == 0 and "other options" not in r.stderr, "resuming without --samples keeps the run's count")
     before = stats(port)["creates"]
@@ -497,6 +639,16 @@ def check_rounds(common, port):
     st = final_states("rounds")
     check(any(f.endswith("-1.mp4") for f in st) and stats(port)["creates"] - before == 2 * first,
           "the next generate adds the second round, nothing twice")
+
+
+def check_confirm_cost(port):
+    """A new run that would cost more than CONFIRM_COST needs --yes even with few videos, and leaves nothing behind."""
+    write_model("priced", port, price_per_video=50)  # 6 videos x 50 = 300
+    args = ["--model", "priced", "--suite", "t2v", "--samples", "2", "--full-info", f"{TMP}/t2v.json", "--run", "priced"]
+    r = batch("generate", *args)
+    check(r.returncode == 2 and "--yes" in r.stderr and not os.path.exists(f"{TMP}/runs/priced"),
+          "more than 200 to pay without --yes is refused, nothing written")
+    check(batch("generate", *args, "--yes").returncode == 0, "with --yes it runs")
 
 
 def check_one_generate_per_run(common):
@@ -581,6 +733,7 @@ def main():
         check_review_fixes()
         check_one_generate_per_run(common)
         check_rounds(common, port)
+        check_confirm_cost(port)
     finally:
         mock.terminate()
 
