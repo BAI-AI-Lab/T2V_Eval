@@ -205,7 +205,7 @@ class Generator:
         if check_video(dest):
             st = self.manifest.state.get(t["file"])
             if (st or {}).get("event") != "completed":
-                w("completed", note="already present", **job_of(st))
+                self.manifest.write(t["file"], "completed", note="already present", **job_of(st))
             return self._count("skipped")
         st = self.manifest.state.get(t["file"])
         if st and st["event"] == "failed" and not self.retry_failed:
@@ -302,8 +302,9 @@ class Generator:
                         return self._count("interrupted")
                     if self._requeue(body):  # never started (e.g. over the account's concurrency): nothing made or paid
                         if prev_job and not self.resubmit_lost:  # a plain run doesn't start a replacement of its own
-                            w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job was refused: {reason}"[:300])
-                            return self._count("interrupted")
+                            st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job was refused: {reason}"[:300])
+                            job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                            continue
                         requeues += 1
                         w("requeued", job_id=job_id, reason=reason)
                         job_id, st, key = None, None, None  # the next attempt gets a new key
@@ -314,8 +315,9 @@ class Generator:
                         self._sleep(self._backoff(min(self._rate_wait(), 6), None))
                         continue
                     if prev_job:  # the replacement failed at the API: the video already paid for is still there
-                        w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job failed: {reason}"[:300])
-                        return self._count("interrupted")
+                        st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost job failed: {reason}"[:300])
+                        job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                        continue
                     w("failed", job_id=job_id, reason=reason)
                     return self._count("new_failed")
                 # paid for from here on: record it before anything else can go wrong
@@ -345,8 +347,9 @@ class Generator:
                 if job_id:  # the job exists (and may be billed); asking about it failed: poll it again next run
                     poll_errors += 1
                     if poll_errors >= MAX_REFUSALS and prev_job:  # give up on the replacement, keep the paid job
-                        w("download_error", job_id=prev_job, reason=f"asking about the --resubmit-lost job failed: {e}"[:500])
-                        return self._count("interrupted")
+                        st = w("download_error", job_id=prev_job, reason=f"asking about the --resubmit-lost job failed: {e}"[:500])
+                        job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                        continue
                     if poll_errors >= MAX_REFUSALS:  # the API keeps refusing to talk about this job: give up on it
                         w("failed", job_id=job_id, poll_errors=poll_errors,
                                             reason=f"asking about the job failed {poll_errors} runs in a row: {e}"[:500])
@@ -354,9 +357,9 @@ class Generator:
                     w("error", job_id=job_id, poll_errors=poll_errors, reason=str(e)[:500])
                     return self._count("interrupted")
                 if prev_job:  # a --resubmit-lost attempt was rejected: the video already paid for is still there
-                    w("download_error", job_id=prev_job,
-                                        reason=f"the --resubmit-lost attempt was rejected: {e}"[:500])
-                    return self._count("interrupted")
+                    st = w("download_error", job_id=prev_job, reason=f"the --resubmit-lost attempt was rejected: {e}"[:500])
+                    job_id, was_generated, key, prev_job = st["job_id"], True, None, None  # fetch the paid video now
+                    continue
                 w("failed", job_id=job_id, reason=str(e)[:500],
                                     **({"key": key} if key and not job_id else {}))
                 return self._count("new_failed")
