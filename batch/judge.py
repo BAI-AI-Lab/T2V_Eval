@@ -23,8 +23,13 @@ How the judge is called, and why (measured on DeepSeek V4.1 Flash, see LOGBOOK 2
 - 16 frames, longest side 768 px (about 240 input tokens per frame), reasoning effort low by default.
 
 Results: <run>/judge/<video>.json per video (every call's raw reply and usage), <run>/judge/camera.json,
-<run>/judge/usage.jsonl (one line per call, with cost), <run>/judge_status.json. Rerunning continues where it
-stopped; a video is redone when the judge settings or its prompt's items changed.
+<run>/judge/usage.jsonl (one line per call, with cost), <run>/judge_status.json.
+
+Resuming: every call's raw reply is appended to <run>/judge/calls/<video>.jsonl as soon as it returns (fsync), so a
+run that stops halfway (kill, crash, network, no balance) continues with only the calls it is missing; a reply is
+reused only if it was usable (JSON naming every item asked) and was asked with the same judge settings, checklist and
+video file (content hash). Result files are written atomically, a damaged one is judged again (from the saved
+replies) instead of stopping the run, and a video whose file changed is judged again.
 """
 import base64
 import concurrent.futures as cf
@@ -55,6 +60,63 @@ ACK = "I have examined the input and every frame."
 
 class Fatal(Exception):
     """Stop the whole run: bad key, no balance, or a judge that keeps answering garbage."""
+
+
+# ---------------------------------------------------------------- files that survive a kill
+def write_json(path, obj):
+    """Atomic: a kill leaves either the old file or the new one, never half of one."""
+    tmp = f"{path}.tmp{os.getpid()}.{threading.get_ident()}"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=1, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    """The parsed file, or None when it is missing or damaged."""
+    try:
+        return json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def file_hash(path):
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
+class CallLog:
+    """The raw replies of one video's judge calls, appended as they come back. Only usable replies asked under the
+    same key (judge settings + checklist + video content) are reused; a cut-off last line is ignored."""
+
+    def __init__(self, path, key):
+        self.path, self.key, self.ok = path, key, {}
+        if os.path.exists(path):
+            for line in open(path, encoding="utf-8"):
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(e, dict) and e.get("key") == key and e.get("usable"):
+                    self.ok[(e.get("dim"), e.get("vote"))] = e
+
+    def get(self, dim, vote):
+        return self.ok.get((dim, vote))
+
+    def add(self, dim, vote, text, rec, usable):
+        e = {"key": self.key, "dim": dim, "vote": vote, "usable": usable, "reply": text,
+             **{k: rec.get(k) for k in ("t", "sec", "usage", "finish", "cost")}}
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(e, ensure_ascii=False) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+        if usable:
+            self.ok[(dim, vote)] = e
 
 
 # ---------------------------------------------------------------- config
@@ -229,8 +291,33 @@ class Client:
             return r.choices[0].message.content or "", rec
 
 
-def judge_video(client, entry, video, image, cfg, ledger):
-    """All judge calls for one video. Returns {"items": {id: {...}}, "calls": [...]}"""
+def found(reply, key, item_id):
+    """The entry for item_id in reply[key] ("answers" / "events" / "counts"), or None."""
+    lst = reply.get(key) if isinstance(reply, dict) else None
+    return next((a for a in lst if isinstance(a, dict) and a.get("id") == item_id), None) \
+        if isinstance(lst, list) else None
+
+
+def is_int(v):
+    try:
+        int(v)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def scorable(reply, judged, events, counts):
+    """True when every item of the call can be scored from the reply: an answer for each statement, a frame number
+    for each event, a number for each count. Only such replies are saved for reuse; a reply that names every item
+    but leaves a value out is asked again (and again on a rerun) instead of being kept."""
+    return (all(found(reply, "answers", i["id"]) for i in judged)
+            and all(is_int((found(reply, "events", i["id"]) or {}).get("first_frame")) for i in events)
+            and all(is_int((found(reply, "counts", i["id"]) or {}).get("count")) for i in counts))
+
+
+def judge_video(client, entry, video, image, cfg, ledger, saved=None):
+    """All judge calls for one video. Returns {"items": {id: {...}}, "calls": [...]}. `saved` (a CallLog) supplies
+    the usable replies of an earlier, interrupted attempt and records every new reply as soon as it arrives."""
     frames, seconds = sample_frames(video, cfg["frames"], cfg["side"])
     img = load_image(image, cfg["side"]) if image else None
     prefix = prefix_messages(entry, frames, seconds, img)
@@ -245,6 +332,12 @@ def judge_video(client, entry, video, image, cfg, ledger):
         counts = [i for i in items if i["kind"] == "count"]
         votes = []
         for v in range(cfg["votes"]):
+            old = saved.get(dim, v) if saved else None
+            if old:  # answered before the run was interrupted: no new call
+                calls.append({**{k: old.get(k) for k in ("t", "sec", "usage", "finish", "cost")}, "dim": dim,
+                              "vote": v, "reply": old["reply"], "reused": True})
+                votes.append(parse_json(old["reply"]))
+                continue
             q = question(judged, events, image=bool(img), counts=counts,
                          prompt=entry["prompt_en"] if dim in PROMPT_DIMS else None)
             parsed = None
@@ -252,18 +345,20 @@ def judge_video(client, entry, video, image, cfg, ledger):
                 text, rec = client.ask(prefix + [{"role": "user", "content": q}], ledger, f"{entry['id']} {dim}")
                 rec.update(dim=dim, vote=v, reply=text)
                 calls.append(rec)
+                usable = False
                 try:
                     parsed = parse_json(text)
-                    got = {a.get("id") for k in ("answers", "events", "counts") for a in parsed.get(k, [])
-                           if isinstance(a, dict)}
-                    if all(i["id"] in got for i in judged + events + counts):
-                        break
+                    usable = scorable(parsed, judged, events, counts)
                 except ValueError as e:
                     rec["parse_error"] = str(e)
                     parsed = None
+                if saved:
+                    saved.add(dim, v, text, rec, usable)
+                if usable:
+                    break
             votes.append(parsed or {})
         for i in judged:
-            ans = [next((a for a in p.get("answers", []) if a.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "answers", i["id"]) for p in votes]
             yes = [str(a.get("answer", "")).strip().lower() == "yes" for a in ans if a]
             if not yes:
                 out[i["id"]] = {"pass": None, "error": "no answer"}
@@ -272,7 +367,7 @@ def judge_video(client, entry, video, image, cfg, ledger):
             out[i["id"]] = {"pass": sum(yes) * 2 > len(yes), "votes": yes, "frames": first.get("frames"),
                             "why": first.get("why")}
         for i in events:
-            ans = [next((e for e in p.get("events", []) if e.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "events", i["id"]) for p in votes]
             ff = []
             for a in ans:
                 try:
@@ -287,7 +382,7 @@ def judge_video(client, entry, video, image, cfg, ledger):
             out[i["id"]] = {"pass": frame >= 0, "first_frame": frame, "votes": ff,
                             "why": next((a.get("why") for a in ans if a), None)}
         for i in counts:
-            ans = [next((c for c in p.get("counts", []) if c.get("id") == i["id"]), None) for p in votes]
+            ans = [found(p, "counts", i["id"]) for p in votes]
             ns = []
             for a in ans:
                 try:
@@ -361,34 +456,43 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     tasks = [t for t in suites.tasks(meta["suite"], meta["samples"], meta.get("per_dim"), meta.get("ratio") or "16-9",
                                      meta["full_info"]) if os.path.exists(os.path.join(videos_dir, t["file"]))]
     status_path = os.path.join(run_dir, "judge_status.json")
+    ledger_path = os.path.join(jdir, "usage.jsonl")
+    calls0, cost0 = 0, 0.0  # what earlier, interrupted sessions already spent (the ledger is append-only)
+    if os.path.exists(ledger_path):
+        for line in open(ledger_path, encoding="utf-8"):
+            try:
+                cost0 += json.loads(line).get("cost") or 0
+                calls0 += 1
+            except (ValueError, AttributeError):
+                continue
     state = {"judge": cfg["name"], "settings": settings(cfg), "total": len(tasks), "done": 0, "errors": 0,
-             "cost": 0.0, "calls": 0, "state": "running", "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+             "cost": round(cost0, 6), "calls": calls0, "state": "running",
+             "started": time.strftime("%Y-%m-%d %H:%M:%S")}
     lock = threading.Lock()
 
     def save_status():
-        tmp = status_path + ".tmp"
-        json.dump(state, open(tmp, "w"), indent=1, ensure_ascii=False)
-        os.replace(tmp, status_path)
-
-    ledger_path = os.path.join(jdir, "usage.jsonl")
+        with lock:
+            snapshot = dict(state)
+        write_json(status_path, snapshot)
 
     def ledger(rec):
         with lock:
             state["calls"] += 1
             state["cost"] = round(state["cost"] + (rec.get("cost") or 0), 6)
             with open(ledger_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps({k: rec[k] for k in ("t", "tag", "sec", "usage", "finish", "cost")},
+                f.write(json.dumps({k: rec.get(k) for k in ("t", "tag", "sec", "usage", "finish", "cost")},
                                    ensure_ascii=False) + "\n")
+                f.flush()
 
     # 1. camera movement, measured once per video on a GPU (cached in camera.json)
     cam_path = os.path.join(jdir, "camera.json")
-    cams = json.load(open(cam_path)) if os.path.exists(cam_path) else {}
+    cams = read_json(cam_path) or {}  # missing or damaged: measured again
     todo = [t["file"] for t in tasks if t["file"] not in cams]
     if camera and todo:
         log(f"camera: measuring {len(todo)} videos")
         try:
             cams.update(judge_tools.camera(videos_dir, todo, gpus=gpus, log=log))
-            json.dump(cams, open(cam_path, "w"), indent=1)
+            write_json(cam_path, cams)
         except Exception as e:  # no GPU or VBench missing: the camera items are left out of the scores
             log(f"camera: tool failed, camera items are skipped: {str(e)[:300]}")
 
@@ -397,48 +501,65 @@ def evaluate(run_dir, judge=None, gpus=None, log=print, camera=True):
     client = Client(cfg, log)
     fatal = []
 
-    def one(t):
-        if fatal:
-            return
+    def judge_one(t):
         entry = entries[t["prompt_id"]]
+        video = os.path.join(videos_dir, t["file"])
         out_path = os.path.join(jdir, t["file"][:-4] + ".json")
-        if os.path.exists(out_path):
-            old = json.load(open(out_path))
-            if old.get("settings") == sett and old.get("items_hash") == items_hash(entry) and not old.get("errors"):
-                camera_items(entry, old["items"], cams.get(t["file"]))
-                json.dump(old, open(out_path, "w"), indent=1, ensure_ascii=False)
-                with lock:
-                    state["done"] += 1
-                return
+        vhash = file_hash(video)
+        key = hashlib.sha1(json.dumps([sett, items_hash(entry), vhash], sort_keys=True).encode()).hexdigest()[:16]
+        old = read_json(out_path) if os.path.exists(out_path) else None
+        if os.path.exists(out_path) and not isinstance(old, dict):
+            log(f"judge: {out_path} is damaged, scoring the video again from the saved replies")
+        elif old and old.get("key") == key and not old.get("errors"):
+            before = json.dumps(old["items"], sort_keys=True)
+            camera_items(entry, old["items"], cams.get(t["file"]))
+            if json.dumps(old["items"], sort_keys=True) != before:
+                write_json(out_path, old)
+            with lock:
+                state["done"] += 1
+            return
+        saved = CallLog(os.path.join(jdir, "calls", t["file"][:-4] + ".jsonl"), key)
         try:
-            r = judge_video(client, entry, os.path.join(videos_dir, t["file"]), t.get("image"), cfg, ledger)
+            r = judge_video(client, entry, video, t.get("image"), cfg, ledger, saved)
         except Fatal as e:
             fatal.append(str(e))
-            return
-        except Exception as e:
-            log(f"judge failed on {t['file']}: {str(e)[:200]}")
-            with lock:
-                state["errors"] += 1
             return
         order_items(entry, r["items"])
         camera_items(entry, r["items"], cams.get(t["file"]))
         errors = sorted(k for k, v in r["items"].items() if v.get("error"))
-        rec = {"video": t["file"], "prompt_id": entry["id"], "sample": t["sample"], "settings": sett,
-               "items_hash": items_hash(entry), "items": r["items"], "errors": errors, "frames": r["frames"],
-               "seconds": r["seconds"], "calls": r["calls"], "judged": time.strftime("%Y-%m-%d %H:%M:%S")}
-        json.dump(rec, open(out_path, "w"), indent=1, ensure_ascii=False)
+        rec = {"video": t["file"], "prompt_id": entry["id"], "sample": t["sample"], "key": key, "video_sha1": vhash,
+               "settings": sett, "items_hash": items_hash(entry), "items": r["items"], "errors": errors,
+               "frames": r["frames"], "seconds": r["seconds"], "calls": r["calls"],
+               "judged": time.strftime("%Y-%m-%d %H:%M:%S")}
+        write_json(out_path, rec)
         with lock:
             state["done"] += 1
             state["errors"] += bool(errors)
-            if state["done"] % 10 == 0 or state["done"] == state["total"]:
-                log(f"judge: {state['done']}/{state['total']} videos, {state['calls']} calls, cost {state['cost']:.4f}")
-                save_status()
+            n = state["done"]
+        if n % 10 == 0 or n == state["total"]:
+            log(f"judge: {n}/{state['total']} videos, {state['calls']} calls, cost {state['cost']:.4f}")
+            save_status()
+
+    def one(t):
+        if fatal:
+            return
+        try:
+            judge_one(t)
+        except Exception as e:  # network trouble after the retries, an unreadable video, a bug: this video only
+            log(f"judge failed on {t['file']}: {type(e).__name__}: {str(e)[:200]}")
+            with lock:
+                state["errors"] += 1
 
     save_status()
     log(f"judge: {len(tasks)} videos with {cfg['name']} ({cfg['model']}, effort {cfg.get('reasoning_effort')}, "
         f"{cfg['frames']} frames, {cfg['concurrency']} in parallel)")
-    with cf.ThreadPoolExecutor(cfg["concurrency"]) as ex:
-        list(ex.map(one, tasks))
+    try:
+        with cf.ThreadPoolExecutor(cfg["concurrency"]) as ex:
+            list(ex.map(one, tasks))
+    except BaseException as e:  # Ctrl-C: say so in the status (a kill can't; the rerun rewrites it anyway)
+        state.update(state="stopped", fatal=f"interrupted ({type(e).__name__})")
+        save_status()
+        raise
     if fatal:
         state.update(state="stopped", fatal=fatal[0])
         save_status()

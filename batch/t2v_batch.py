@@ -13,14 +13,21 @@ every dimension with VBench and write a report.
 Options for a run: --prompts (prompt list: vbench, composite_v1, core_t2v_v1 / core_i2v_v1 or a .json path; see
 datasets/), --samples (default 5 as VBench, 4 for the core sets), --per-dim K (only the first K prompts of each
 dimension, for a quick check), --ratio (I2V input images, default 16-9), --run (name; default model-suite-time),
---judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash).
+--judge (core sets only: judge config in /etc/t2v_eval/judges/, default deepseek-flash). Videos are generated round
+by round (every prompt's 1st video, then every 2nd, ...); generate --rounds K stops after the first K rounds.
 
 The core sets (core_t2v_v1, core_i2v_v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
 `report` / `compare` give the judge scores per dimension (judge_report.py).
 
+Paid videos are kept (generate.py): a video the API finished is recorded with its job id before it is downloaded, a
+failed download is retried on the next run without paying again, and nothing with a job id is submitted twice
+unless --retry-failed (jobs the API failed) or --resubmit-lost (generated videos the API no longer hands out) says
+so. A judge run that stops (kill, crash, no balance) resumes with only the calls it is missing (judge.py).
+
 Exit codes of generate / run: 0 all videos done (or failed for good), 1 some not finished (rerun to continue),
-2 needs --yes, 3 stopped on a key / balance / permission error, 4 stopped by request (STOP file or Ctrl-C).
+2 needs --yes, 3 stopped on a key / balance / permission error or on downloads that keep failing, 4 stopped by
+request (STOP file or Ctrl-C), 5 another generate is already running on the same run.
 """
 import argparse
 import json
@@ -152,7 +159,9 @@ def describe_plan(meta, gen_plan, cfg):
     lines = [f"run        {meta['run']}  ({meta['suite']}, {meta['samples']} per prompt"
              + (f", first {meta['per_dim']} prompts per dimension" if meta["per_dim"] else "") + ")",
              f"videos     {gen_plan['total']} in total: {gen_plan['done']} done, {gen_plan['failed']} failed earlier, "
-             f"{gen_plan['in_flight']} in flight, {gen_plan['to_submit']} to submit",
+             f"{gen_plan['in_flight']} in flight, {gen_plan['to_submit']} to submit"
+             + (f" ({gen_plan['to_download']} of those in flight are generated and only need downloading, no new cost)"
+                if gen_plan.get("to_download") else ""),
              f"cost       " + (f"about {gen_plan['to_submit'] * price:,.2f} for the {gen_plan['to_submit']} new videos "
                               f"(price_per_video {price})" if price is not None else "unknown (set price_per_video in the model config)"),
              f"time       about {hours:.1f} h at concurrency {conc} and {per_video}s per video (avg_seconds_per_video)"]
@@ -171,11 +180,14 @@ def describe_plan(meta, gen_plan, cfg):
     return "\n".join(lines), left
 
 
-def make_generator(d, meta, retry_failed=False, log=print):
+def make_generator(d, meta, retry_failed=False, log=print, resubmit_lost=False, rounds=None):
+    """Videos go round by round: every prompt's 1st video, then every prompt's 2nd, ... so a run stopped early
+    still covers every prompt. rounds=K generates only the first K rounds this time."""
     from adapters import make
     from generate import Generator
     cfg = load_model(meta["model"])
-    return Generator(d, make(cfg, api_key(cfg)), run_tasks(meta), cfg, meta["run"], retry_failed, log), cfg
+    tasks = sorted((t for t in run_tasks(meta) if not rounds or t["sample"] < rounds), key=lambda t: t["sample"])
+    return Generator(d, make(cfg, api_key(cfg)), tasks, cfg, meta["run"], retry_failed, log, resubmit_lost), cfg
 
 
 def cmd_estimate(args):
@@ -186,7 +198,7 @@ def cmd_estimate(args):
     if not os.path.exists(os.path.join(d, "run.json")):  # estimating a new run leaves nothing behind
         scratch = d = tempfile.mkdtemp(prefix="t2v_estimate_")
     try:
-        gen, cfg = make_generator(d, meta)
+        gen, cfg = make_generator(d, meta, rounds=args.rounds)
         gen.reconcile()
         plan = gen.plan()
         text = describe_plan(meta, plan, cfg)[0]
@@ -213,8 +225,16 @@ def cmd_generate(args):
             print(f"\nmore than {CONFIRM_OVER} new videos: add --yes to start", file=sys.stderr)
             return 2
         d, meta = open_run(args, create=True)
+    import fcntl
+    lock = open(os.path.join(d, ".generate.lock"), "w")  # held until this process exits
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print(f"another generate is already running on {meta['run']}: two at once could pay twice for a video",
+              file=sys.stderr)
+        return 5
     log = logger(os.path.join(d, "logs", "generate.log"))
-    gen, cfg = make_generator(d, meta, args.retry_failed, log)
+    gen, cfg = make_generator(d, meta, args.retry_failed, log, args.resubmit_lost, args.rounds)
     gen.reconcile()
     text, _ = describe_plan(meta, gen.plan(), cfg)
     print(text, flush=True)
@@ -309,7 +329,7 @@ def cmd_compare(args):
 def cmd_run(args):
     args.run = args.run or default_run(args)
     rc = cmd_generate(args)
-    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request
+    if rc not in (0, 1):  # 2: needs --yes, 3: stopped on a key/billing error, 4: stopped by request, 5: already running
         return rc
     rc = cmd_evaluate(args)
     cmd_report(args)
@@ -332,6 +352,8 @@ def main():
         p.add_argument("--judge", default=None, help="core sets: judge config name or .json path (default deepseek-flash)")
         p.add_argument("--full-info", default=None, help=argparse.SUPPRESS)  # same as --prompts <path> (tests)
         p.add_argument("--run", default=None, help="run name or directory")
+        p.add_argument("--rounds", type=int, default=None,
+                       help="generate only the first K videos of each prompt this time (videos go round by round)")
 
     sub.add_parser("models")
     p = sub.add_parser("estimate")
@@ -342,6 +364,8 @@ def main():
         run_opts(p)
         p.add_argument("--yes", action="store_true", help=f"needed when more than {CONFIRM_OVER} new videos")
         p.add_argument("--retry-failed", action="store_true", help="resubmit tasks that failed before")
+        p.add_argument("--resubmit-lost", action="store_true",
+                       help="generate again (and pay again for) videos that were generated but can't be downloaded")
         p.add_argument("--gpus", default=None, help="for run: GPUs to evaluate on, e.g. 0,1,2,3 (default: idle ones)")
         p.add_argument("--dims", default=None, help=argparse.SUPPRESS)
     p = sub.add_parser("evaluate")

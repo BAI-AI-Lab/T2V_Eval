@@ -207,6 +207,118 @@ def check_pipeline():
         shutil.rmtree(root, ignore_errors=True)
 
 
+class BreakingClient(ScriptedClient):
+    """Answers `ok` calls, then raises `error` on every call (a judge that goes down halfway)."""
+
+    def __init__(self, ok, error, expected):
+        super().__init__(lambda i: False, expected=expected)
+        import threading
+        self.ok, self.error, self.lock, self.n = ok, error, threading.Lock(), 0
+
+    def ask(self, messages, ledger, tag):
+        with self.lock:
+            self.n += 1
+            if self.n > self.ok:
+                raise self.error
+        return super().ask(messages, ledger, tag)
+
+
+def check_resume():
+    """A judge run that stops halfway resumes with only the calls it is missing, and survives damaged files."""
+    root = tempfile.mkdtemp(prefix="t2v_judge_resume_")
+    cfg_path = os.path.join(root, "fake-judge.json")
+    json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 3, "votes": 1,
+               "price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2}}, open(cfg_path, "w"))
+    judge.sample_frames = lambda path, n, side: (["data:image/jpeg;base64,AAAA"] * n, 5.0)
+    real_client = judge.Client
+    quiet = lambda m: None  # noqa: E731
+    try:
+        path = suites.PROMPT_SETS["core_t2v_v1"]
+        entries = {e["id"]: e for e in json.load(open(path, encoding="utf-8"))}
+        expected = {i["id"]: i["expected"] for e in entries.values() for i in e["items"] if i["kind"] == "count"}
+        per_prompt = {k: len({i["dim"] for i in e["items"] if i["kind"] in ("judge", "event", "count")})
+                      for k, e in entries.items()}
+        total = sum(per_prompt.values())  # 1 sample per prompt
+        d = make_run(root, "R", "core_t2v_v1", 1, "t2v")
+        for t in suites.tasks("t2v", 1, full_info=path):  # distinct video contents, so the content hash matters
+            open(os.path.join(d, "videos", t["file"]), "wb").write(t["file"].encode())
+        def use(client):
+            judge.Client = lambda cfg, log=print: client
+            return client
+
+        # 1. the judge goes down after 25 calls (an error the retries can't fix): the 25 replies are kept
+        c = use(BreakingClient(25, RuntimeError("judge down"), expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 1
+        assert len(c.calls) == 25
+        st = json.load(open(os.path.join(d, "judge_status.json")))
+        assert st["state"] == "partial" and st["errors"] > 0 and st["calls"] == 25, st
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0
+        assert len(c.calls) == total - 25, (len(c.calls), total - 25)  # only the missing calls
+        st = json.load(open(os.path.join(d, "judge_status.json")))
+        assert st["state"] == "done" and st["calls"] == total, st  # the count covers both sessions
+
+        # 2. out of balance on call 7 of a fresh run: exit code 3, then the rerun finishes with the missing calls
+        d2 = make_run(root, "R2", "core_t2v_v1", 1, "t2v")
+        use(BreakingClient(7, judge.Fatal("judge account out of balance"), expected))
+        assert judge.evaluate(d2, cfg_path, log=quiet, camera=False) == 3
+        st = json.load(open(os.path.join(d2, "judge_status.json")))
+        assert st["state"] == "stopped" and "balance" in st["fatal"], st
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d2, cfg_path, log=quiet, camera=False) == 0 and len(c.calls) == total - 7
+
+        # 3. a result file cut off by a kill: no crash, the video is scored again from its saved replies (0 calls)
+        res = os.path.join(d, "judge", "t05-0.json")
+        good = json.load(open(res))
+        open(res, "w").write('{"video": "t05-0.mp4", "ite')
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0 and len(c.calls) == 0
+        assert json.load(open(res))["items"] == good["items"]
+
+        # 4. a call log with a cut-off last line is read without it
+        with open(os.path.join(d, "judge", "calls", "t06-0.jsonl"), "a") as f:
+            f.write('{"key": "x", "dim": "vis')
+        os.remove(os.path.join(d, "judge", "t06-0.json"))
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0 and len(c.calls) == 0
+
+        # 5. a video that was downloaded again with other content is judged again; the others are not
+        open(os.path.join(d, "videos", "t07-0.mp4"), "wb").write(b"a new file")
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0
+        assert len(c.calls) == per_prompt["t07"] and all(tag.startswith("t07") for tag, _ in c.calls)
+
+        # 6. a damaged camera.json is measured again instead of stopping the run
+        open(os.path.join(d, "judge", "camera.json"), "w").write("{")
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d, cfg_path, log=quiet, camera=False) == 0 and len(c.calls) == 0
+
+        # 7. a reply that names every item but gives no frame number for t08's events is not kept: the call is
+        # asked again at once, and on the next run, instead of the video staying unscored forever
+        class NoFrames(ScriptedClient):
+            def ask(self, messages, ledger, tag):
+                text, rec = super().ask(messages, ledger, tag)
+                if tag.startswith("t08"):
+                    r = json.loads(text)
+                    for e in r["events"]:
+                        e["first_frame"] = None
+                    text = json.dumps(r)
+                return text, rec
+        d3 = make_run(root, "R3", "core_t2v_v1", 1, "t2v")
+        event_dims = {i["dim"] for i in entries["t08"]["items"] if i["kind"] == "event"}
+        assert event_dims
+        c = use(NoFrames(lambda i: False, expected=expected))
+        assert judge.evaluate(d3, cfg_path, log=quiet, camera=False) == 1
+        assert len(c.calls) == total + len(event_dims)  # each bad call asked twice
+        c = use(ScriptedClient(lambda i: False, expected=expected))
+        assert judge.evaluate(d3, cfg_path, log=quiet, camera=False) == 0
+        assert len(c.calls) == len(event_dims) and all(tag.startswith("t08") for tag, _ in c.calls)
+        assert not json.load(open(os.path.join(d3, "judge", "t08-0.json")))["errors"]
+    finally:
+        judge.Client = real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_votes():
     """With 3 votes the majority decides, and a tie between frames uses the median of the frames seen."""
     entry = {"id": "x", "prompt_en": "p", "items": [
@@ -232,4 +344,5 @@ if __name__ == "__main__":
     check_helpers()
     check_votes()
     check_pipeline()
+    check_resume()
     print("judge tests passed")

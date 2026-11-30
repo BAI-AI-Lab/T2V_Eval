@@ -9,6 +9,8 @@ Jobs complete after --latency seconds. More than --max-active unfinished jobs ge
 Prompts containing a --fail-prompt string (or a --fail-rate share, chosen by hash) end as status "failed".
 T2V videos come from --replay-cache (official VBench sampled videos, matched by prompt) when available, otherwise
 a synthetic clip; I2V videos are a slow zoom into the input image. GET /mock/stats counts creates per prompt.
+GET /mock/fault?content=404|garbage|drop|ok[&n=N] breaks the next N video downloads (all of them without N).
+A create with an Idempotency-Key the mock has seen returns that job again and is not counted as a new create.
 """
 import argparse
 import base64
@@ -32,9 +34,11 @@ import numpy as np
 
 ARGS = None
 JOBS = {}
+KEYS = {}  # Idempotency-Key -> job id: a repeated create returns the job it already started, like APIs that honour it
 LOCK = threading.Lock()
 CREATES = collections.Counter()
 REPLAY = {}
+FAULT = {"mode": "ok", "left": 0}  # set by GET /mock/fault?content=404|garbage|drop|ok[&n=N]
 
 
 def key(prompt):
@@ -203,6 +207,9 @@ class Handler(BaseHTTPRequestHandler):
             active = sum(1 for j in JOBS.values() if time.time() - j["created"] < ARGS.latency)
             if active >= ARGS.max_active:
                 return self._send(429, {"error": {"message": "too many concurrent jobs"}}, headers={"Retry-After": "2"})
+            key = self.headers.get("Idempotency-Key")
+            if key and key in KEYS:  # the same request again (its answer was lost): the job it already started
+                return self._send(200, public(JOBS[KEYS[key]]))
             prompt = f["prompt"]
             h = int(hashlib.md5(prompt.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
             job = {"id": "video_" + uuid.uuid4().hex[:24], "prompt": prompt, "model": f.get("model", "mock-video"),
@@ -211,12 +218,20 @@ class Handler(BaseHTTPRequestHandler):
                    "prompt_fails": any(s in prompt for s in ARGS.fail_prompt) or h < ARGS.fail_rate}
             CREATES[prompt] += 1
             JOBS[job["id"]] = job
+            if key:
+                KEYS[key] = job["id"]
         self._send(200, public(job))
 
     def do_GET(self):
         if self.path == "/mock/stats":
             dup = {p: c for p, c in CREATES.items() if c > 1}
-            return self._send(200, {"creates": sum(CREATES.values()), "prompts": len(CREATES), "repeated": dup})
+            return self._send(200, {"creates": sum(CREATES.values()), "prompts": len(CREATES), "repeated": dup,
+                                    "per_prompt": dict(CREATES)})
+        m = re.match(r"^/mock/fault\?content=(ok|404|garbage|drop)(?:&n=(\d+))?$", self.path)
+        if m:  # break the next n video downloads (all of them without n), for testing that paid videos are kept
+            with LOCK:
+                FAULT.update(mode=m.group(1), left=int(m.group(2)) if m.group(2) else -1)
+            return self._send(200, dict(FAULT))
         m = re.match(r"^/files/(video_\w+)\.mp4$", self.path)
         if m:
             return self._content(m.group(1))
@@ -238,6 +253,22 @@ class Handler(BaseHTTPRequestHandler):
         with LOCK:
             if "video" not in job:
                 job["video"] = render(job)
+            mode = FAULT["mode"] if FAULT["left"] != 0 else "ok"
+            if mode != "ok" and FAULT["left"] > 0:
+                FAULT["left"] -= 1
+        if mode == "404":  # an expired or hotlink-protected link
+            return self._send(404, {"error": {"message": "mock fault: link expired"}})
+        if mode == "garbage":  # bytes that are not a video
+            return self._send(200, os.urandom(4096), "video/mp4")
+        if mode == "drop":  # the transfer is cut off halfway
+            self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(job["video"])))
+            self.end_headers()
+            self.wfile.write(job["video"][:len(job["video"]) // 3])
+            self.wfile.flush()
+            self.close_connection = True
+            return
         self._send(200, job["video"], "video/mp4")
 
 
