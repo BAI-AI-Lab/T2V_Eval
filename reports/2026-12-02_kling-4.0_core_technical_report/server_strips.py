@@ -14,7 +14,8 @@ for suite, vids in todo.items():
             if not ok:
                 break
             frames.append(cv2.resize(f, (192, 108)))
-        if not ts:  # judge-only flag: 8 frames over the whole video, then 8 frames across its biggest change
+        if not ts:  # judge-only flag: 8 frames over the whole video, then 8 frames between its 5th and 6th sampled frames
+            # (where the strip shows the visible change; fixed here, not searched for)
             idx = [round(i * (len(frames) - 1) / 7) for i in range(8)]
             rows.append((f"{v} whole", [frames[i] for i in idx]))
             g = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(float) for f in frames]
