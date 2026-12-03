@@ -1,0 +1,3560 @@
+{
+ "suites": {
+  "t2v": {
+   "main": {
+    "dims": {
+     "visual": {
+      "score": 0.8708333333333333,
+      "ci": [
+       0.7951264880952381,
+       0.93421835839599
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "temporal": {
+      "score": 0.97,
+      "ci": [
+       0.9438529014844804,
+       0.9921568627450981
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "motion": {
+      "score": 0.961111111111111,
+      "ci": [
+       0.9166666666666666,
+       0.9944510582010581
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "physics": {
+      "score": 0.9166666666666666,
+      "ci": [
+       0.8482821637426899,
+       0.9675986842105262
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "structure": {
+      "score": 0.8972222222222221,
+      "ci": [
+       0.8362536549707602,
+       0.9518650793650791
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "action": {
+      "score": 0.8555555555555555,
+      "ci": [
+       0.7332638888888889,
+       0.964929685324422
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "camera_style": {
+      "score": 0.8916666666666667,
+      "ci": [
+       0.7962752525252526,
+       0.9696969696969697
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "content": {
+      "score": 0.95,
+      "ci": [
+       0.8665909090909093,
+       1.0
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "attribute": {
+      "score": 0.986111111111111,
+      "ci": [
+       0.9646464646464646,
+       1.0
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "spatial": {
+      "score": 0.9166666666666666,
+      "ci": [
+       0.8333333333333334,
+       0.9800098039215686
+      ],
+      "prompts": 20,
+      "videos": 60
+     }
+    },
+    "totals": {
+     "total": {
+      "score": 0.9215833333333332,
+      "ci": [
+       0.9023201283670034,
+       0.9408848039215686
+      ]
+     },
+     "quality": {
+      "score": 0.9231666666666666,
+      "ci": [
+       0.8983659270725834,
+       0.9455590277777778
+      ]
+     },
+     "adherence": {
+      "score": 0.9199999999999999,
+      "ci": [
+       0.8898507591442375,
+       0.95
+      ]
+     }
+    }
+   },
+   "reproduced_report": true,
+   "version_ci_excluding_zero": [
+    2,
+    13
+   ],
+   "version": {
+    "v1": {
+     "dims": {
+      "visual": {
+       "score": 0.8875,
+       "ci": [
+        0.8035714285714286,
+        0.9583333333333334
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "temporal": {
+       "score": 0.93,
+       "ci": [
+        0.8526201372997712,
+        0.9909280303030302
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "motion": {
+       "score": 0.9833333333333332,
+       "ci": [
+        0.9444444444444445,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "physics": {
+       "score": 0.9333333333333332,
+       "ci": [
+        0.8541666666666666,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "structure": {
+       "score": 0.85,
+       "ci": [
+        0.6923076923076923,
+        0.975
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "action": {
+       "score": 0.8416666666666668,
+       "ci": [
+        0.7,
+        0.9682663690476189
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "camera_style": {
+       "score": 0.8,
+       "ci": [
+        0.6176470588235294,
+        0.9444444444444444
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "content": {
+       "score": 0.9,
+       "ci": [
+        0.7368421052631579,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "attribute": {
+       "score": 0.975,
+       "ci": [
+        0.9166666666666666,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "spatial": {
+       "score": 0.875,
+       "ci": [
+        0.7352941176470589,
+        0.9772727272727273
+       ],
+       "prompts": 20,
+       "videos": 20
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.8975833333333334,
+       "ci": [
+        0.8653101222826086,
+        0.9309563492063492
+       ]
+      },
+      "quality": {
+       "score": 0.9168333333333333,
+       "ci": [
+        0.8678778966131908,
+        0.9594139705882352
+       ]
+      },
+      "adherence": {
+       "score": 0.8783333333333333,
+       "ci": [
+        0.8229166666666666,
+        0.9285714285714285
+       ]
+      }
+     }
+    },
+    "v2": {
+     "dims": {
+      "visual": {
+       "score": 0.8625,
+       "ci": [
+        0.78125,
+        0.9312642045454544
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "temporal": {
+       "score": 0.99,
+       "ci": [
+        0.9736842105263158,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "motion": {
+       "score": 0.9499999999999998,
+       "ci": [
+        0.8819444444444445,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "physics": {
+       "score": 0.9083333333333332,
+       "ci": [
+        0.8392757936507936,
+        0.9635473278985507
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "structure": {
+       "score": 0.9208333333333332,
+       "ci": [
+        0.8552583905415713,
+        0.9772800116550117
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "action": {
+       "score": 0.8625,
+       "ci": [
+        0.7430480072463768,
+        0.9705882352941176
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "camera_style": {
+       "score": 0.9375,
+       "ci": [
+        0.8624652777777779,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "content": {
+       "score": 0.975,
+       "ci": [
+        0.9166666666666666,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "attribute": {
+       "score": 0.9916666666666666,
+       "ci": [
+        0.9736842105263158,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "spatial": {
+       "score": 0.9375,
+       "ci": [
+        0.8690476190476191,
+        0.9891417572463767
+       ],
+       "prompts": 20,
+       "videos": 40
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.9335833333333333,
+       "ci": [
+        0.9112738970588237,
+        0.9547236111111111
+       ]
+      },
+      "quality": {
+       "score": 0.9263333333333332,
+       "ci": [
+        0.8994085061443933,
+        0.9527554347826087
+       ]
+      },
+      "adherence": {
+       "score": 0.9408333333333333,
+       "ci": [
+        0.9111111111111111,
+        0.9692361111111112
+       ]
+      }
+     }
+    },
+    "paired": {
+     "dims": {
+      "visual": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.8875,
+       "b": 0.8625,
+       "diff": -0.02499999999999991,
+       "ci": [
+        -0.0859375,
+        0.041718749999999784
+       ]
+      },
+      "temporal": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.93,
+       "b": 0.99,
+       "diff": 0.05999999999999994,
+       "ci": [
+        -0.00667857142857134,
+        0.14167763157894725
+       ]
+      },
+      "motion": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9833333333333332,
+       "b": 0.9499999999999998,
+       "diff": -0.033333333333333326,
+       "ci": [
+        -0.11111111111111116,
+        0.03126240079365083
+       ]
+      },
+      "physics": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9333333333333332,
+       "b": 0.9083333333333332,
+       "diff": -0.025000000000000022,
+       "ci": [
+        -0.08889880952380952,
+        0.0444551282051281
+       ]
+      },
+      "structure": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.85,
+       "b": 0.9208333333333332,
+       "diff": 0.07083333333333319,
+       "ci": [
+        -0.08008333333333315,
+        0.2458469202898551
+       ]
+      },
+      "action": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.8416666666666668,
+       "b": 0.8625,
+       "diff": 0.02083333333333326,
+       "ci": [
+        -0.05902777777777768,
+        0.1166666666666667
+       ]
+      },
+      "camera_style": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.8,
+       "b": 0.9375,
+       "diff": 0.13749999999999996,
+       "ci": [
+        0.011363636363636354,
+        0.30953571428571414
+       ]
+      },
+      "content": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9,
+       "b": 0.975,
+       "diff": 0.07499999999999996,
+       "ci": [
+        0.0,
+        0.2001136363636358
+       ]
+      },
+      "attribute": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.975,
+       "b": 0.9916666666666666,
+       "diff": 0.016666666666666607,
+       "ci": [
+        -0.023809523809523836,
+        0.07894736842105265
+       ]
+      },
+      "spatial": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.875,
+       "b": 0.9375,
+       "diff": 0.0625,
+       "ci": [
+        -0.019230769230769273,
+        0.19117647058823528
+       ]
+      }
+     },
+     "totals": {
+      "total": {
+       "a": 0.8975833333333334,
+       "b": 0.9335833333333333,
+       "diff": 0.03599999999999992,
+       "ci": [
+        -0.001278030303030347,
+        0.07423605263157897
+       ]
+      },
+      "quality": {
+       "a": 0.9168333333333333,
+       "b": 0.9263333333333332,
+       "diff": 0.009499999999999953,
+       "ci": [
+        -0.0442103174603176,
+        0.06489612268518512
+       ]
+      },
+      "adherence": {
+       "a": 0.8783333333333333,
+       "b": 0.9408333333333333,
+       "diff": 0.0625,
+       "ci": [
+        0.01664999999999997,
+        0.11666666666666659
+       ]
+      }
+     }
+    },
+    "sign_total": {
+     "better": 10,
+     "worse": 8,
+     "ties": 2,
+     "p": 0.8145294189453125
+    },
+    "sign_dims": {
+     "visual": {
+      "better": 2,
+      "worse": 6,
+      "ties": 12,
+      "p": 0.2890625
+     },
+     "temporal": {
+      "better": 4,
+      "worse": 2,
+      "ties": 14,
+      "p": 0.6875
+     },
+     "motion": {
+      "better": 1,
+      "worse": 3,
+      "ties": 16,
+      "p": 0.625
+     },
+     "physics": {
+      "better": 2,
+      "worse": 5,
+      "ties": 13,
+      "p": 0.453125
+     },
+     "structure": {
+      "better": 4,
+      "worse": 5,
+      "ties": 11,
+      "p": 1.0
+     },
+     "action": {
+      "better": 2,
+      "worse": 2,
+      "ties": 16,
+      "p": 1.0
+     },
+     "camera_style": {
+      "better": 4,
+      "worse": 1,
+      "ties": 15,
+      "p": 0.375
+     },
+     "content": {
+      "better": 2,
+      "worse": 0,
+      "ties": 18,
+      "p": 0.5
+     },
+     "attribute": {
+      "better": 1,
+      "worse": 1,
+      "ties": 18,
+      "p": 1.0
+     },
+     "spatial": {
+      "better": 3,
+      "worse": 1,
+      "ties": 16,
+      "p": 0.625
+     }
+    },
+    "prompt_diffs": {
+     "t01": -0.0625,
+     "t02": 0.1349999999999999,
+     "t03": -0.025000000000000022,
+     "t04": -0.08333333333333348,
+     "t05": 0.025000000000000022,
+     "t06": 0.0,
+     "t07": -0.07499999999999996,
+     "t08": 0.1499999999999999,
+     "t09": 0.19999999999999996,
+     "t10": 0.10416666666666652,
+     "t11": -0.02499999999999991,
+     "t12": 0.1233333333333334,
+     "t13": 0.09000000000000008,
+     "t14": 0.07833333333333337,
+     "t15": -0.01666666666666683,
+     "t16": 0.0,
+     "t17": -0.022499999999999964,
+     "t18": -0.008333333333333415,
+     "t19": 0.125,
+     "t20": 0.007499999999999951
+    }
+   },
+   "cuts": {
+    "v1": {
+     "videos": 20,
+     "judge_fail": [
+      "t02-2.mp4",
+      "t12-2.mp4",
+      "t14-2.mp4"
+     ],
+     "detector": [
+      "t02-2.mp4",
+      "t10-2.mp4",
+      "t12-2.mp4",
+      "t14-2.mp4"
+     ],
+     "visual": [
+      "t02-2.mp4",
+      "t10-2.mp4",
+      "t14-2.mp4"
+     ],
+     "visual_unclear": []
+    },
+    "v2": {
+     "videos": 40,
+     "judge_fail": [],
+     "detector": [
+      "t12-0.mp4"
+     ],
+     "visual": [],
+     "visual_unclear": []
+    }
+   },
+   "spread": {
+    "per_prompt": {
+     "t01": [
+      0.9666666666666666,
+      0.9083333333333332,
+      1.0
+     ],
+     "t02": [
+      0.95,
+      0.95,
+      0.8150000000000001
+     ],
+     "t03": [
+      0.975,
+      0.975,
+      1.0
+     ],
+     "t04": [
+      0.9,
+      0.7833333333333333,
+      0.925
+     ],
+     "t05": [
+      1.0,
+      1.0,
+      0.975
+     ],
+     "t06": [
+      0.95,
+      0.95,
+      0.95
+     ],
+     "t07": [
+      0.8,
+      0.95,
+      0.95
+     ],
+     "t08": [
+      0.9,
+      1.0,
+      0.8
+     ],
+     "t09": [
+      1.0,
+      1.0,
+      0.8
+     ],
+     "t10": [
+      0.8583333333333332,
+      0.95,
+      0.8
+     ],
+     "t11": [
+      0.925,
+      0.925,
+      0.95
+     ],
+     "t12": [
+      0.95,
+      0.95,
+      0.8266666666666665
+     ],
+     "t13": [
+      0.95,
+      0.93,
+      0.85
+     ],
+     "t14": [
+      0.975,
+      0.825,
+      0.8216666666666667
+     ],
+     "t15": [
+      0.9666666666666666,
+      1.0,
+      1.0
+     ],
+     "t16": [
+      0.95,
+      0.95,
+      0.95
+     ],
+     "t17": [
+      0.805,
+      0.9166666666666666,
+      0.8833333333333332
+     ],
+     "t18": [
+      0.8583333333333332,
+      0.825,
+      0.85
+     ],
+     "t19": [
+      0.95,
+      1.0,
+      0.85
+     ],
+     "t20": [
+      0.975,
+      0.95,
+      0.9550000000000001
+     ]
+    },
+    "icc1": 0.13993912194481617,
+    "msb": 0.005701586257309942,
+    "msw": 0.0038313888888888868,
+    "sd_median": 0.055119818980512277,
+    "sd_max": 0.11547005383792512,
+    "range_median": 0.10583333333333328,
+    "range_max": 0.19999999999999996,
+    "range_max_prompt": "t08",
+    "item_unanimous": 0.8648648648648649,
+    "item_triples": 518,
+    "icc1_v2": 0.3118520422526592,
+    "item_agree_v2": 0.9227799227799228,
+    "absdiff_v2_median": 0.02916666666666662
+   },
+   "composition": {
+    "camera": {
+     "static": 5,
+     "pan": 6,
+     "tilt": 4,
+     "zoom": 5
+    },
+    "motion": {
+     "medium": 9,
+     "high": 7,
+     "low": 4
+    },
+    "styled": 5,
+    "ordered": 12,
+    "image_types": 0,
+    "count_items": 5,
+    "event_items": 39
+   },
+   "pass_by": {
+    "dim_source:action|prompt": {
+     "pass": 0.8269230769230769,
+     "n": 156
+    },
+    "dim_source:attribute|prompt": {
+     "pass": 0.9876543209876543,
+     "n": 162
+    },
+    "dim_source:camera_style|prompt": {
+     "pass": 0.8,
+     "n": 15
+    },
+    "dim_source:camera_style|tool": {
+     "pass": 0.9,
+     "n": 60
+    },
+    "dim_source:content|prompt": {
+     "pass": 0.9629629629629629,
+     "n": 81
+    },
+    "dim_source:motion|generic": {
+     "pass": 0.9611111111111111,
+     "n": 180
+    },
+    "dim_source:physics|prompt": {
+     "pass": 0.9147286821705426,
+     "n": 129
+    },
+    "dim_source:spatial|prompt": {
+     "pass": 0.9117647058823529,
+     "n": 102
+    },
+    "dim_source:structure|prompt": {
+     "pass": 0.8914728682170543,
+     "n": 129
+    },
+    "dim_source:temporal|generic": {
+     "pass": 0.97,
+     "n": 300
+    },
+    "dim_source:visual|generic": {
+     "pass": 0.8708333333333333,
+     "n": 240
+    },
+    "kind:camera": {
+     "pass": 0.9,
+     "n": 60
+    },
+    "kind:count": {
+     "pass": 1.0,
+     "n": 15
+    },
+    "kind:event": {
+     "pass": 0.8632478632478633,
+     "n": 117
+    },
+    "kind:judge": {
+     "pass": 0.9328808446455505,
+     "n": 1326
+    },
+    "kind:order": {
+     "pass": 0.6944444444444444,
+     "n": 36
+    },
+    "source:generic": {
+     "pass": 0.9347222222222222,
+     "n": 720
+    },
+    "source:prompt": {
+     "pass": 0.9108527131782945,
+     "n": 774
+    },
+    "source:tool": {
+     "pass": 0.9,
+     "n": 60
+    }
+   },
+   "unanswered_items": 0,
+   "items_per_video": {
+    "n": 60,
+    "median": 26.0,
+    "q1": 25.75,
+    "q3": 27.0,
+    "min": 23.0,
+    "max": 28.0,
+    "mean": 25.9,
+    "sum": 1554.0
+   },
+   "all_fail_items": [
+    "t02.01",
+    "t04.24",
+    "t06.25",
+    "t07.25",
+    "t07.26",
+    "t10.18",
+    "t13.25",
+    "t13.26",
+    "t14.01",
+    "t18.01",
+    "t18.23",
+    "t18.24",
+    "t20.01"
+   ],
+   "n_items": 518,
+   "camera": {
+    "confusion": [
+     [
+      "pan_left",
+      "pan_left",
+      9
+     ],
+     [
+      "pan_left",
+      "zoom_out",
+      3
+     ],
+     [
+      "pan_right",
+      "pan_right",
+      5
+     ],
+     [
+      "pan_right",
+      "zoom_in",
+      1
+     ],
+     [
+      "static",
+      "static",
+      15
+     ],
+     [
+      "tilt_down",
+      "tilt_down",
+      5
+     ],
+     [
+      "tilt_down",
+      "zoom_in",
+      1
+     ],
+     [
+      "tilt_up",
+      "tilt_up",
+      6
+     ],
+     [
+      "zoom_in",
+      "tilt_up",
+      1
+     ],
+     [
+      "zoom_in",
+      "zoom_in",
+      8
+     ],
+     [
+      "zoom_out",
+      "zoom_out",
+      6
+     ]
+    ],
+    "pass_by_family": {
+     "static": {
+      "pass": 1.0,
+      "n": 15
+     },
+     "pan": {
+      "pass": 0.7777777777777778,
+      "n": 18
+     },
+     "tilt": {
+      "pass": 0.9166666666666666,
+      "n": 12
+     },
+     "zoom": {
+      "pass": 0.9333333333333333,
+      "n": 15
+     }
+    }
+   },
+   "groups": {
+    "motion:high": {
+     "mean": 0.9353174603174603,
+     "videos": 21
+    },
+    "motion:low": {
+     "mean": 0.9168055555555554,
+     "videos": 12
+    },
+    "motion:medium": {
+     "mean": 0.9130246913580247,
+     "videos": 27
+    },
+    "style:realistic": {
+     "mean": 0.9214074074074076,
+     "videos": 45
+    },
+    "style:styled": {
+     "mean": 0.9221111111111109,
+     "videos": 15
+    }
+   },
+   "kling": {
+    "sec": {
+     "n": 60,
+     "median": 206.26600000000002,
+     "q1": 175.21925,
+     "q3": 252.09475,
+     "min": 135.667,
+     "max": 951.255,
+     "mean": 240.8746833333333,
+     "sum": 14452.480999999998
+    },
+    "sec_v2": {
+     "n": 40,
+     "median": 205.664,
+     "q1": 179.857,
+     "q3": 243.33325,
+     "min": 141.273,
+     "max": 951.255,
+     "mean": 250.05389999999997,
+     "sum": 10002.155999999999
+    },
+    "sec_v1": {
+     "n": 20,
+     "median": 206.4745,
+     "q1": 168.455,
+     "q3": 255.16575,
+     "min": 135.667,
+     "max": 464.661,
+     "mean": 222.51625000000004,
+     "sum": 4450.325000000001
+    },
+    "units": 600.0,
+    "videos": 60,
+    "out_s": [
+     "10"
+    ],
+    "mb": {
+     "n": 60,
+     "median": 9.8017525,
+     "q1": 6.58058125,
+     "q3": 12.6353705,
+     "min": 2.128559,
+     "max": 18.261151,
+     "mean": 9.522461749999998,
+     "sum": 571.3477049999999
+    },
+    "frames": [
+     241
+    ],
+    "fps": [
+     24.0
+    ]
+   },
+   "judge": {
+    "calls": 555,
+    "calls_per_video": {
+     "n": 60,
+     "median": 9.0,
+     "q1": 9.0,
+     "q3": 9.25,
+     "min": 9.0,
+     "max": 10.0,
+     "mean": 9.25,
+     "sum": 555.0
+    },
+    "prompt_tokens": 2198082,
+    "cache_hit": 1822848,
+    "completion": 501421,
+    "reasoning": 404675,
+    "sec": {
+     "n": 555,
+     "median": 14.3,
+     "q1": 9.850000000000001,
+     "q3": 20.2,
+     "min": 2.5,
+     "max": 143.7,
+     "mean": 17.337657657657658,
+     "sum": 9622.4
+    },
+    "cost": 0.36260624399999997,
+    "cost_per_video": {
+     "n": 60,
+     "median": 0.00568887,
+     "q1": 0.0049417575,
+     "q3": 0.0071003355,
+     "min": 0.00332847,
+     "max": 0.01085712,
+     "mean": 0.0060434374,
+     "sum": 0.36260624399999997
+    },
+    "prompt_per_call": {
+     "n": 555,
+     "median": 3928.0,
+     "q1": 3917.0,
+     "q3": 4019.0,
+     "min": 3902.0,
+     "max": 4064.0,
+     "mean": 3960.508108108108,
+     "sum": 2198082.0
+    },
+    "completion_per_call": {
+     "n": 555,
+     "median": 566.0,
+     "q1": 289.5,
+     "q3": 1115.5,
+     "min": 89.0,
+     "max": 6252.0,
+     "mean": 903.4612612612613,
+     "sum": 501421.0
+    },
+    "errors": 0,
+    "status": {
+     "judge": "deepseek-flash",
+     "settings": {
+      "model": "deepseek-flash",
+      "base_url": "https://api.deepseek.com",
+      "reasoning_effort": "low",
+      "frames": 16,
+      "side": 768,
+      "votes": 1,
+      "max_tokens": 8000,
+      "format": "b9be6e8bb7"
+     },
+     "total": 60,
+     "done": 60,
+     "errors": 0,
+     "cost": 0.362606,
+     "calls": 555,
+     "currency": "USD",
+     "state": "done"
+    },
+    "per_dim": {
+     "action": {
+      "calls": 60,
+      "completion_median": 828.5,
+      "sec_median": 14.7
+     },
+     "attribute": {
+      "calls": 60,
+      "completion_median": 282.5,
+      "sec_median": 10.75
+     },
+     "camera_style": {
+      "calls": 15,
+      "completion_median": 194.0,
+      "sec_median": 15.5
+     },
+     "content": {
+      "calls": 60,
+      "completion_median": 209.5,
+      "sec_median": 11.5
+     },
+     "motion": {
+      "calls": 60,
+      "completion_median": 738.0,
+      "sec_median": 16.85
+     },
+     "physics": {
+      "calls": 60,
+      "completion_median": 523.0,
+      "sec_median": 12.399999999999999
+     },
+     "spatial": {
+      "calls": 60,
+      "completion_median": 337.0,
+      "sec_median": 10.7
+     },
+     "structure": {
+      "calls": 60,
+      "completion_median": 1150.0,
+      "sec_median": 20.549999999999997
+     },
+     "temporal": {
+      "calls": 60,
+      "completion_median": 1215.0,
+      "sec_median": 16.6
+     },
+     "visual": {
+      "calls": 60,
+      "completion_median": 916.5,
+      "sec_median": 17.6
+     }
+    }
+   },
+   "generic_items": {
+    "sharp": {
+     "pass": 0.6666666666666666,
+     "n": 60
+    },
+    "artifact": {
+     "pass": 0.85,
+     "n": 60
+    },
+    "caption": {
+     "pass": 0.9666666666666667,
+     "n": 60
+    },
+    "small": {
+     "pass": 0.9166666666666666,
+     "n": 12
+    },
+    "appear": {
+     "pass": 0.9166666666666666,
+     "n": 60
+    }
+   },
+   "sharp_reasons": {
+    "failed": 20,
+    "motion_blur": 20,
+    "compression": 0
+   },
+   "by_motion_level": {
+    "motion": {
+     "medium": {
+      "mean": 0.9876543209876543,
+      "videos": 27
+     },
+     "high": {
+      "mean": 0.9523809523809523,
+      "videos": 21
+     },
+     "low": {
+      "mean": 0.9166666666666666,
+      "videos": 12
+     }
+    },
+    "temporal": {
+     "medium": {
+      "mean": 0.9851851851851853,
+      "videos": 27
+     },
+     "high": {
+      "mean": 0.9523809523809523,
+      "videos": 21
+     },
+     "low": {
+      "mean": 0.9666666666666668,
+      "videos": 12
+     }
+    }
+   },
+   "correlations": {
+    "visual|temporal": 0.059,
+    "visual|motion": 0.064,
+    "visual|physics": -0.01,
+    "visual|structure": -0.096,
+    "visual|action": 0.193,
+    "visual|camera_style": 0.093,
+    "visual|content": -0.16,
+    "visual|attribute": -0.127,
+    "visual|spatial": -0.226,
+    "temporal|motion": 0.198,
+    "temporal|physics": -0.015,
+    "temporal|structure": 0.422,
+    "temporal|action": -0.095,
+    "temporal|camera_style": 0.062,
+    "temporal|content": -0.067,
+    "temporal|attribute": -0.053,
+    "temporal|spatial": 0.039,
+    "motion|physics": 0.112,
+    "motion|structure": 0.04,
+    "motion|action": 0.082,
+    "motion|camera_style": 0.217,
+    "motion|content": -0.055,
+    "motion|attribute": -0.044,
+    "motion|spatial": -0.096,
+    "physics|structure": -0.071,
+    "physics|action": 0.038,
+    "physics|camera_style": 0.155,
+    "physics|content": 0.107,
+    "physics|attribute": -0.085,
+    "physics|spatial": -0.112,
+    "structure|action": -0.078,
+    "structure|camera_style": -0.17,
+    "structure|content": 0.222,
+    "structure|attribute": 0.023,
+    "structure|spatial": 0.023,
+    "action|camera_style": -0.097,
+    "action|content": -0.121,
+    "action|attribute": 0.169,
+    "action|spatial": 0.032,
+    "camera_style|content": -0.09,
+    "camera_style|attribute": 0.127,
+    "camera_style|spatial": -0.012,
+    "content|attribute": -0.042,
+    "content|spatial": -0.092,
+    "attribute|spatial": 0.628
+   },
+   "top_fails": [
+    {
+     "item": "t20.01",
+     "prompt": "t20",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t18.24",
+     "prompt": "t18",
+     "dim": "action",
+     "kind": "order",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t18.23",
+     "prompt": "t18",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t18.01",
+     "prompt": "t18",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t14.01",
+     "prompt": "t14",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t13.26",
+     "prompt": "t13",
+     "dim": "action",
+     "kind": "order",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t13.25",
+     "prompt": "t13",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t10.18",
+     "prompt": "t10",
+     "dim": "physics",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t07.26",
+     "prompt": "t07",
+     "dim": "action",
+     "kind": "order",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t07.25",
+     "prompt": "t07",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t06.25",
+     "prompt": "t06",
+     "dim": "camera_style",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t04.24",
+     "prompt": "t04",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t02.01",
+     "prompt": "t02",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "t18.03",
+     "prompt": "t18",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t17.18",
+     "prompt": "t17",
+     "dim": "spatial",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t16.22",
+     "prompt": "t16",
+     "dim": "structure",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t14.24",
+     "prompt": "t14",
+     "dim": "camera_style",
+     "kind": "camera",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t12.18",
+     "prompt": "t12",
+     "dim": "spatial",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t11.18",
+     "prompt": "t11",
+     "dim": "spatial",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    },
+    {
+     "item": "t11.01",
+     "prompt": "t11",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 0.6666666666666666,
+     "videos": 3
+    }
+   ],
+   "per_prompt": [
+    {
+     "id": "t01",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t02",
+     "videos": 3,
+     "dims": {
+      "visual": 0.5833333333333334,
+      "temporal": 0.7999999999999999,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t03",
+     "videos": 3,
+     "dims": {
+      "visual": 0.8333333333333334,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t04",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 0.8888888888888888,
+      "spatial": 0.8333333333333334,
+      "physics": 1.0,
+      "structure": 0.8888888888888888,
+      "action": 0.3333333333333333,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t05",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t06",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 0.5
+     }
+    },
+    {
+     "id": "t07",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 0.7777777777777777,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.8888888888888888,
+      "structure": 0.8333333333333334,
+      "action": 0.5,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t08",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 0.3333333333333333,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t09",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 0.8333333333333334,
+      "spatial": 0.6666666666666666,
+      "action": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "camera_style": 0.8333333333333334
+     }
+    },
+    {
+     "id": "t10",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.5,
+      "structure": 1.0,
+      "action": 0.7777777777777777,
+      "camera_style": 0.6666666666666666
+     }
+    },
+    {
+     "id": "t11",
+     "videos": 3,
+     "dims": {
+      "visual": 0.8333333333333334,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 0.6666666666666666,
+      "physics": 1.0,
+      "structure": 0.8333333333333334,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t12",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 0.8666666666666667,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 0.5,
+      "physics": 0.8888888888888888,
+      "structure": 0.8333333333333334,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t13",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 0.9333333333333332,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 0.5,
+      "camera_style": 0.6666666666666666
+     }
+    },
+    {
+     "id": "t14",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 0.9333333333333332,
+      "motion": 0.8888888888888888,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.8333333333333334,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 0.3333333333333333
+     }
+    },
+    {
+     "id": "t15",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.8888888888888888,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t16",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.8333333333333334,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t17",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 0.9333333333333332,
+      "motion": 0.6666666666666666,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 0.6666666666666666,
+      "physics": 1.0,
+      "structure": 0.8888888888888888,
+      "action": 0.7777777777777778,
+      "camera_style": 0.8333333333333334
+     }
+    },
+    {
+     "id": "t18",
+     "videos": 3,
+     "dims": {
+      "visual": 0.5,
+      "temporal": 1.0,
+      "motion": 0.8888888888888888,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.8333333333333334,
+      "structure": 1.0,
+      "action": 0.2222222222222222,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t19",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "content": 0.6666666666666666,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 0.6666666666666666,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "t20",
+     "videos": 3,
+     "dims": {
+      "visual": 0.6666666666666666,
+      "temporal": 0.9333333333333332,
+      "motion": 1.0,
+      "content": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    }
+   ]
+  },
+  "i2v": {
+   "main": {
+    "dims": {
+     "visual": {
+      "score": 0.8458333333333333,
+      "ci": [
+       0.7708333333333334,
+       0.9102564102564102
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "temporal": {
+      "score": 0.9633333333333333,
+      "ci": [
+       0.9155555555555556,
+       1.0
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "motion": {
+      "score": 0.9388888888888888,
+      "ci": [
+       0.8933214285714286,
+       0.9777777777777777
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "physics": {
+      "score": 0.8527777777777777,
+      "ci": [
+       0.7199924242424243,
+       0.964929685324422
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "structure": {
+      "score": 0.8859649122807017,
+      "ci": [
+       0.7948717948717948,
+       0.9666666666666667
+      ],
+      "prompts": 19,
+      "videos": 57
+     },
+     "action": {
+      "score": 0.8187134502923976,
+      "ci": [
+       0.642821067821068,
+       0.9555555555555556
+      ],
+      "prompts": 19,
+      "videos": 57
+     },
+     "camera_style": {
+      "score": 0.85,
+      "ci": [
+       0.703670634920635,
+       0.9682539682539683
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "subject_fidelity": {
+      "score": 0.95,
+      "ci": [
+       0.8787878787878788,
+       1.0
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "background_fidelity": {
+      "score": 0.9111111111111111,
+      "ci": [
+       0.8228794642857143,
+       0.9821506892230576
+      ],
+      "prompts": 20,
+      "videos": 60
+     },
+     "text_change": {
+      "score": 0.6777777777777777,
+      "ci": [
+       0.5068865740740741,
+       0.8257617845117845
+      ],
+      "prompts": 20,
+      "videos": 60
+     }
+    },
+    "totals": {
+     "total": {
+      "score": 0.8694400584795321,
+      "ci": [
+       0.836485058922559,
+       0.8998872549019608
+      ]
+     },
+     "quality": {
+      "score": 0.8973596491228071,
+      "ci": [
+       0.8576020955165692,
+       0.9318523809523809
+      ]
+     },
+     "adherence": {
+      "score": 0.8415204678362572,
+      "ci": [
+       0.7905808080808082,
+       0.891620204235336
+      ]
+     }
+    }
+   },
+   "reproduced_report": true,
+   "version_ci_excluding_zero": [
+    0,
+    13
+   ],
+   "version": {
+    "v1": {
+     "dims": {
+      "visual": {
+       "score": 0.8625,
+       "ci": [
+        0.7613512845849802,
+        0.95
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "temporal": {
+       "score": 0.9400000000000001,
+       "ci": [
+        0.84,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "motion": {
+       "score": 0.9,
+       "ci": [
+        0.8055555555555557,
+        0.9743589743589743
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "physics": {
+       "score": 0.85,
+       "ci": [
+        0.7187160326086958,
+        0.9667187499999997
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "structure": {
+       "score": 0.8421052631578947,
+       "ci": [
+        0.6799642857142858,
+        0.9750297619047618
+       ],
+       "prompts": 19,
+       "videos": 19
+      },
+      "action": {
+       "score": 0.7982456140350876,
+       "ci": [
+        0.6222222222222221,
+        0.9444444444444444
+       ],
+       "prompts": 19,
+       "videos": 19
+      },
+      "camera_style": {
+       "score": 0.8,
+       "ci": [
+        0.6,
+        0.9565217391304348
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "subject_fidelity": {
+       "score": 0.95,
+       "ci": [
+        0.875,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "background_fidelity": {
+       "score": 0.9083333333333332,
+       "ci": [
+        0.818840579710145,
+        0.980392156862745
+       ],
+       "prompts": 20,
+       "videos": 20
+      },
+      "text_change": {
+       "score": 0.625,
+       "ci": [
+        0.40625,
+        0.8333333333333334
+       ],
+       "prompts": 20,
+       "videos": 20
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.8476184210526316,
+       "ci": [
+        0.7952019721673254,
+        0.8924430008845643
+       ]
+      },
+      "quality": {
+       "score": 0.8789210526315789,
+       "ci": [
+        0.8099230994152048,
+        0.9362554783950617
+       ]
+      },
+      "adherence": {
+       "score": 0.8163157894736841,
+       "ci": [
+        0.7466472567287785,
+        0.8824582289055974
+       ]
+      }
+     }
+    },
+    "v2": {
+     "dims": {
+      "visual": {
+       "score": 0.8375,
+       "ci": [
+        0.7618912337662338,
+        0.9062752016129031
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "temporal": {
+       "score": 0.975,
+       "ci": [
+        0.9352941176470588,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "motion": {
+       "score": 0.9583333333333333,
+       "ci": [
+        0.9166666666666665,
+        0.992063492063492
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "physics": {
+       "score": 0.8541666666666666,
+       "ci": [
+        0.7156669246646027,
+        0.9687736742424241
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "structure": {
+       "score": 0.9078947368421053,
+       "ci": [
+        0.8235294117647058,
+        0.9791666666666666
+       ],
+       "prompts": 19,
+       "videos": 38
+      },
+      "action": {
+       "score": 0.8289473684210527,
+       "ci": [
+        0.6552895021645022,
+        0.9611363636363636
+       ],
+       "prompts": 19,
+       "videos": 38
+      },
+      "camera_style": {
+       "score": 0.875,
+       "ci": [
+        0.7407222222222222,
+        0.9772974308300394
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "subject_fidelity": {
+       "score": 0.95,
+       "ci": [
+        0.868421052631579,
+        1.0
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "background_fidelity": {
+       "score": 0.9125,
+       "ci": [
+        0.8194444444444444,
+        0.98531454248366
+       ],
+       "prompts": 20,
+       "videos": 40
+      },
+      "text_change": {
+       "score": 0.7041666666666666,
+       "ci": [
+        0.5340488215488216,
+        0.8452380952380951
+       ],
+       "prompts": 20,
+       "videos": 40
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.8803508771929824,
+       "ci": [
+        0.8515141554433222,
+        0.9089671840958605
+       ]
+      },
+      "quality": {
+       "score": 0.906578947368421,
+       "ci": [
+        0.8767890625,
+        0.9353225446428571
+       ]
+      },
+      "adherence": {
+       "score": 0.854122807017544,
+       "ci": [
+        0.8030239898989898,
+        0.9002015511148637
+       ]
+      }
+     }
+    },
+    "paired": {
+     "dims": {
+      "visual": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.8625,
+       "b": 0.8375,
+       "diff": -0.025000000000000022,
+       "ci": [
+        -0.10624999999999996,
+        0.0714285714285714
+       ]
+      },
+      "temporal": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9400000000000001,
+       "b": 0.975,
+       "diff": 0.03499999999999992,
+       "ci": [
+        -0.0235294117647058,
+        0.129172794117647
+       ]
+      },
+      "motion": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9,
+       "b": 0.9583333333333333,
+       "diff": 0.05833333333333324,
+       "ci": [
+        -0.011915784832451657,
+        0.1538690476190475
+       ]
+      },
+      "physics": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.85,
+       "b": 0.8541666666666666,
+       "diff": 0.004166666666666652,
+       "ci": [
+        -0.04763471177944854,
+        0.0689774904214559
+       ]
+      },
+      "structure": {
+       "prompts_a": 19,
+       "prompts_b": 19,
+       "prompts_shared": 19,
+       "shared_only": false,
+       "a": 0.8421052631578947,
+       "b": 0.9078947368421053,
+       "diff": 0.06578947368421062,
+       "ci": [
+        -0.055608974358974286,
+        0.21095252403846146
+       ]
+      },
+      "action": {
+       "prompts_a": 19,
+       "prompts_b": 19,
+       "prompts_shared": 19,
+       "shared_only": false,
+       "a": 0.7982456140350876,
+       "b": 0.8289473684210527,
+       "diff": 0.030701754385965008,
+       "ci": [
+        0.0,
+        0.07843818082788662
+       ]
+      },
+      "camera_style": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.8,
+       "b": 0.875,
+       "diff": 0.07499999999999996,
+       "ci": [
+        -0.03846153846153855,
+        0.22229166666666633
+       ]
+      },
+      "subject_fidelity": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.95,
+       "b": 0.95,
+       "diff": 0.0,
+       "ci": [
+        -0.0714285714285714,
+        0.0714285714285714
+       ]
+      },
+      "background_fidelity": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.9083333333333332,
+       "b": 0.9125,
+       "diff": 0.004166666666666763,
+       "ci": [
+        -0.024522058823529307,
+        0.037509469696969625
+       ]
+      },
+      "text_change": {
+       "prompts_a": 20,
+       "prompts_b": 20,
+       "prompts_shared": 20,
+       "shared_only": false,
+       "a": 0.625,
+       "b": 0.7041666666666666,
+       "diff": 0.07916666666666661,
+       "ci": [
+        -0.059563492063492006,
+        0.230787037037037
+       ]
+      }
+     },
+     "totals": {
+      "total": {
+       "a": 0.8476184210526316,
+       "b": 0.8803508771929824,
+       "diff": 0.03273245614035081,
+       "ci": [
+        -0.001415088383838285,
+        0.07476731346139229
+       ]
+      },
+      "quality": {
+       "a": 0.8789210526315789,
+       "b": 0.906578947368421,
+       "diff": 0.027657894736842104,
+       "ci": [
+        -0.021905219780219747,
+        0.08517460317460315
+       ]
+      },
+      "adherence": {
+       "a": 0.8163157894736841,
+       "b": 0.854122807017544,
+       "diff": 0.037807017543859844,
+       "ci": [
+        -0.004171195652173998,
+        0.08890670303209006
+       ]
+      }
+     }
+    },
+    "sign_total": {
+     "better": 10,
+     "worse": 7,
+     "ties": 3,
+     "p": 0.629058837890625
+    },
+    "sign_dims": {
+     "visual": {
+      "better": 3,
+      "worse": 8,
+      "ties": 9,
+      "p": 0.2265625
+     },
+     "temporal": {
+      "better": 2,
+      "worse": 1,
+      "ties": 17,
+      "p": 1.0
+     },
+     "motion": {
+      "better": 4,
+      "worse": 2,
+      "ties": 14,
+      "p": 0.6875
+     },
+     "physics": {
+      "better": 1,
+      "worse": 2,
+      "ties": 17,
+      "p": 1.0
+     },
+     "structure": {
+      "better": 4,
+      "worse": 2,
+      "ties": 13,
+      "p": 0.6875
+     },
+     "action": {
+      "better": 2,
+      "worse": 0,
+      "ties": 17,
+      "p": 0.5
+     },
+     "camera_style": {
+      "better": 3,
+      "worse": 1,
+      "ties": 16,
+      "p": 0.625
+     },
+     "subject_fidelity": {
+      "better": 1,
+      "worse": 1,
+      "ties": 18,
+      "p": 1.0
+     },
+     "background_fidelity": {
+      "better": 1,
+      "worse": 1,
+      "ties": 18,
+      "p": 1.0
+     },
+     "text_change": {
+      "better": 5,
+      "worse": 4,
+      "ties": 11,
+      "p": 1.0
+     }
+    },
+    "prompt_diffs": {
+     "i01": 0.0,
+     "i02": 0.26749999999999996,
+     "i03": 0.0,
+     "i04": 0.012499999999999956,
+     "i05": 0.07500000000000007,
+     "i06": -0.029166666666666785,
+     "i07": 0.0,
+     "i08": 0.012499999999999956,
+     "i09": 0.025000000000000022,
+     "i10": -0.031481481481481444,
+     "i11": 0.09999999999999998,
+     "i12": 0.03333333333333344,
+     "i13": 0.10166666666666657,
+     "i14": -0.012499999999999956,
+     "i15": -0.06666666666666665,
+     "i16": 0.09999999999999998,
+     "i17": -0.012500000000000067,
+     "i18": -0.012500000000000067,
+     "i19": -0.09583333333333344,
+     "i20": 0.19444444444444442
+    }
+   },
+   "cuts": {
+    "v1": {
+     "videos": 20,
+     "judge_fail": [
+      "i02-2.mp4"
+     ],
+     "detector": [],
+     "visual": [],
+     "visual_unclear": []
+    },
+    "v2": {
+     "videos": 40,
+     "judge_fail": [],
+     "detector": [],
+     "visual": [],
+     "visual_unclear": []
+    }
+   },
+   "spread": {
+    "per_prompt": {
+     "i01": [
+      0.875,
+      0.875,
+      0.875
+     ],
+     "i02": [
+      0.75,
+      0.875,
+      0.545
+     ],
+     "i03": [
+      1.0,
+      0.95,
+      0.975
+     ],
+     "i04": [
+      0.875,
+      0.95,
+      0.9
+     ],
+     "i05": [
+      0.8333333333333333,
+      0.7166666666666667,
+      0.7
+     ],
+     "i06": [
+      0.8333333333333334,
+      0.7749999999999999,
+      0.8333333333333334
+     ],
+     "i07": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "i08": [
+      0.925,
+      0.9,
+      0.9
+     ],
+     "i09": [
+      0.9,
+      0.95,
+      0.9
+     ],
+     "i10": [
+      0.8296296296296296,
+      0.9222222222222223,
+      0.9074074074074073
+     ],
+     "i11": [
+      1.0,
+      1.0,
+      0.9
+     ],
+     "i12": [
+      0.85,
+      0.95,
+      0.8666666666666666
+     ],
+     "i13": [
+      0.8800000000000001,
+      0.76,
+      0.7183333333333334
+     ],
+     "i14": [
+      1.0,
+      0.975,
+      1.0
+     ],
+     "i15": [
+      0.8333333333333333,
+      0.8666666666666666,
+      0.9166666666666666
+     ],
+     "i16": [
+      0.9,
+      0.8,
+      0.75
+     ],
+     "i17": [
+      0.9,
+      0.875,
+      0.9
+     ],
+     "i18": [
+      0.8166666666666667,
+      0.7916666666666666,
+      0.8166666666666667
+     ],
+     "i19": [
+      0.975,
+      0.8333333333333333,
+      1.0
+     ],
+     "i20": [
+      0.8888888888888888,
+      1.0,
+      0.75
+     ]
+    },
+    "icc1": 0.4868118613998893,
+    "msb": 0.016345410560007694,
+    "msw": 0.0042501874714220384,
+    "sd_median": 0.04006582771584586,
+    "sd_max": 0.16660832312142548,
+    "range_median": 0.07916666666666666,
+    "range_max": 0.32999999999999996,
+    "range_max_prompt": "i02",
+    "item_unanimous": 0.8592750533049041,
+    "item_triples": 469,
+    "icc1_v2": 0.48268243460070326,
+    "item_agree_v2": 0.9104477611940298,
+    "absdiff_v2_median": 0.05416666666666675
+   },
+   "composition": {
+    "camera": {
+     "pan": 6,
+     "static": 5,
+     "zoom": 5,
+     "tilt": 4
+    },
+    "motion": {
+     "medium": 8,
+     "high": 4,
+     "low": 8
+    },
+    "styled": 0,
+    "ordered": 9,
+    "image_types": 11,
+    "count_items": 0,
+    "event_items": 29
+   },
+   "pass_by": {
+    "dim_source:action|prompt": {
+     "pass": 0.8245614035087719,
+     "n": 114
+    },
+    "dim_source:background_fidelity|generic": {
+     "pass": 1.0,
+     "n": 60
+    },
+    "dim_source:background_fidelity|prompt": {
+     "pass": 0.8095238095238095,
+     "n": 63
+    },
+    "dim_source:camera_style|tool": {
+     "pass": 0.85,
+     "n": 60
+    },
+    "dim_source:motion|generic": {
+     "pass": 0.9388888888888889,
+     "n": 180
+    },
+    "dim_source:physics|prompt": {
+     "pass": 0.875,
+     "n": 120
+    },
+    "dim_source:structure|prompt": {
+     "pass": 0.8857142857142857,
+     "n": 105
+    },
+    "dim_source:subject_fidelity|prompt": {
+     "pass": 0.9305555555555556,
+     "n": 72
+    },
+    "dim_source:temporal|generic": {
+     "pass": 0.9633333333333334,
+     "n": 300
+    },
+    "dim_source:text_change|prompt": {
+     "pass": 0.6989247311827957,
+     "n": 93
+    },
+    "dim_source:visual|generic": {
+     "pass": 0.8458333333333333,
+     "n": 240
+    },
+    "kind:camera": {
+     "pass": 0.85,
+     "n": 60
+    },
+    "kind:event": {
+     "pass": 0.8620689655172413,
+     "n": 87
+    },
+    "kind:judge": {
+     "pass": 0.8937550689375506,
+     "n": 1233
+    },
+    "kind:order": {
+     "pass": 0.7037037037037037,
+     "n": 27
+    },
+    "source:generic": {
+     "pass": 0.9243589743589744,
+     "n": 780
+    },
+    "source:prompt": {
+     "pass": 0.8377425044091711,
+     "n": 567
+    },
+    "source:tool": {
+     "pass": 0.85,
+     "n": 60
+    }
+   },
+   "unanswered_items": 0,
+   "items_per_video": {
+    "n": 60,
+    "median": 23.5,
+    "q1": 22.75,
+    "q3": 24.25,
+    "min": 20.0,
+    "max": 26.0,
+    "mean": 23.45,
+    "sum": 1407.0
+   },
+   "all_fail_items": [
+    "i01.01",
+    "i01.17",
+    "i02.17",
+    "i04.16",
+    "i05.23",
+    "i06.22",
+    "i06.24",
+    "i06.25",
+    "i07.16",
+    "i07.17",
+    "i08.01",
+    "i08.14",
+    "i09.19",
+    "i10.20",
+    "i13.03",
+    "i13.16",
+    "i15.01",
+    "i15.03",
+    "i15.16",
+    "i16.15",
+    "i17.21",
+    "i18.12",
+    "i18.17",
+    "i18.22"
+   ],
+   "n_items": 469,
+   "camera": {
+    "confusion": [
+     [
+      "pan_left",
+      "pan_left",
+      5
+     ],
+     [
+      "pan_left",
+      "zoom_in",
+      1
+     ],
+     [
+      "pan_right",
+      "pan_right",
+      10
+     ],
+     [
+      "pan_right",
+      "tilt_up",
+      1
+     ],
+     [
+      "pan_right",
+      "zoom_out",
+      1
+     ],
+     [
+      "static",
+      "static",
+      12
+     ],
+     [
+      "static",
+      "zoom_out",
+      3
+     ],
+     [
+      "tilt_down",
+      "tilt_down",
+      6
+     ],
+     [
+      "tilt_up",
+      "tilt_down",
+      2
+     ],
+     [
+      "tilt_up",
+      "tilt_up",
+      4
+     ],
+     [
+      "zoom_in",
+      "tilt_down",
+      1
+     ],
+     [
+      "zoom_in",
+      "zoom_in",
+      8
+     ],
+     [
+      "zoom_out",
+      "zoom_out",
+      6
+     ]
+    ],
+    "pass_by_family": {
+     "pan": {
+      "pass": 0.8333333333333334,
+      "n": 18
+     },
+     "static": {
+      "pass": 0.8,
+      "n": 15
+     },
+     "zoom": {
+      "pass": 0.9333333333333333,
+      "n": 15
+     },
+     "tilt": {
+      "pass": 0.8333333333333334,
+      "n": 12
+     }
+    }
+   },
+   "groups": {
+    "image:abstract": {
+     "mean": 0.8796296296296297,
+     "videos": 3
+    },
+    "image:animal": {
+     "mean": 0.8407407407407408,
+     "videos": 9
+    },
+    "image:architecture": {
+     "mean": 0.9015432098765431,
+     "videos": 6
+    },
+    "image:food": {
+     "mean": 0.8888888888888888,
+     "videos": 6
+    },
+    "image:indoor": {
+     "mean": 0.8083333333333332,
+     "videos": 3
+    },
+    "image:multiple-human": {
+     "mean": 0.8291666666666667,
+     "videos": 6
+    },
+    "image:other": {
+     "mean": 0.936111111111111,
+     "videos": 3
+    },
+    "image:plant": {
+     "mean": 0.8916666666666666,
+     "videos": 3
+    },
+    "image:scenery": {
+     "mean": 0.9277777777777777,
+     "videos": 6
+    },
+    "image:single-human": {
+     "mean": 0.8577777777777778,
+     "videos": 9
+    },
+    "image:transportation": {
+     "mean": 0.8444444444444444,
+     "videos": 6
+    },
+    "motion:high": {
+     "mean": 0.8551388888888889,
+     "videos": 12
+    },
+    "motion:low": {
+     "mean": 0.8705246913580247,
+     "videos": 24
+    },
+    "motion:medium": {
+     "mean": 0.8762731481481482,
+     "videos": 24
+    }
+   },
+   "kling": {
+    "sec": {
+     "n": 60,
+     "median": 271.9935,
+     "q1": 242.912,
+     "q3": 334.45725,
+     "min": 161.613,
+     "max": 990.335,
+     "mean": 325.19495,
+     "sum": 19511.697
+    },
+    "sec_v2": {
+     "n": 40,
+     "median": 291.308,
+     "q1": 250.94975,
+     "q3": 359.90325,
+     "min": 198.616,
+     "max": 990.335,
+     "mean": 338.101325,
+     "sum": 13524.053
+    },
+    "sec_v1": {
+     "n": 20,
+     "median": 247.04149999999998,
+     "q1": 226.17575,
+     "q3": 319.5565,
+     "min": 161.613,
+     "max": 960.52,
+     "mean": 299.38219999999995,
+     "sum": 5987.643999999999
+    },
+    "units": 600.0,
+    "videos": 60,
+    "out_s": [
+     "10"
+    ],
+    "mb": {
+     "n": 60,
+     "median": 13.637303,
+     "q1": 7.698302,
+     "q3": 18.69004025,
+     "min": 5.270955,
+     "max": 25.359656,
+     "mean": 13.76338475,
+     "sum": 825.803085
+    },
+    "frames": [
+     241
+    ],
+    "fps": [
+     24.0
+    ]
+   },
+   "judge": {
+    "calls": 534,
+    "calls_per_video": {
+     "n": 60,
+     "median": 9.0,
+     "q1": 9.0,
+     "q3": 9.0,
+     "min": 8.0,
+     "max": 9.0,
+     "mean": 8.9,
+     "sum": 534.0
+    },
+    "prompt_tokens": 2260194,
+    "cache_hit": 1876608,
+    "completion": 474384,
+    "reasoning": 386454,
+    "sec": {
+     "n": 534,
+     "median": 16.85,
+     "q1": 12.1,
+     "q3": 22.1,
+     "min": 3.2,
+     "max": 61.5,
+     "mean": 17.845318352059923,
+     "sum": 9529.4
+    },
+    "cost": 0.347798124,
+    "cost_per_video": {
+     "n": 60,
+     "median": 0.005935638,
+     "q1": 0.004548882,
+     "q3": 0.006572255999999999,
+     "min": 0.003150528,
+     "max": 0.010877964,
+     "mean": 0.005796635399999999,
+     "sum": 0.34779812399999993
+    },
+    "prompt_per_call": {
+     "n": 534,
+     "median": 4204.0,
+     "q1": 4190.0,
+     "q3": 4293.0,
+     "min": 4171.0,
+     "max": 4335.0,
+     "mean": 4232.573033707865,
+     "sum": 2260194.0
+    },
+    "completion_per_call": {
+     "n": 534,
+     "median": 546.5,
+     "q1": 298.0,
+     "q3": 1090.25,
+     "min": 87.0,
+     "max": 6388.0,
+     "mean": 888.3595505617977,
+     "sum": 474384.0
+    },
+    "errors": 0,
+    "status": {
+     "judge": "deepseek-flash",
+     "settings": {
+      "model": "deepseek-flash",
+      "base_url": "https://api.deepseek.com",
+      "reasoning_effort": "low",
+      "frames": 16,
+      "side": 768,
+      "votes": 1,
+      "max_tokens": 8000,
+      "format": "b9be6e8bb7"
+     },
+     "total": 60,
+     "done": 60,
+     "errors": 0,
+     "cost": 0.347805,
+     "calls": 534,
+     "currency": "USD",
+     "state": "done"
+    },
+    "per_dim": {
+     "action": {
+      "calls": 57,
+      "completion_median": 577.0,
+      "sec_median": 17.8
+     },
+     "background_fidelity": {
+      "calls": 60,
+      "completion_median": 315.5,
+      "sec_median": 14.3
+     },
+     "motion": {
+      "calls": 60,
+      "completion_median": 855.0,
+      "sec_median": 18.049999999999997
+     },
+     "physics": {
+      "calls": 60,
+      "completion_median": 459.5,
+      "sec_median": 14.35
+     },
+     "structure": {
+      "calls": 57,
+      "completion_median": 820.0,
+      "sec_median": 18.3
+     },
+     "subject_fidelity": {
+      "calls": 60,
+      "completion_median": 229.5,
+      "sec_median": 14.85
+     },
+     "temporal": {
+      "calls": 60,
+      "completion_median": 1055.0,
+      "sec_median": 20.299999999999997
+     },
+     "text_change": {
+      "calls": 60,
+      "completion_median": 269.5,
+      "sec_median": 13.7
+     },
+     "visual": {
+      "calls": 60,
+      "completion_median": 1067.0,
+      "sec_median": 19.05
+     }
+    }
+   },
+   "generic_items": {
+    "sharp": {
+     "pass": 0.6166666666666667,
+     "n": 60
+    },
+    "artifact": {
+     "pass": 0.7833333333333333,
+     "n": 60
+    },
+    "caption": {
+     "pass": 1.0,
+     "n": 60
+    },
+    "small": {
+     "pass": 0.625,
+     "n": 24
+    },
+    "appear": {
+     "pass": 0.9166666666666666,
+     "n": 60
+    }
+   },
+   "sharp_reasons": {
+    "failed": 23,
+    "motion_blur": 19,
+    "compression": 5
+   },
+   "by_motion_level": {
+    "motion": {
+     "medium": {
+      "mean": 1.0,
+      "videos": 24
+     },
+     "high": {
+      "mean": 0.9722222222222222,
+      "videos": 12
+     },
+     "low": {
+      "mean": 0.861111111111111,
+      "videos": 24
+     }
+    },
+    "temporal": {
+     "medium": {
+      "mean": 1.0,
+      "videos": 24
+     },
+     "high": {
+      "mean": 0.9333333333333332,
+      "videos": 12
+     },
+     "low": {
+      "mean": 0.9416666666666668,
+      "videos": 24
+     }
+    }
+   },
+   "correlations": {
+    "visual|temporal": 0.417,
+    "visual|motion": -0.037,
+    "visual|physics": -0.195,
+    "visual|structure": -0.083,
+    "visual|action": -0.158,
+    "visual|camera_style": -0.031,
+    "visual|subject_fidelity": 0.133,
+    "visual|background_fidelity": 0.52,
+    "visual|text_change": -0.021,
+    "temporal|motion": 0.12,
+    "temporal|physics": 0.167,
+    "temporal|structure": 0.259,
+    "temporal|action": 0.029,
+    "temporal|camera_style": 0.17,
+    "temporal|subject_fidelity": 0.066,
+    "temporal|background_fidelity": 0.476,
+    "temporal|text_change": -0.137,
+    "motion|physics": -0.038,
+    "motion|structure": -0.108,
+    "motion|action": 0.468,
+    "motion|camera_style": 0.038,
+    "motion|subject_fidelity": 0.1,
+    "motion|background_fidelity": 0.005,
+    "motion|text_change": 0.043,
+    "physics|structure": 0.157,
+    "physics|action": -0.175,
+    "physics|camera_style": -0.052,
+    "physics|subject_fidelity": -0.144,
+    "physics|background_fidelity": -0.086,
+    "physics|text_change": 0.159,
+    "structure|action": -0.138,
+    "structure|camera_style": 0.228,
+    "structure|subject_fidelity": 0.055,
+    "structure|background_fidelity": 0.045,
+    "structure|text_change": -0.089,
+    "action|camera_style": 0.099,
+    "action|subject_fidelity": 0.011,
+    "action|background_fidelity": -0.123,
+    "action|text_change": -0.085,
+    "camera_style|subject_fidelity": -0.12,
+    "camera_style|background_fidelity": 0.049,
+    "camera_style|text_change": -0.101,
+    "subject_fidelity|background_fidelity": -0.008,
+    "subject_fidelity|text_change": 0.008,
+    "background_fidelity|text_change": 0.007
+   },
+   "top_fails": [
+    {
+     "item": "i18.22",
+     "prompt": "i18",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i18.17",
+     "prompt": "i18",
+     "dim": "text_change",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i18.12",
+     "prompt": "i18",
+     "dim": "motion",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i17.21",
+     "prompt": "i17",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i16.15",
+     "prompt": "i16",
+     "dim": "background_fidelity",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i15.16",
+     "prompt": "i15",
+     "dim": "background_fidelity",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i15.03",
+     "prompt": "i15",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i15.01",
+     "prompt": "i15",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i13.16",
+     "prompt": "i13",
+     "dim": "background_fidelity",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i13.03",
+     "prompt": "i13",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i10.20",
+     "prompt": "i10",
+     "dim": "physics",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i09.19",
+     "prompt": "i09",
+     "dim": "physics",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i08.14",
+     "prompt": "i08",
+     "dim": "subject_fidelity",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i08.01",
+     "prompt": "i08",
+     "dim": "visual",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i07.17",
+     "prompt": "i07",
+     "dim": "physics",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i07.16",
+     "prompt": "i07",
+     "dim": "text_change",
+     "kind": "judge",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i06.25",
+     "prompt": "i06",
+     "dim": "camera_style",
+     "kind": "camera",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i06.24",
+     "prompt": "i06",
+     "dim": "action",
+     "kind": "order",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i06.22",
+     "prompt": "i06",
+     "dim": "action",
+     "kind": "event",
+     "fail_rate": 1.0,
+     "videos": 3
+    },
+    {
+     "item": "i05.23",
+     "prompt": "i05",
+     "dim": "action",
+     "kind": "order",
+     "fail_rate": 1.0,
+     "videos": 3
+    }
+   ],
+   "per_prompt": [
+    {
+     "id": "i01",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i02",
+     "videos": 3,
+     "dims": {
+      "visual": 0.6666666666666666,
+      "temporal": 0.7333333333333334,
+      "motion": 1.0,
+      "background_fidelity": 0.6666666666666666,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 0.5,
+      "structure": 0.3333333333333333,
+      "action": 1.0,
+      "camera_style": 0.3333333333333333
+     }
+    },
+    {
+     "id": "i03",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i04",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.16666666666666666,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i05",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 0.7777777777777777,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 0.6666666666666666,
+      "text_change": 0.3333333333333333,
+      "physics": 0.8333333333333334,
+      "structure": 0.6666666666666666,
+      "action": 0.5555555555555555,
+      "camera_style": 0.6666666666666666
+     }
+    },
+    {
+     "id": "i06",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 0.8888888888888888,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 0.3333333333333333,
+      "camera_style": 0.0
+     }
+    },
+    {
+     "id": "i07",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.0,
+      "physics": 0.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i08",
+     "videos": 3,
+     "dims": {
+      "visual": 0.5833333333333334,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 0.5,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i09",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 0.5,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i10",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 0.8666666666666667,
+      "motion": 0.8888888888888888,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.8888888888888888,
+      "physics": 0.3333333333333333,
+      "structure": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i11",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i12",
+     "videos": 3,
+     "dims": {
+      "visual": 1.0,
+      "temporal": 1.0,
+      "motion": 0.8888888888888888,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.3333333333333333,
+      "physics": 1.0,
+      "structure": 0.6666666666666666,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i13",
+     "videos": 3,
+     "dims": {
+      "visual": 0.5833333333333334,
+      "temporal": 0.6666666666666666,
+      "motion": 0.7777777777777778,
+      "background_fidelity": 0.5,
+      "subject_fidelity": 0.8333333333333334,
+      "text_change": 0.8333333333333334,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 0.6666666666666666,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i14",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i15",
+     "videos": 3,
+     "dims": {
+      "visual": 0.5,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 0.5555555555555555,
+      "subject_fidelity": 1.0,
+      "text_change": 0.6666666666666666,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i16",
+     "videos": 3,
+     "dims": {
+      "visual": 0.8333333333333334,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 0.5,
+      "subject_fidelity": 1.0,
+      "text_change": 0.3333333333333333,
+      "physics": 1.0,
+      "structure": 0.8333333333333334,
+      "action": 1.0,
+      "camera_style": 0.6666666666666666
+     }
+    },
+    {
+     "id": "i17",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 1.0,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 0.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i18",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 0.6666666666666666,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.5,
+      "physics": 1.0,
+      "structure": 1.0,
+      "action": 0.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i19",
+     "videos": 3,
+     "dims": {
+      "visual": 0.75,
+      "temporal": 1.0,
+      "motion": 0.8888888888888888,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.8333333333333334,
+      "physics": 0.8888888888888888,
+      "structure": 1.0,
+      "action": 1.0,
+      "camera_style": 1.0
+     }
+    },
+    {
+     "id": "i20",
+     "videos": 3,
+     "dims": {
+      "visual": 0.9166666666666666,
+      "temporal": 1.0,
+      "motion": 1.0,
+      "background_fidelity": 1.0,
+      "subject_fidelity": 1.0,
+      "text_change": 0.6666666666666666,
+      "physics": 1.0,
+      "action": 1.0,
+      "camera_style": 0.3333333333333333
+     }
+    }
+   ]
+  }
+ },
+ "total": {
+  "videos": 120,
+  "kling_units": 1200.0,
+  "judge_calls": 1089,
+  "judge_cost": 0.710404368,
+  "judge_prompt_tokens": 4458276,
+  "judge_cache_hit": 3699456,
+  "judge_completion": 975805,
+  "judge_reasoning": 791129,
+  "judge_list_USD": 0.7104043680000001,
+  "judge_list_CNY": 4.73602912,
+  "kling_cny": 1200.0
+ }
+}

@@ -1,0 +1,26 @@
+\begin{table}[!htbp]
+\centering\small
+\caption{\textbf{调用设置。}生成与评分的全部参数；接口中没有开关的默认行为（音频、智能分镜）单独列出。}
+\label{tab:settings}
+\begin{tabular}{@{}l l p{8.6cm}@{}}
+\toprule
+环节 & 项目 & 设置 \\
+\midrule
+\multirow{6}{*}{视频生成} & 模型 & Kling 4.0（API 模型名 \texttt{kling-4.0}），官方接口 \\
+& 分辨率与时长 & 720p，10 s（\texttt{settings.resolution}、\texttt{settings.duration} 显式给出），24 fps，241 帧 \\
+& 画幅 & T2V 为 16:9；I2V 接口无画幅参数，输出随输入图（16:9） \\
+& 音频、智能分镜 & 接口默认开启，没有开关~\cite{klingguide} \\
+& 每题视频数 & 3：2 个用 v2 提示词，1 个用 v1 提示词（第~\ref{sec:sampling} 节） \\
+& 单价 & 720p 每秒 1.0 元，即每个视频 10 元~\cite{klingprice} \\
+\midrule
+\multirow{6}{*}{judge} & 模型 & \ds{}（官方版本名 DeepSeek-V4.1-Flash-1017，API 模型名 \texttt{deepseek-flash}）~\cite{deepseekapi} \\
+& 推理与采样 & 推理强度 low，温度 0，最多输出 8000 token，每项 1 次判断 \\
+& 输入帧 & 从首帧到末帧均匀取 16 帧，长边缩放到 768 像素；I2V 另附输入图 \\
+& 调用方式 & 每个视频每个维度调用一次，只给本维度的检查项；同一视频的各次调用前缀相同，可命中缓存 \\
+& 输出格式 & JSON：每项 yes/no 与依据帧，事件项给首次出现的帧，计数项给数目 \\
+& 计价 & 官方美元标价的闲时价（全部调用都在闲时段内）~\cite{deepseekapi} \\
+\midrule
+镜头测量 & 工具 & VBench-I2V 的 CoTracker 镜头分类~\cite{vbenchpp,cotracker} + RANSAC 全局运动拟合~\cite{ransac}；要求固定时以全局拟合为准 \\
+\bottomrule
+\end{tabular}
+\end{table}
