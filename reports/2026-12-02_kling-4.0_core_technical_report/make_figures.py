@@ -129,8 +129,8 @@ def fig1_overview():
 
 def fig3_heatmap():
     fig, axes = plt.subplots(1, 2, figsize=(170 * MM, 92 * MM), gridspec_kw={"wspace": 0.28})
-    cmap = plt.get_cmap("Blues")
     for ax, s, lab in zip(axes, SUITES, "ab"):
+        cmap = plt.get_cmap("Blues" if s == "t2v" else "Oranges")
         pp = {p["id"]: p for p in A["suites"][s]["per_prompt"]}
         ids = sorted(pp)
         dims = DIMS[s]

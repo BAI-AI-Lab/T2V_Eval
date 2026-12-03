@@ -54,6 +54,8 @@ def CI(c, nd=1):
 
 
 def sgn(x, nd=1):
+    if abs(100 * x) < 0.5 * 10 ** -nd:
+        return f"{0:.{nd}f}"
     return f"{100 * x:+.{nd}f}".replace("-", "$-$")
 
 
@@ -132,8 +134,8 @@ def settings():
 \midrule
 \multirow{6}{*}{judge} & 模型 & \ds{}（官方版本名 DeepSeek-V4.1-Flash-1017，API 模型名 \texttt{deepseek-flash}）~\cite{deepseekapi} \\
 & 推理与采样 & 推理强度 low，温度 0，最多输出 8000 token，每项 1 次判断 \\
-& 输入帧 & 从首帧到末帧均匀取 16 帧，长边缩放到 768 像素；I2V 另附输入图 \\
-& 调用方式 & 每个视频每个维度调用一次，只给本维度的检查项；同一视频的各次调用前缀相同，可命中缓存 \\
+& 输入帧 & 从首帧到末帧均匀取 16 帧，长边缩放到 768 像素，JPEG 质量 85；I2V 另附输入图 \\
+& 调用方式 & 每个视频每个维度调用一次，只给本维度的检查项；画面质量、时序一致性与运动质量另附 v1 提示词；同一视频的各次调用前缀相同，可命中缓存 \\
 & 输出格式 & JSON：每项 yes/no 与依据帧，事件项给首次出现的帧，计数项给数目 \\
 & 计价 & 官方美元标价的闲时价（全部调用都在闲时段内）~\cite{deepseekapi} \\
 \midrule
@@ -171,7 +173,7 @@ def main_table():
             lines.append(r"\midrule")
     body = r"""\begin{table}[!htbp]
 \centering\small
-\caption{\textbf{Kling 4.0 在核心题库上的得分。}得分为百分制（通过的检查项占比 $\times$ 100），方括号内为按提示词聚类 bootstrap 的 95\%% 区间（B = 2000）。质量分为前五个维度的平均，遵循分为后五个维度的平均，总分为十个维度的平均。通过率按检查项汇总：通用项为每道题都有的项，专项含工具测量的镜头项。题数与视频数只表示规模。T2V 与 I2V 的题目和维度不同，两套总分不宜直接比较。}
+\caption{\textbf{Kling 4.0 在核心题库上的得分。}得分为百分制（通过的检查项占比 $\times$ 100），方括号内为按提示词聚类 bootstrap 的 95\%% 区间（B = 2000）。质量分为前五个维度的平均，遵循分为后五个维度的平均，总分为十个维度的平均。通过率按检查项汇总：通用项为每道题都有的项，专项含工具测量的镜头项。题数与视频数只表示规模。T2V 与 I2V 的题目和维度不同，本文不直接比较两套的总分。$\uparrow$ 表示越高越好。}
 \label{tab:main}
 \begin{tabular}{@{}ll l cc cc@{}}
 \toprule
@@ -209,11 +211,11 @@ def version_table():
             lines.append(r"\midrule")
     body = r"""\begin{table}[!htbp]
 \centering\small
-\caption{\textbf{两版提示词的配对比较。}v1 为每道题第 3 个视频（提示词不含 “One continuous shot, no cuts.”），v2 为前 2 个视频的平均。差值为 v2 $-$ v1（百分点），方括号内为按提示词配对的 bootstrap 95\%% 区间，$^{*}$ 表示区间不含 0。符号检验按题比较，列出 v2 更好/更差/持平（相差不到 0.05 分）的题数与精确双侧 $p$ 值；总分行按每道题的总分比较。}
+\caption{\textbf{两版提示词的配对比较。}v1 为每道题第 3 个视频（提示词不含 “One continuous shot, no cuts.”），v2 为前 2 个视频的平均。差值为 v2 $-$ v1（百分点），方括号内为按提示词配对的 bootstrap 95\%% 区间，$^{*}$ 表示区间不含 0。符号检验按题比较，列出 v2 更好/更差/持平（相差不到 0.05 分）的题数与精确双侧 $p$ 值；总分行按每道题的总分比较。$\uparrow$ 表示越高越好，差值为正表示 v2 更好。}
 \label{tab:version}
 \begin{tabular}{@{}ll cc l cc@{}}
 \toprule
-题库 & 指标 & v1 $\uparrow$ & v2 $\uparrow$ & 差值 [95\%% 区间] & 好/差/平 & $p$ \\
+题库 & 指标 & v1 $\uparrow$ & v2 $\uparrow$ & 差值 $\uparrow$ [95\%% 区间] & 好/差/平 & $p$ \\
 \midrule
 %s
 \bottomrule
@@ -284,14 +286,14 @@ def cost_table():
         lines.append(" & ".join(row) + r" \\")
     body = r"""\begin{table}[!htbp]
 \centering\small
-\caption{\textbf{生成与评分的用量和费用。}生成时间取 Kling 任务记录中从创建到完成的时间（含平台排队），给出中位数与四分位区间。Kling 费用按官方单价（720p 每秒 1.0 元）计，与账单一致；judge 费用按 DeepSeek 官方美元标价的闲时价计，按人民币标价折合 %.2f 元。输出 token 括号内为其中的推理 token。视频数、调用数与 token 数只表示规模。}
+\caption{\textbf{生成与评分的用量和费用。}生成时间取 Kling 任务记录中从创建到完成的时间（含平台排队），给出中位数与四分位区间。Kling 费用按官方单价（720p 每秒 1.0 积分，即 1.0 元）计；judge 费用按 DeepSeek 官方美元标价的闲时价计，按人民币标价折合 %.2f 元。输出 token 括号内为其中的推理 token。视频数、调用数与 token 数只表示规模；$\uparrow$ 表示越高越好，$\downarrow$ 表示越低越好。}
 \label{tab:cost}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l c c c c c c c c c@{}}
 \toprule
 & & \multicolumn{2}{c}{Kling 4.0 生成} & \multicolumn{6}{c}{judge 评分} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-10}
-题库 & 视频 & \makecell{时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（元）} & 调用 & \makecell{输入\\（千 token）} & \makecell{缓存命中\\（\%%）} & \makecell{输出\\（千 token）} & \makecell{单次时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（USD）} \\
+题库 & 视频 & \makecell{时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（元）} & 调用 & \makecell{输入\\（千 token）} & \makecell{缓存命中 $\uparrow$\\（\%%）} & \makecell{输出\\（千 token）} & \makecell{单次时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（USD）} \\
 \midrule
 %s
 \bottomrule
@@ -349,7 +351,7 @@ def prompts_table():
             lines.append(f"{pid} & {tex(e['prompt_zh'])} & {cam_zh[e['camera']]} & {mot_zh[e['motion_level']]} & "
                          f"{three} & {P(float(np.mean(per[pid])))} \\\\")
         body = r"""\begin{longtable}{@{}l p{8.0cm} c c c c@{}}
-\caption{\textbf{%s 题目与逐题得分。}提示词为中文版（生成用英文版，v2 末尾另有 “One continuous shot, no cuts.”）。镜头为要求的运动，运动为要求的运动幅度；三个总分依次为样本 0、1（v2）与样本 2（v1），平均 $\uparrow$ 为三者的平均。}\label{tab:prompts_%s}\\
+\caption{\textbf{%s 题目与逐题得分。}提示词为 v2 的中文版（生成用英文版；v1 没有最后一句“一镜到底，不切换镜头”）。镜头为要求的运动，运动为要求的运动幅度；三个总分依次为样本 0、1（v2）与样本 2（v1），平均 $\uparrow$ 为三者的平均。}\label{tab:prompts_%s}\\
 \toprule
 题 & 提示词 & 镜头 & 运动 & 三个视频总分 $\uparrow$ & 平均 $\uparrow$ \\
 \midrule
@@ -457,6 +459,7 @@ def numbers():
         put(f"{S}mbmed", f"{k['mb']['median']:.1f}")
         j = a["judge"]
         put(f"{S}calls", f"{j['calls']:,}")
+        put(f"{S}callsmean", f"{j['calls_per_video']['mean']:.2f}")
         put(f"{S}jcost", f"{j['cost']:.3f}")
         put(f"{S}jcostvideo", f"{j['cost_per_video']['mean']:.4f}")
         put(f"{S}jsec", f"{j['sec']['median']:.1f}")

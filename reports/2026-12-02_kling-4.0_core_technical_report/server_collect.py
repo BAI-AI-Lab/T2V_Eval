@@ -17,7 +17,7 @@ PROBE = "kling-4.0_v2probe"
 
 
 def cuts(path):
-    """Same local-spike detector as review/cut_check_v2.py: a frame-difference spike >= 3x the median of its 6
+    """Local-spike cut detector: a frame-difference spike >= 3x the median of its 6
     neighbours on each side, and mean absolute difference >= 15 (160x90 grey)."""
     c = cv2.VideoCapture(path)
     fps = c.get(5) or 24

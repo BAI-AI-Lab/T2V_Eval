@@ -1,13 +1,13 @@
 \begin{table}[!htbp]
 \centering\small
-\caption{\textbf{生成与评分的用量和费用。}生成时间取 Kling 任务记录中从创建到完成的时间（含平台排队），给出中位数与四分位区间。Kling 费用按官方单价（720p 每秒 1.0 元）计，与账单一致；judge 费用按 DeepSeek 官方美元标价的闲时价计，按人民币标价折合 4.74 元。输出 token 括号内为其中的推理 token。视频数、调用数与 token 数只表示规模。}
+\caption{\textbf{生成与评分的用量和费用。}生成时间取 Kling 任务记录中从创建到完成的时间（含平台排队），给出中位数与四分位区间。Kling 费用按官方单价（720p 每秒 1.0 积分，即 1.0 元）计；judge 费用按 DeepSeek 官方美元标价的闲时价计，按人民币标价折合 4.74 元。输出 token 括号内为其中的推理 token。视频数、调用数与 token 数只表示规模；$\uparrow$ 表示越高越好，$\downarrow$ 表示越低越好。}
 \label{tab:cost}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l c c c c c c c c c@{}}
 \toprule
 & & \multicolumn{2}{c}{Kling 4.0 生成} & \multicolumn{6}{c}{judge 评分} \\
 \cmidrule(lr){3-4}\cmidrule(l){5-10}
-题库 & 视频 & \makecell{时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（元）} & 调用 & \makecell{输入\\（千 token）} & \makecell{缓存命中\\（\%）} & \makecell{输出\\（千 token）} & \makecell{单次时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（USD）} \\
+题库 & 视频 & \makecell{时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（元）} & 调用 & \makecell{输入\\（千 token）} & \makecell{缓存命中 $\uparrow$\\（\%）} & \makecell{输出\\（千 token）} & \makecell{单次时间 $\downarrow$\\（s）} & \makecell{费用 $\downarrow$\\（USD）} \\
 \midrule
 T2V & 60 & 206 [175, 252] & 600 & 555 & 2,198 & 82.9 & 501 (405) & 14.3 & 0.363 \\
 I2V & 60 & 272 [243, 334] & 600 & 534 & 2,260 & 83.0 & 474 (386) & 16.9 & 0.348 \\
