@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-12-02 · Kling 4.0 核心题库技术报告
+分支 `report/kling-4.0-core`。新增 `reports/2026-12-02_kling-4.0_core_technical_report/`：Kling 4.0 在核心题库上的 arXiv 体例中文技术报告（每题 3 个视频，共 120 个；judge 为 deepseek-flash），写法沿用 codingBench 的技术报告。
+- 数据：评测机上的 `server_collect.py` / `server_tasks.py` 汇总逐项判定、judge 用量与 Kling 任务记录（生成时间取任务记录的创建→完成，不取本地 manifest，后者含进程重启的等待）；`data/` 不进 git。
+- 统计：`analysis.py` 直接用 `batch/stats.py` 与 `batch/judge_report.py`，并断言与运行自带的 `report.json` 逐维度一致（分数与区间）；另算两版提示词的配对比较、组内相关、按检查项类型与镜头要求的通过率、用量与费用。
+- 图：Okabe-Ito，T2V 蓝、I2V 橙；流程图用 draw.io（`figures/fig2_pipeline.drawio`）。
+- 验证：`bash build.sh` 无 LaTeX 错误与溢出；逐页看过 png；正文禁用词检查无命中；厂商页面与 18 篇论文的引用均在一手页面上核实。
+
+---
+
 ## 2026-11-30 · Opus 复审 #47–#51 后的修复
 分支 `fix/opus-review`。#47–#51 合并后，用户要求换模型复审（Fable 账号没有额度，改用 Opus）：生成流程、judge、网页+文档+CI 三份独立复审，下面是核实后修的问题。
 

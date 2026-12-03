@@ -126,6 +126,7 @@ ssh -t -L 7860:127.0.0.1:7860 <用户>@<服务器地址> -p <SSH端口> 'ea-webu
 | `batch/` | `/opt/t2v_batch` | 批量评测：调用视频 API 生成、VBench 全维度评测、报告、模拟 API 和测试 |
 | `deploy/` | — | `install.sh`：把仓库里的文件装到上面这些位置 |
 | `scripts/` | — | `check_patches.sh`：检查补丁能否打到固定的上游版本上 |
+| `reports/` | — | 评测技术报告（LaTeX 源、图表脚本与 PDF），如 [`2026-12-02_kling-4.0_core_technical_report`](reports/2026-12-02_kling-4.0_core_technical_report/README.md) |
 
 上游版本固定在：Vchitect/VBench `fd18b3d`（见 `vbench/SOURCE_COMMIT.txt`），Vchitect/Evaluation-Agent `ff16975`（见 `evaluation_agent/UPSTREAM_COMMIT`）。补丁文件里含有上游代码片段，遵循上游各自的许可证。
 

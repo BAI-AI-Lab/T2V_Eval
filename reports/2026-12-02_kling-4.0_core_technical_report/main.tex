@@ -1,0 +1,307 @@
+\documentclass[11pt,a4paper,fontset=none]{ctexart}
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+% Latin: Times New Roman (Mac / Windows) or TeX Gyre Termes (Linux); CJK: Songti / Heiti (Mac) or Fandol by file name
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Songti SC}{%
+  \setCJKmainfont{Songti SC}[BoldFont={Songti SC Bold}]%
+  \setCJKsansfont{Heiti SC}\setCJKmonofont{Heiti SC}}{%
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]%
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]\setCJKmonofont{FandolHei-Regular.otf}}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,multirow,makecell,tabularx,longtable}
+\usepackage{graphicx,float,adjustbox,placeins}
+\usepackage[table]{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=quad]{caption}
+\usepackage{enumitem}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!60!black]{hyperref}
+\setlist{nosep,leftmargin=1.6em}
+\ctexset{section={format=\Large\bfseries\raggedright},subsection={format=\large\bfseries\raggedright},
+         abstractname=摘要}
+\setlength{\parskip}{0.25em}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\kling}{Kling 4.0}
+\newcommand{\ds}{DeepSeek Flash V4.1-1017}
+\newcommand{\lead}[1]{\textbf{#1}\quad}
+\input{tables/numbers.tex}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{4}
+\pagestyle{plain}
+
+\title{\textbf{T2V\_Eval 核心题库：\kling{} 的文生视频与图生视频评测}\\[0.3em]\large 技术报告}
+\author{Albert Huang\\BAI AI Lab\\\small\url{https://github.com/BAI-AI-Lab/T2V_Eval}}
+\date{2026 年 12 月 2 日}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+现有的视频生成评测大多用专门模型逐维度打连续分，或给整段视频一个总分：分数低时看不出视频没做到提示词里的哪一条要求，也很少报告分数的区间。本文提出 T2V\_Eval 核心题库：20 条文生视频（T2V）与 20 条图生视频（I2V）提示词，每条附一份逐项的是/否检查表，共 \Nnitems{} 项，每一项只属于一个维度。judge 模型每个维度调用一次，看到 16 帧（I2V 另附输入图）与本维度的检查项，画面质量、时序一致性与运动质量三个维度另附提示词；事件的先后顺序由事件首次出现的帧推出，镜头运动由 CoTracker 与 RANSAC 全局运动拟合测量；95\% 区间按提示词做聚类 bootstrap。我们用该题库评测了快手的 \kling{}，每条提示词生成 3 个 720p、10 秒的视频，共 \Nvideos{} 个，由 \ds{} 评分。\kling{} 的 T2V 总分为 \NTVtotal{}（95\% 区间 \NTVtotalCI{}），I2V 总分为 \NIVtotal{}（\NIVtotalCI{}）。最弱的是 I2V 的“文本要求的变化”（\NIVtextchange{}）和两套题库的“动作与事件”（\NTVaction{} 与 \NIVaction{}）：要求的事件按先后顺序发生的检查项只通过 \NTVkindorder{}\% 与 \NIVkindorder{}\%；I2V 低运动幅度的题要求的小幅运动只有 \NIVgensmall{}\% 看得见且其余画面保持平静。\kling{} 默认开启智能分镜，接口没有开关：提示词不要求一镜到底时，T2V 有 \NTVvisvone{}/\NTVnvone{} 个视频出现了从全景切到特写的切镜，提示词末尾加上 “One continuous shot, no cuts.” 后 \NTVnvtwo{} 个视频中没有切镜；两版提示词的 \Ncin{} 个配对得分差中只有 \Nciexcl{} 个的区间不含 0。同一提示词的几个视频差别明显：只看两个同版提示词的视频，T2V 与 I2V 总分的组内相关系数为 \NTViccvtwo{} 与 \NIViccvtwo{}。生成全部视频按官方价计 \Nklingcny{} 元；评分共 \Ncalls{} 次 judge 调用，按官方闲时价计 \Njcost{} 美元，约为生成费用的 \Njshare{}\%。题库、评分代码与逐题结果已开源。
+\end{abstract}
+
+\section{引言}
+
+视频生成模型进步很快，评测方法却仍以两类为主：一类用多个专门模型分别给画质、一致性、运动等维度打连续分~\cite{vbench,vbenchpp,evalcrafter}，另一类用训练过的评分模型或多模态大模型给整段视频打分~\cite{videoscore,uve}。用这些方法评测新模型，至少有三个不足：
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \lead{定位不到失败。}连续分或整段分数降低时，看不出是哪一条要求没做到：是事件没发生、顺序错了、镜头没按要求运动，还是手指多了一根。改进模型或比较两个模型时，最需要的恰恰是这一层信息。
+  \item \lead{一个失败重复扣分。}一个缺失的事件既让“动作”维度失分，又让与之相关的物理、交互维度失分；维度之间因此相关，总分把同一个错误计了几次。
+  \item \lead{没有区间。}同一条提示词多次生成的视频差别很大，但常见的报告只给点估计、不给区间，模型之间的差距和抽样波动混在一起~\cite{miller2024}。
+\end{itemize}
+
+为此我们构建了 T2V\_Eval 核心题库（图~\ref{fig:overview}a），并用它评测了快手的 \kling{}（图~\ref{fig:overview}b）。本文的主要贡献如下：
+
+\begin{itemize}[leftmargin=1.6em]
+  \item 我们给出 20 条 T2V 与 20 条 I2V 提示词及其逐项检查表，共 \Nnitems{} 项。每一项只属于一个维度，“是”总表示通过；与事件相关的物理项写成条件式，结构项只问看得见的错误，因此一个失败只在一个维度扣分。事件、顺序、计数与镜头运动各有专门的判定方式。
+  \item 我们给出一套评分协议：judge 模型每个维度调用一次，只给本维度的检查项；镜头运动由工具测量；每条提示词生成多个视频，按提示词做聚类 bootstrap 给出区间，提示词的不同写法用配对 bootstrap 与符号检验比较。
+  \item 我们评测了 \kling{}，分析了它在各维度与各类检查项上的得分、镜头运动、默认智能分镜带来的切镜、同一提示词各视频之间的差别与评测成本，并把观测与厂商公开的技术声称逐条对照。
+\end{itemize}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_overview.pdf}
+  \caption{\textbf{核心题库与 \kling{} 的得分概览。}(a) 两套题库每个维度的检查项数：灰色为每道题都有的通用项，彩色为按提示词写的专项，斜线为工具测量的镜头项；每组上条为 T2V，下条为 I2V。(b) \kling{} 各维度的得分与按提示词聚类 bootstrap 的 95\% 区间；虚线以上是由维度平均得到的三个总分。}
+  \label{fig:overview}
+\end{figure}
+
+\section{相关工作}
+
+\paragraph{维度化的视频生成基准。}VBench~\cite{vbench} 把视频生成质量拆成 16 个维度，每个维度由专门的模型或算法打分，并收集人类偏好标注检验各维度；VBench++~\cite{vbenchpp} 在此基础上加入图生视频评测（VBench-I2V）与配套的输入图集；VBench-2.0~\cite{vbench2} 转向人体、可控性、创造性、物理与常识等“内在真实性”维度。EvalCrafter~\cite{evalcrafter} 组合多项客观指标并按用户评分加权；T2V-CompBench~\cite{t2vcompbench} 专门评测属性绑定、空间关系、动作与计数等组合能力；DEVIL~\cite{devil} 从运动强度的角度评测生成视频。本文的维度由这些基准的维度合并而来（对应关系见仓库中的 \texttt{batch/datasets/core\_v1\_review.md}），但每个维度都由检查项计分。
+
+\paragraph{物理与常识。}VideoPhy~\cite{videophy} 用涉及材料交互的提示词考查生成视频是否符合物理常识，PhyGenBench~\cite{phygenbench} 按物理定律组织提示词并分层评测。本文的物理项写成条件式：要求的事件没有发生时，物理项不再重复扣分。
+
+\paragraph{问答式评测。}TIFA~\cite{tifa} 从提示词生成问答对，用视觉问答模型检查生成图像；DSG~\cite{dsg} 把问题拆成原子问题并按依赖关系组织；VQAScore~\cite{vqascore} 用视觉问答模型回答“是”的概率给图文一致性打分。本文的检查表按提示词人工编写，并把通用的画质、时序与运动项加到每道题中。
+
+\paragraph{模型评委。}强语言模型作为评委与人类判断有较高一致性~\cite{llmjudge}；VideoScore~\cite{videoscore} 用人工多维评分训练视频评分模型，UVE~\cite{uve} 考查多模态大模型能否统一评测 AI 生成视频。本文用通用多模态模型作 judge，但只让它逐项回答是/否、给出事件帧与计数，镜头运动交给工具。
+
+\paragraph{统计方法。}我们以提示词为重抽样单位做 bootstrap~\cite{efron1979}，同一提示词的几个视频作为一簇，这与 Miller~\cite{miller2024} 对评测中成簇数据的建议一致。镜头运动的测量使用 CoTracker~\cite{cotracker} 的点轨迹与 RANSAC~\cite{ransac} 全局运动拟合。
+
+\section{核心题库}
+\label{sec:bench}
+
+\subsection{设计原则}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \lead{一项一事实，一项一维度。}每个检查项只陈述一件可以从画面判断的事，并只属于一个维度；一处错误（例如多出一根手指）只在一个维度扣分。
+  \item \lead{“是”总表示通过。}所有检查项都写成通过时为真的陈述；judge 只有在画面中清楚可见时才回答“是”，看不见或不确定时回答“否”。
+  \item \lead{条件式物理项。}与要求事件相关的物理项写成“当……时，……”（例如“球弹起时，每次弹起都比上一次低”），事件没有发生时判为通过；事件是否发生只在“动作与事件”（I2V 为“文本要求的变化”）中计分。
+  \item \lead{结构项只问看得见的错误。}例如“没有多出、缺少或粘连的腿”：被水面挡住的腿不算错误。
+  \item \lead{事件、顺序与计数。}事件项由 judge 给出事件首次出现的帧，未出现记为 $-1$；提示词要求先后顺序时，顺序项由各事件的首帧推出（全部出现且帧号不减），不再调用 judge。计数项由 judge 报出看到的数目，再与要求的数目比较。
+  \item \lead{镜头运动由工具测量。}judge 难以从抽出的帧中区分上下摇、推拉与左右摇，因此镜头项由 VBench-I2V 的 CoTracker 镜头分类与 RANSAC 全局运动拟合判定；要求镜头固定时，以全局拟合为准。
+  \item \lead{通用项。}每道题都带同样的画面质量（4 项）、时序一致性（5 项）与运动质量（3 项）检查项，I2V 另有“第一帧与输入图一致”一项；运动幅度项按要求的运动幅度选用三种写法之一，低幅度的题要求“描述中的小幅运动看得见，除此之外画面保持平静”。
+\end{itemize}
+
+\subsection{题库组成}
+
+两套题库各 20 道题，维度与检查项构成见表~\ref{tab:composition}。T2V 题目要求的镜头运动为固定 \NTVncamstatic{} 题、左右摇 \NTVncampan{} 题、上下摇 \NTVncamtilt{} 题、推拉 \NTVncamzoom{} 题；运动幅度为低 \NTVnmotlow{} 题、中 \NTVnmotmedium{} 题、高 \NTVnmothigh{} 题；\NTVnstyled{} 题要求特定画风（水彩、黏土动画、日本动画、油画、三维卡通），\NTVnordered{} 题要求事件按先后顺序发生。I2V 的输入图取自 VBench-I2V 图集~\cite{vbenchpp}，覆盖其中 \NIVnimagetypes{} 个类别，画幅均为 16:9；镜头要求为固定 \NIVncamstatic{} 题、左右摇 \NIVncampan{} 题、上下摇 \NIVncamtilt{} 题、推拉 \NIVncamzoom{} 题，运动幅度为低 \NIVnmotlow{} 题、中 \NIVnmotmedium{} 题、高 \NIVnmothigh{} 题，\NIVnordered{} 题要求先后顺序。全部提示词与检查项见附录~\ref{app:prompts} 与仓库中的 \texttt{batch/datasets/core\_v1\_review.md}。
+
+\input{tables/composition.tex}
+
+\subsection{构建流程}
+
+题库由仓库中的 \texttt{make\_core.py} 生成（图~\ref{fig:pipeline}）。每道题有英文与中文两版提示词，生成用英文版；检查项同样有英文（给 judge）与中文（给读者）两版。v2 题库在 v1 每条提示词末尾加一句 “One continuous shot, no cuts.”，题号、检查表与输入图都不变，judge 看到的提示词也仍是 v1 的文字，因此两版视频按完全相同的方式评分。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.95\linewidth]{figures/fig2_pipeline.pdf}
+  \caption{\textbf{构建与评测流程。}实线框为一次性的建库步骤，虚线框为每个被测模型都要执行的步骤。镜头项由工具测量，其余检查项由 judge 判定。}
+  \label{fig:pipeline}
+\end{figure}
+
+\section{评分与统计方法}
+\label{sec:method}
+
+\subsection{judge 调用}
+
+每个视频的每个维度调用一次 judge。输入依次为系统说明、I2V 的输入图、从首帧到末帧均匀抽取的 16 帧（长边缩放到 768 像素，JPEG 质量 85），最后是本维度的检查项。画面质量、时序一致性与运动质量的通用项提到“按描述运动”“要求的风格”，这三个维度另附 v1 的英文提示词；其余维度不附提示词，它们的检查项已写明要检查的内容，避免 judge 按提示词去解读含糊的画面。judge 以 JSON 回答每一项的是/否与依据的帧，事件项给出首次出现的帧，计数项给出数目。同一视频各次调用的前缀相同，后几次调用的帧可以命中服务商的提示词缓存。只含工具项或顺序项的维度不调用 judge，因此每个视频的调用数最多等于维度数，平均为 \NTVcallsmean{} 次（T2V）与 \NIVcallsmean{} 次（I2V）。
+
+\subsection{计分}
+
+一个视频在某维度的得分是它在该维度通过的检查项占比；维度分是该维度所有视频得分的平均；总分是全部维度分的平均，质量分是画面质量、时序一致性、运动质量、物理合理性与结构保真五个维度的平均，遵循分是其余五个维度的平均。所有分数按百分制报告。
+
+\subsection{统计方法}
+
+区间采用按提示词聚类的 Poisson bootstrap：每次重抽样给每条提示词一个 Poisson(1) 权重，按权重重算各维度的加权平均，共 $B = 2000$ 次，随机种子固定为 0，取 2.5\% 与 97.5\% 分位数。权重只取决于提示词，同一提示词在各维度中权重相同，因此总分的区间计入了维度之间通过共享提示词产生的相关。比较两版提示词时，同一提示词在两组中使用同一组权重，得到配对差值的区间；另按题做精确双侧符号检验，相差不到 0.05 分记为持平。同一提示词几个视频之间的一致程度用单因素随机效应的组内相关系数 ICC(1) 衡量。
+
+\section{实验设置}
+
+\subsection{被测模型}
+
+\kling{} 是快手可灵 AI 的视频生成模型，2026 年 10 月 15 日正式上线~\cite{kuaishou2026kling4}，API 于 10 月 28 日全面开放~\cite{klingupdates}。它支持文生视频、图生视频（首帧、中间帧与尾帧，最多 10 张关键帧）与多参考的全能生成，单次生成 3--30 秒，输出 720p、1080p 或 4K（11 月 19 日起支持 4K 与 HDR~\cite{klingupdates}），帧率 24 fps~\cite{klingllms}，默认同时生成音频~\cite{klingguide}。厂商把这一代的改进方向概括为“真实、可控、专业”~\cite{kling4}，具体声称包括：大幅度动态与复杂运镜稳定流畅；画面真实感与人物表现进一步提升；对镜头运动与多镜头调度的理解增强；可对提示词做扩展、补充与润色；30 秒原生直出；最多 15 项参考素材的全能参考与最多 10 张关键帧；双声道音频与口型同步；4K、1080p 的 10-bit HDR 输出；多语种文字的清晰生成~\cite{kling4,kuaishou2026kling4}。厂商没有公开模型结构与训练方法的细节，发布材料中也没有给出 \kling{} 的基准成绩或胜率。
+
+\kling{} 的智能分镜默认开启：模型按内容自行组织镜头与节奏，创作端与 API 都没有关闭的开关~\cite{klingguide}；T2V 与 I2V 接口也没有音频参数~\cite{klingapi}。
+
+\subsection{judge 模型}
+
+judge 为 \ds{}（官方版本名 DeepSeek-V4.1-Flash-1017，2026 年 10 月 17 日发布，API 模型名 \texttt{deepseek-flash}），支持图像输入，每次请求最多 600 张图~\cite{deepseekapi,deepseekvision}。T2V 与 I2V 用同一组设置评分。
+
+\subsection{调用设置}
+
+生成与评分的全部设置见表~\ref{tab:settings}。生成参数在请求中显式给出：720p、10 秒，T2V 为 16:9；I2V 接口没有画幅参数，输出随输入图~\cite{klingapi}。
+
+\input{tables/settings.tex}
+
+\subsection{采样设计}
+\label{sec:sampling}
+
+每道题生成 3 个视频：样本 0 与样本 1 用 v2 提示词（末尾有 “One continuous shot, no cuts.”），样本 2 用 v1 提示词。加这一句的原因是 \kling{} 默认开启智能分镜且无法关闭~\cite{klingguide}，而检查表的时序项要求“相邻帧之间没有突然跳变、切镜或换场景”；v2 把检查表要检查的事写进了提示词。三个视频使用同一份检查表，judge 看到的提示词文字相同，主要结果把三个视频合在一起计分；第~\ref{sec:version} 节分开比较两版提示词。
+
+\subsection{归因规则}
+\label{sec:attrib}
+
+我们把厂商的每一条技术声称与本文的测量逐条对照，判定分为五类：\textbf{一致，可归因}——声称针对的能力在本文中有对应的测量，且结果与声称相符；\textbf{不一致}——有对应的测量，但结果与声称不符；\textbf{超出测量范围}——声称的能力不在本文的设置之内（例如音频与 30 秒视频）；\textbf{无法检验}——声称是相对上一代的改进，本文没有测量上一代；\textbf{无对应声称}——本文观测到的现象没有对应的厂商声称。这里的归因是观测上的一致，不是因果：本文无法确定某个结果来自哪一项技术改进。
+
+\section{实验结果}
+
+\subsection{\kling{} 的得分有多高？}
+
+\textbf{\kling{} 在 T2V 上的总分为 \NTVtotal{}，在 I2V 上为 \NIVtotal{}；T2V 的属性绑定与时序一致性、I2V 的时序一致性得分最高，I2V 的“文本要求的变化”最低。}表~\ref{tab:main} 与图~\ref{fig:overview}b 给出各维度的得分。T2V 的质量分与遵循分接近（\NTVquality{} 与 \NTVadherence{}），I2V 的遵循分低于质量分（\NIVadherence{} 与 \NIVquality{}）。时序一致性在两套题库上都在 96 以上（\NTVtemporal{} 与 \NIVtemporal{}），T2V 的属性绑定为 \NTVattribute{}；最低的是 I2V 的文本要求的变化（\NIVtextchange{}，区间 \NIVtextchangeCI{}）、两套题库的动作与事件（\NTVaction{} 与 \NIVaction{}）以及画面质量（\NTVvisual{} 与 \NIVvisual{}）。动作与事件、镜头与风格以及 I2V 的文本要求的变化区间较宽，失分集中在少数题目上（图~\ref{fig:prompts}）：例如 T2V 的 t18 与 I2V 的 i17、i18 在动作与事件上得分最低。两套题库的题目与维度不同，本文不直接比较 T2V 与 I2V 的总分；分数只与同一题库、同一 judge 设置下的其他运行比较。
+
+\input{tables/main.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig3_prompts.pdf}
+  \caption{\textbf{逐题、逐维度得分。}每格为该题 3 个视频在该维度得分的平均；“–”表示该题没有这个维度的检查项。(a) T2V。(b) I2V。}
+  \label{fig:prompts}
+\end{figure}
+
+\subsection{哪些要求最常做不到？}
+
+\textbf{按维度看，失分最多的是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化；单项不通过次数最多的是通用项“每一帧都清晰”，主要来自运动模糊。}按检查项类型汇总（表~\ref{tab:kind}），是/否判断项的通过率为 \NTVkindjudge{}\%（T2V）与 \NIVkindjudge{}\%（I2V），事件项为 \NTVkindevent{}\% 与 \NIVkindevent{}\%，顺序项只有 \NTVkindorder{}\% 与 \NIVkindorder{}\%：事件本身常能出现，但多步事件的先后与完成度更难满足。三个视频都没有完成的事件包括 T2V 中“列车停下”“女人点头”“球落进篮筐”“出租车停下”，以及 I2V 中“摇椅前后摇动”“花茎弯下后弹回”（附录表~\ref{tab:allfail}）。
+
+\textbf{I2V 的专项明显难于通用项。}I2V 的专项通过率为 \NIVsrcprompt{}\%，比通用项（\NIVsrcgeneric{}\%）低得多，T2V 两者接近（\NTVsrcprompt{}\% 与 \NTVsrcgeneric{}\%）。失分集中在提示词要求的小幅变化上：低运动幅度的题要求“描述中的小幅运动看得见，除此之外画面保持平静”，这一项只通过 \NIVgensmall{}\%，低幅度题的运动质量为 \NIVmotionlvllow{}，而中、高幅度题为 \NIVmotionlvlmedium{} 与 \NIVmotionlvlhigh{}；“圣诞树彩灯闪烁”“小熊猫松口后竹枝来回摇晃”这类变化在三个视频中都没有出现。
+
+\textbf{画面质量的失分主要来自运动模糊。}画面质量的失分集中在通用项“每一帧都清晰干净，没有明显模糊、噪点或压缩块”，它只通过 \NTVgensharp{}\%（T2V）与 \NIVgensharp{}\%（I2V）；“没有渲染瑕疵”通过 \NTVgenartifact{}\% 与 \NIVgenartifact{}\%，其余两项通用画质项都在 96\% 以上。judge 给出的不通过理由中，T2V 的 \NTVsharpfail{} 次全部、I2V 的 \NIVsharpfail{} 次中有 \NIVsharpblur{} 次提到运动模糊，例如跃起的狗、驶过的列车与飞行的海鸥；I2V 有 \NIVsharpcomp{} 次提到压缩痕迹（与前者部分重叠）。这一项不区分拍摄中正常出现的运动模糊与生成缺陷，它的通过率同时反映了检查项本身的严格程度。两套题库中 3 个视频都没有通过的检查项分别有 \NTVallfail{} 项（共 \NTVnitems{} 项）与 \NIVallfail{} 项（共 \NIVnitems{} 项）。
+
+\input{tables/kind.tex}
+
+\subsection{镜头运动是否按要求？}
+
+\textbf{镜头项在 T2V 中通过 \NTVkindcamera{}\%，在 I2V 中通过 \NIVkindcamera{}\%；最弱的是 T2V 的左右摇与 I2V 的固定镜头。}表~\ref{tab:kind} 下半部分按要求的运动类型分组：T2V 要求固定镜头的视频全部通过（\NTVcamstatic{}\%），推拉为 \NTVcamzoom{}\%，上下摇为 \NTVcamtilt{}\%，左右摇只有 \NTVcampan{}\%；I2V 推拉为 \NIVcamzoom{}\%，左右摇与上下摇均为 \NIVcampan{}\%，要求固定的视频只有 \NIVcamstatic{}\% 保持固定。
+
+\FloatBarrier
+\subsection{“一镜到底”这句话改变了什么？}
+\label{sec:version}
+
+\textbf{在提示词末尾要求一镜到底后，切镜消失。}我们用三种方式检查切镜（图~\ref{fig:version}b）：检查表的时序项“相邻帧之间没有突然跳变、切镜或换场景”，帧差检测器（相邻帧差超过前后各 6 帧中位数的 3 倍、且平均像素差不小于 15 时记为一次切镜），以及对任一方式标出的视频逐帧查看（附录图~\ref{fig:cuts}）。逐帧查看被标出的视频后确认：v1 的 T2V 视频中有 \NTVvisvone{} 个（t02、t10、t14）从全景切到特写再切回，其余被标出的视频都不是切镜。两种自动方式与逐帧查看的结果不完全相同：帧差检测器标出了这 3 个视频，另外把 t12 的两个视频（v1 与 v2 各一个）中人物快速掠过镜头并出画的片段标为切镜；judge 在 v1 中判出 t02、t12 与 t14 的 T2V 视频和 i02 的 I2V 视频，漏掉了 t10，并把 t12 的同一片段和 i02 中一段连续的快速拉远判为跳变。judge 没有判出任何 v2 视频；帧差检测器只标出 t12 的 1 个 v2 视频，逐帧查看为人物掠过镜头，不是切镜。
+
+\textbf{两版提示词的得分差大多在抽样波动的范围内。}按题配对比较（表~\ref{tab:version}、图~\ref{fig:version}a），v2 与 v1 的总分之差在 T2V 上为 \NTVdifftotal{}（\NTVdifftotalCI{}），在 I2V 上为 \NIVdifftotal{}（\NIVdifftotalCI{}），区间都包含 0。两套题库共 \Ncin{} 个配对差值中，只有 T2V 的遵循分（\NTVdiffadherence{}，\NTVdiffadherenceCI{}）与镜头与风格（\NTVdiffcamerastyle{}，\NTVdiffcamerastyleCI{}）这 \Nciexcl{} 个的区间不含 0。按题的符号检验也不显著：T2V 有 \NTVsignbetter{} 题 v2 更好、\NTVsignworse{} 题更差、\NTVsignties{} 题持平（$p = \NTVsignp{}$），I2V 为 \NIVsignbetter{}、\NIVsignworse{}、\NIVsignties{}（$p = \NIVsignp{}$）。也就是说，这一句话去掉了切镜；除 T2V 的遵循分与镜头与风格外，两版得分的差别都在抽样波动的范围内。
+
+\input{tables/version.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig4_version.pdf}
+  \caption{\textbf{两版提示词的比较。}(a) v2 $-$ v1 的配对差值与 95\% 区间，实心表示区间不含 0。(b) 含切镜的视频占比：柱为检查表时序项的判定（斜线为 v1，实心为 v2，v2 均为 0），菱形为帧差检测器的检出比例，叉为逐帧查看确认的比例，柱上数字为 judge 判出的视频数。}
+  \label{fig:version}
+\end{figure}
+
+\subsection{同一提示词的三个视频差多少？}
+
+\textbf{同一提示词的视频之间差别明显：两个 v2 视频的总分相差中位数为 \NTVabsdiffvtwo{} 分（T2V）与 \NIVabsdiffvtwo{} 分（I2V）。}组内相关系数表示单个视频总分的差异中有多少来自题目之间，其余来自同一题目的不同视频；只看两个 v2 视频，T2V 为 \NTViccvtwo{}，I2V 为 \NIViccvtwo{}。T2V 的组内相关系数更低，是因为它的题目之间差别更小，而不是同一题目的视频差别更大。把 v1 视频也算进来时，T2V 降到 \NTVicc{}，I2V 为 \NIVicc{}（图~\ref{fig:spread}）。三个视频的极差中位数为 \NTVrangemed{} 与 \NIVrangemed{} 分，最大为 \NTVrangemax{} 分（\NTVrangemaxp{}）与 \NIVrangemax{} 分（\NIVrangemaxp{}）。逐项看，\NTVunanimous{}\% 与 \NIVunanimous{}\% 的检查项在三个视频上结果相同。每个检查项只有一次 judge 判断，这里的差别既包含视频本身的不同，也包含 judge 对相近画面判断的不一致。每条提示词只生成一个视频时，逐题的结论会随抽样明显变化；本文的区间按提示词聚类，计入了这部分波动。
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig5_spread.pdf}
+  \caption{\textbf{同一提示词 3 个视频的总分。}每列为一道题，按 3 个视频的平均排序；实心点为 v2 提示词的两个视频，空心点为 v1 提示词的视频，横线为平均。标题中的 ICC 为三个视频的组内相关系数。(a) T2V。(b) I2V。}
+  \label{fig:spread}
+\end{figure}
+
+\subsection{各维度之间是否重复？}
+
+\textbf{维度之间的相关都低于 0.8 的合并阈值，没有需要合并的维度。}按视频计算的 Pearson 相关系数中，T2V 绝对值最大的是\NTVcorrmaxa{}与\NTVcorrmaxb{}（\NTVcorrmax{}），I2V 是\NIVcorrmaxa{}与\NIVcorrmaxb{}（\NIVcorrmax{}）。这与“一项一维度”的设计一致：一个失败只在一个维度扣分。
+
+\FloatBarrier
+\subsection{观测到的结果能否对应厂商的声称？}
+
+\textbf{在本文能测量的范围内，\kling{} 关于大幅运动稳定的声称与观测一致，默认智能分镜带来的切镜与其文档一致；多步事件的完成与先后顺序、I2V 中提示词要求的小幅变化是厂商没有提到的短板。}表~\ref{tab:attribution} 按第~\ref{sec:attrib} 节的规则逐条对照。
+
+\begin{table}[!htbp]
+\centering\small
+\caption{\textbf{厂商声称与本文观测的对照。}判定规则见第~\ref{sec:attrib} 节。}
+\label{tab:attribution}
+\begin{tabular}{@{}p{3.6cm} p{8.4cm} p{2.4cm}@{}}
+\toprule
+厂商声称 & 本文的对应观测 & 判定 \\
+\midrule
+大幅度动态与复杂运镜稳定流畅，高速运动与大幅镜头运动中保持画面稳定~\cite{kling4} & 高运动幅度题目的运动质量为 \NTVmotionlvlhigh{}（T2V）与 \NIVmotionlvlhigh{}（I2V），时序一致性为 \NTVtemporallvlhigh{} 与 \NIVtemporallvlhigh{}，与全部题目的水平相当 & 一致，可归因 \\
+智能分镜默认开启，模型自行组织镜头~\cite{klingguide} & 不要求一镜到底时，\NTVvisvone{}/\NTVnvone{} 个 T2V 视频出现了切镜；提示词要求一镜到底后为 \NTVvisvtwo{}/\NTVnvtwo{} & 一致，可归因 \\
+对镜头运动与多镜头调度的理解进一步增强~\cite{kling4} & 相对上一代的改进；本文测得镜头项通过 \NTVkindcamera{}\%（T2V）与 \NIVkindcamera{}\%（I2V） & 无法检验 \\
+提示词理解进阶~\cite{kling4} & 相对上一代的改进；本文测得 T2V 遵循分 \NTVadherence{}、I2V 遵循分 \NIVadherence{} & 无法检验 \\
+画面真实感与人物表现进一步提升~\cite{kling4} & 相对上一代的改进 & 无法检验 \\
+30 秒原生直出；全能参考与多关键帧；音频与口型同步；4K 与 HDR；多语种文字生成~\cite{kling4,kuaishou2026kling4} & 本文只生成 720p、10 秒、单张首帧的视频，judge 只看画面 & 超出测量范围 \\
+-- & I2V 的文本要求的变化只有 \NIVtextchange{}，低运动幅度题的小幅运动项只通过 \NIVgensmall{}\%；顺序项只通过 \NTVkindorder{}\% 与 \NIVkindorder{}\% & 无对应声称 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{成本与效率}
+
+\textbf{评测的成本几乎全部在生成：\Nvideos{} 个视频按官方价计 \Nklingcny{} 元，judge 评分约 \Njcostcny{} 元。}表~\ref{tab:cost} 与图~\ref{fig:cost} 给出用量。\kling{} 每个 720p、10 秒的视频计 10 个计费单位，按官方单价每个 \Nklingvideo{} 元；从任务创建到生成完成的时间中位数为 \NTVgenmed{} 秒（T2V，四分位 \NTVgenqone{}--\NTVgenqthree{}）与 \NIVgenmed{} 秒（I2V，\NIVgenqone{}--\NIVgenqthree{}），最长的任务含平台排队为 \NTVgenmax{} 与 \NIVgenmax{} 秒。judge 共调用 \Ncalls{} 次，输入 \Njinput{}M token，其中 \Njhit{}\% 命中缓存，输出 \Njoutput{}M token（其中推理 \Njreason{}M）；按官方美元闲时价共 \Njcost{} 美元，每个视频 \Njcostvideo{} 美元，单次调用时间中位数为 \NTVjsec{} 秒（T2V）与 \NIVjsec{} 秒（I2V）。同一视频的各次调用共享前缀，缓存命中使输入费用降到不命中时的一小部分。
+
+\input{tables/cost.tex}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig6_cost.pdf}
+  \caption{\textbf{生成时间与 judge 用量。}(a) \kling{} 每个视频从任务创建到生成完成的时间（含平台排队），箱体为四分位区间。(b) 每个视频的 judge token 数，按缓存命中的输入、未命中的输入、推理输出与答案输出分段；右侧为每个视频的平均费用（官方美元闲时价）。}
+  \label{fig:cost}
+\end{figure}
+
+\FloatBarrier
+\section{结论}
+
+本文提出 T2V\_Eval 核心题库：用逐项、一项一维度的是/否检查表评测视频生成，镜头运动由工具测量，区间按提示词聚类计算。用它评测 \kling{}，T2V 总分为 \NTVtotal{}，I2V 为 \NIVtotal{}；它的长处是 T2V 的时序一致性、运动质量、属性绑定与内容完整，以及 I2V 的时序一致性与首帧主体保真（均在 95 分以上），短处是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化。\kling{} 默认开启的智能分镜在没有要求时会切镜（T2V 中 \NTVvisvone{}/\NTVnvone{} 个视频），在提示词中要求一镜到底后，\NTVnvtwo{} 个 T2V 视频中没有切镜。同一提示词的视频之间差别很大，评测这类模型应为每条提示词生成多个视频并报告区间。生成与评分 \Nvideos{} 个视频的费用中，judge 只占约 \Njshare{}\%。
+
+\section*{局限性}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \lead{judge 误差不在区间内。}所有分数来自一个 judge 模型的单次判断；区间只反映题目抽样带来的变化，不包含 judge 本身的判断误差，本文也没有用人工标注对照 judge 的判断。
+  \item \lead{题目数量有限。}每套题库 20 道题，各维度 19--20 道，部分维度的区间宽于 20 个百分点。
+  \item \lead{两版提示词混合。}每道题的第 3 个视频用 v1 提示词，主要结果合并了两版；第~\ref{sec:version} 节给出两版分开的结果。
+  \item \lead{judge 只看 16 帧。}judge 看到的相邻两帧相隔约 \Nframegap{} 秒，持续时间更短的事件与闪烁不在它的输入中；帧缩放到长边 768 像素并重新编码为 JPEG，“每一帧都清晰”一项也不区分正常的运动模糊与生成缺陷。
+  \item \lead{设置范围。}只评测了 720p、10 秒、SDR 的视频，I2V 输入图均为 16:9；音频、更长时长、多参考生成与编辑不在本文范围内。
+  \item \lead{模型版本。}\kling{} 的接口在发布后持续更新；本文的视频生成于 2026 年 11 月 30 日至 12 月 1 日。
+\end{itemize}
+
+\bibliographystyle{unsrtnat}
+\bibliography{refs}
+
+\appendix
+\section{题目与逐题得分}
+\label{app:prompts}
+
+\input{tables/prompts_t2v.tex}
+\input{tables/prompts_i2v.tex}
+
+\section{切镜的逐帧查看}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig7_cuts.jpg}
+  \caption{\textbf{被标出切镜的视频的逐帧查看。}每行为一个标出的位置，依次取该位置前 6、2、1 帧，该帧，后 1、2、6、12 帧；i02 的 v1 视频先全片均匀取 8 帧，再在第 5、6 个取样帧之间密集取 8 帧。t02、t10、t14 的 v1 视频（文件名中的样本号 2）从全景切到特写；t12 两个视频中人物掠过镜头并出画；i02 最后一行在全片第 5、6 个取样帧之间（画面变化最明显的一段）密集取 8 帧，帧差没有尖峰，为连续的快速拉远。}
+  \label{fig:cuts}
+\end{figure}
+
+\FloatBarrier
+\section{三个视频都没有通过的检查项}
+
+\input{tables/allfail.tex}
+
+\FloatBarrier
+\section{复现}
+
+{\sloppy 题库、生成与评分工具都在仓库 \url{https://github.com/BAI-AI-Lab/T2V_Eval} 中：检查表由 \texttt{batch/datasets/make\_core.py} 生成；视频由 \texttt{batch/t2v\_batch.py generate} 生成，模型配置见 \texttt{batch/models.example/kling-4.0.json}；评分与报告由 \texttt{t2v\_batch.py evaluate} 与 \texttt{t2v\_batch.py report} 完成，judge 配置见 \texttt{batch/judges.example/}。本报告的目录中，\texttt{server\_collect.py} 与 \texttt{server\_tasks.py} 在评测机上汇总评分结果与 Kling 任务记录，\texttt{collect.py} 生成只含编号与分数的 \texttt{paper\_data.json}，\texttt{analysis.py} 计算全部统计量并检查与评测工具自身报告的数字一致，\texttt{make\_figures.py} 与 \texttt{make\_tables.py} 生成图表与正文中的数字，\texttt{build.sh} 编译 PDF。流程图的源文件为 \texttt{figures/fig2\_pipeline.drawio}。\par}
+
+\vspace{1.5em}
+\noindent\rule{\linewidth}{0.4pt}
+\begin{flushright}
+由 Albert Huang 创建于 2026-12-02
+\end{flushright}
+
+\end{document}
