@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-03 · 视频生成评测结果网站
+分支 `site/video-eval`。新增 `web/`：生成公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`，设计沿用 coding-eval），目前收录 Kling 4.0。
+- `web/build.py`：概览、题目（40 题，每题 3 个视频与逐项判定）、原理、结果、报告；数字取自报告目录的 `analysis.json`、`paper_data.json` 与 `tables/numbers.tex`，和 PDF 一致；按 `MODELS` 一项一个模型，以后加模型只加一项。
+- `web/site_media.sh`：在评测机上把已评分的视频转成 480p 网页版（H.264 CRF 28，约 0.6 MB）、截封面、缩放 I2V 输入图；视频只进网站仓库。
+- 验证：每个视频的总分与 `analysis.json` 逐题核对（断言）；全部页面内链接与媒体文件存在；浅色、深色与手机宽度截图检查。
+
+---
+
 ## 2026-12-02 · Kling 4.0 核心题库技术报告
 分支 `report/kling-4.0-core`。新增 `reports/2026-12-02_kling-4.0_core_technical_report/`：Kling 4.0 在核心题库上的 arXiv 体例中文技术报告（每题 3 个视频，共 120 个；judge 为 deepseek-flash），写法沿用 codingBench 的技术报告。
 - 数据：评测机上的 `server_collect.py` / `server_tasks.py` 汇总逐项判定、judge 用量与 Kling 任务记录（生成时间取任务记录的创建→完成，不取本地 manifest，后者含进程重启的等待）；`data/` 不进 git。
