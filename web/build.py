@@ -1,6 +1,11 @@
 """Build the public results site of the video-generation evaluations (GitHub Pages, BAI-AI-Lab/video-eval):
 
-    python web/build.py <out dir>
+    python web/build.py <out dir> [--theme apple|bai] [--shared ../] [--alt <path>]
+
+--theme bai renders the same pages in the BAI Capital AI Lab portal style (navy-to-crimson gradient, red accents);
+--shared ../ makes the pages use the videos, images, data/results.json and the report PDFs of the parent folder (the
+site root) instead of their own, so a second theme can live in a subfolder without copying the media; --alt links the
+other theme's index from the footer.
 
 Every number comes from the report directory of each model (analysis.json, paper_data.json and tables/numbers.tex,
 the files its main.pdf is built from); prompt and checklist text comes from batch/datasets/core_{t2v,i2v}_v{1,2}.json.
@@ -25,7 +30,17 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(REPO, "batch"))
 import judge_report  # noqa: E402  (the scoring the evaluation tool itself uses)
 
-OUT = os.path.abspath(sys.argv[1])
+import argparse  # noqa: E402
+
+_ap = argparse.ArgumentParser(description="build the video-generation results site")
+_ap.add_argument("out")
+_ap.add_argument("--theme", choices=["apple", "bai"], default="apple")
+_ap.add_argument("--shared", default="", help="relative path from <out> to the folder holding v/, img/, data/, PDFs")
+_ap.add_argument("--alt", default="", help="relative path from <out> to the other theme's index.html")
+ARGS = _ap.parse_args()
+OUT = os.path.abspath(ARGS.out)
+THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
+assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
 DATE = "2026-12-02"  # data as of
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
@@ -205,9 +220,19 @@ MISSING = []
 
 
 def need(path):
-    if not os.path.exists(os.path.join(OUT, path)):
+    """path relative to the folder of the shared files, checked to exist, returned relative to <out>."""
+    if not os.path.exists(os.path.join(OUT, SHARED, path)):
         MISSING.append(path)
-    return path
+    return SHARED + path
+
+
+def kick(en):
+    """the small spaced kicker over a heading (BAI theme only)."""
+    return f'<p class="kicker">{en}</p>' if THEME == "bai" else ""
+
+
+def pdf(m):
+    return SHARED + m["pdf"]
 
 
 def tags(s, e):
@@ -272,7 +297,7 @@ def cite(*keys):
 
 # ---------------------------------------------------------------- page frame
 def report_href():
-    return MODELS[0]["pdf"] if len(MODELS) == 1 else "index.html#reports"
+    return pdf(MODELS[0]) if len(MODELS) == 1 else "index.html#reports"
 
 
 NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "原理"), ("results.html", "结果"),
@@ -282,7 +307,31 @@ NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "�
 def page(path, title_, body, desc):
     up = "../" * path.count("/")
     cur = ' aria-current="page"'
-    links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}>{t}</a></li>' for h, t in NAV)
+    links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}{' class="cta"' if THEME == "bai" and t == "报告" else ""}>{t}</a></li>'
+                    for h, t in NAV)
+    alt = (f'<p>另一种版式：<a href="{up}{ALT}">{"标准版式" if THEME == "bai" else "BAI 版式"}</a></p>' if ALT else "")
+    if THEME == "bai":
+        brand = ('<span class="mark">AI</span><span class="name">BAI AI Lab<em>视频生成评测 · VIDEO BENCH</em></span>')
+        foot = f"""<footer class="ft"><div class="wrap">
+<div class="ft-top">
+<div class="ft-brand"><a class="brand" href="{up}index.html">{brand}</a>
+<p class="ft-slogan">逐项检查表评测视频生成模型<br><i>Itemized checklists · per-item verdicts · prompt-clustered intervals</i></p></div>
+<div class="ft-col"><h4>页面</h4>{''.join(f'<a href="{up}{h}">{t}</a>' for h, t in NAV)}</div>
+<div class="ft-col"><h4>数据与代码</h4><a href="{up}{SHARED}data/results.json">data/results.json</a><a href="{REPO_URL}">T2V_Eval</a>{f'<a href="{up}{ALT}">标准版式</a>' if ALT else ''}</div>
+</div>
+<div class="ft-bottom">
+<p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
+<p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
+</div>
+</div></footer>"""
+    else:
+        brand = '<span class="hide-sm">BAI AI Lab </span>视频评测'
+        foot = f"""<footer><div class="wrap">
+<p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}</p>
+<p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
+<p>全部数据：<a href="{up}{SHARED}data/results.json">data/results.json</a></p>
+{alt}<p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
+</div></footer>"""
     doc = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -294,16 +343,11 @@ def page(path, title_, body, desc):
 <link rel="stylesheet" href="{up}assets/style.css">
 </head>
 <body>
-<nav class="nav"><div class="nav-in"><a class="brand" href="{up}index.html"><span class="hide-sm">BAI AI Lab </span>视频评测</a><ul>{links}</ul></div></nav>
+<nav class="nav"><div class="nav-in"><a class="brand" href="{up}index.html">{brand}</a><ul>{links}</ul></div></nav>
 <main>
 {body}
 </main>
-<footer><div class="wrap">
-<p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}</p>
-<p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
-<p>全部数据：<a href="{up}data/results.json">data/results.json</a></p>
-<p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
-</div></footer>
+{foot}
 <script src="{up}assets/app.js"></script>
 </body>
 </html>
@@ -367,7 +411,7 @@ def index():
 <div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 评测于 {m["date"]}</div></div>
 <div class="bigs">{big}</div>
 {specs(sp)}
-<p class="mlinks"><a class="more" href="results.html">结果</a><a class="more" href="{m['pdf']}">技术报告（PDF）</a></p>
+<p class="mlinks"><a class="more" href="results.html">结果</a><a class="more" href="{pdf(m)}">技术报告（PDF）</a></p>
 </div>""")
     show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
     gal = []
@@ -376,24 +420,39 @@ def index():
         gal.append(f'<a class="vcard" href="p/{pid}.html">{video_tag(K, s, v["v"], autoplay=True)}'
                    f'<p class="vcap"><b>{pid}</b> {esc(E2[s][pid]["prompt_zh"])}</p></a>')
     n_items = KN["nitems"]
-    body = f"""<section class="hero"><div class="wrap">
+    lead = (f"20 条文生视频与 20 条图生视频提示词，每条附一份逐项的是/否检查表，共 {n_items} 项：不只给一个分数，"
+            "还指出视频没做到提示词里的哪一条要求。")
+    if THEME == "bai":
+        cells = [("40", "提示词 · Prompts"), (n_items, "检查项 · Checklist items"), (KN["videos"], "视频 · Videos"),
+                 (f"{len(MODELS):02d}", "已评测模型 · Models")]
+        hero = f"""<section class="hero"><div class="wrap hero-inner">
+<p class="eyebrow"><i></i>BAI AI Lab · Video Generation Bench · {DATE}</p>
+<h1>逐项看清<br>视频生成<span class="hl">做到了什么</span></h1>
+<p class="lead">{lead}</p>
+<div class="ctas"><a class="btn" href="results.html">查看结果 →</a><a class="btn ghost" href="prompts.html">浏览题目与视频</a><a class="more" href="{report_href()}">技术报告（PDF）</a></div>
+</div>
+<div class="hero-stats"><div class="wrap"><div class="hero-stats-inner">{''.join(f'<div class="cell"><div class="num">{v}</div><div class="lab">{t}</div></div>' for v, t in cells)}</div></div></div>
+</section>"""
+    else:
+        hero = f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">T2V_Eval 核心题库 · {DATE}</p>
 <h1>视频生成评测</h1>
-<p class="lead">20 条文生视频与 20 条图生视频提示词，每条附一份逐项的是/否检查表，共 {n_items} 项：不只给一个分数，还指出视频没做到提示词里的哪一条要求。</p>
+<p class="lead">{lead}</p>
 <div class="ctas"><a class="btn" href="results.html">查看结果</a><a class="more" href="prompts.html">浏览题目与视频</a><a class="more" href="{report_href()}">技术报告（PDF）</a></div>
-</div></section>
+</div></section>"""
+    body = f"""{hero}
 <section class="section tight"><div class="wrap">
 <div class="vgrid four">{''.join(gal)}</div>
 <p class="note center">{esc(K["name"])} 生成的视频（每题样本 0），点击查看该题的全部视频与逐项判定。</p>
 </div></section>
 <section class="section alt" id="reports"><div class="wrap">
-<h2>已评测的模型</h2>
+{kick("Evaluated models · 模型")}<h2>已评测的模型</h2>
 <p class="sub">每条提示词生成 3 个视频，judge 为 DeepSeek Flash V4.1-1017，区间按提示词聚类 bootstrap。分数只与同一题库、同一 judge 设置下的其他运行比较。</p>
 {''.join(cards)}
 <p class="note">{LEGEND}。总分为十个维度的平均，质量分为画面质量、时序一致性、运动质量、物理合理性与结构保真的平均，遵循分为其余五个维度的平均；方括号内为 95% 区间。T2V 与 I2V 的题目和维度不同，两套的总分不直接比较。</p>
 </div></section>
 <section class="section"><div class="wrap">
-<h2>要点</h2>
+{kick("Key findings · 要点")}<h2>要点</h2>
 <p class="sub">{esc(K["name"])} 的结果，数字均来自本次评测记录，计算方法见“原理”，完整分析见技术报告。</p>
 <div class="tiles">
 <a class="card" href="results.html#kind"><p class="k">五类检查项中通过率最低：顺序项</p><p class="v">{KN['TVkindorder']}%</p>
@@ -446,7 +505,7 @@ def prompts():
                + seg("cam", [("all", "全部镜头")] + CAMF)
                + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT]))
     body = f"""<section class="hero small"><div class="wrap">
-<h1>题目</h1>
+{kick("Prompts · 题目")}<h1>题目</h1>
 <p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
 </div></section>
 <section class="section tight"><div class="wrap">
@@ -509,7 +568,7 @@ def prompt_page(i, s, pid):
     pager = (f'<a href="{prev_}.html">‹ {prev_}</a>' if prev_ else "<span></span>") + \
         (f'<a href="{next_}.html">{next_} ›</a>' if next_ else "<span></span>")
     body = f"""<section class="section tight"><div class="wrap">
-<p class="crumb"><a href="../prompts.html">题目</a> › {SL[s]} › {pid}</p>
+{kick(f"Prompt {pid} · {SL[s]}")}<p class="crumb"><a href="../prompts.html">题目</a> › {SL[s]} › {pid}</p>
 <h1 class="ptitle">{pid}</h1>
 <p class="meta">{' · '.join(esc(t) for t in tags(s, e))}</p>
 <p class="summary">{esc(e['prompt_zh'])}</p>
@@ -545,11 +604,11 @@ def method():
                          (esc(m["settings"]), ""), (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
     sett = table([("模型", ""), ("API 模型名", ""), ("生成设置", ""), ("每题 3 个视频", ""), ("生成时间", "")], set_rows)
     body = f"""<section class="hero small"><div class="wrap">
-<h1>原理</h1>
+{kick("Method · 原理")}<h1>原理</h1>
 <p class="lead">逐项的是/否检查表、每个维度一次 judge 调用、工具测量的镜头运动，以及按提示词聚类的区间。</p>
 </div></section>
 <section class="section tight"><div class="wrap">
-<h2>为什么要逐项检查</h2>
+{kick("Why · 为什么")}<h2>为什么要逐项检查</h2>
 <p>现有的视频生成评测大多用专门模型逐维度打连续分 {cite("vbench", "vbenchpp", "evalcrafter")}，或给整段视频一个总分 {cite("videoscore", "uve")}。这样评测新模型至少有三个不足：</p>
 <ul class="list">
 <li><b>定位不到失败。</b>连续分或整段分数降低时，看不出是哪一条要求没做到：是事件没发生、顺序错了、镜头没按要求运动，还是手指多了一根。</li>
@@ -557,7 +616,7 @@ def method():
 <li><b>没有区间。</b>同一条提示词多次生成的视频差别很大，只给点估计时，模型之间的差距和抽样波动混在一起 {cite("miller2024")}。</li>
 </ul>
 
-<h2 class="mt">题库</h2>
+{kick("Benchmark · 题库")}<h2 class="mt">题库</h2>
 <p class="sub">20 条 T2V 与 20 条 I2V 提示词，每条附一份逐项的检查表，共 {KN['nitems']} 项。</p>
 <ul class="list">
 <li><b>一项一事实，一项一维度。</b>每个检查项只陈述一件可以从画面判断的事，并只属于一个维度；一处错误（例如多出一根手指）只在一个维度扣分。</li>
@@ -572,7 +631,7 @@ def method():
 {dims}
 <p class="note">T2V 与 I2V 各用其中十个维度。I2V 的输入图取自 VBench-I2V 图集 {cite("vbenchpp")}。v2 题库在 v1 每条提示词末尾加一句 “One continuous shot, no cuts.”，题号、检查表与输入图都不变。</p>
 
-<h2 class="mt">评分</h2>
+{kick("Scoring · 评分")}<h2 class="mt">评分</h2>
 <div class="steps">
 <div class="card"><h4>抽帧</h4><p>从首帧到末帧均匀抽取 16 帧，长边缩放到 768 像素，JPEG 质量 85。</p></div>
 <div class="card"><h4>每个维度一次调用</h4><p>输入系统说明、I2V 的输入图、16 帧与本维度的检查项；画面质量、时序一致性与运动质量另附 v1 英文提示词。</p></div>
@@ -586,11 +645,11 @@ def method():
 <h3>统计方法</h3>
 <p>区间采用按提示词聚类的 Poisson bootstrap {cite("efron1979")}：每次重抽样给每条提示词一个 Poisson(1) 权重，按权重重算各维度的加权平均，共 B = 2000 次，随机种子固定为 0，取 2.5% 与 97.5% 分位数。权重只取决于提示词，同一提示词在各维度中权重相同，因此总分的区间计入了维度之间通过共享提示词产生的相关。比较两版提示词时，同一提示词在两组中使用同一组权重，得到配对差值的区间；另按题做精确双侧符号检验，相差不到 0.05 分记为持平。同一提示词几个视频之间的一致程度用单因素随机效应的组内相关系数 ICC(1) 衡量。</p>
 
-<h2 class="mt">被测模型与设置</h2>
+{kick("Setup · 设置")}<h2 class="mt">被测模型与设置</h2>
 {sett}
 <p class="note">judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，所有模型用同一组 judge 设置评分。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
 
-<h2 class="mt">参考文献</h2>
+{kick("References · 参考文献")}<h2 class="mt">参考文献</h2>
 <ol class="refs">{''.join(f'<li id="ref-{i + 1}">{esc(BIB[k][0])}' + (f' <a href="{esc(BIB[k][1])}">{esc(BIB[k][1])}</a>' if BIB[k][1] else '') + '</li>' for i, k in enumerate(REF_ORDER))}</ol>
 </div></section>"""
     page("method.html", "原理 · 视频生成评测", body, "T2V_Eval 核心题库的检查表设计、judge 调用、计分与统计方法")
@@ -773,12 +832,12 @@ def results():
 </div>"""
     T, I = main_of(K, "t2v")["totals"], main_of(K, "i2v")["totals"]
     body = f"""<section class="hero small"><div class="wrap">
-<h1>结果</h1>
+{kick("Results · 结果")}<h1>结果</h1>
 <p class="lead">{esc(K['name'])} 在核心题库上的得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。</p>
-<div class="ctas"><a class="more" href="{K['pdf']}">技术报告（PDF）</a></div>
+<div class="ctas"><a class="more" href="{pdf(K)}">技术报告（PDF）</a></div>
 </div></section>
 <section class="section tight" id="main"><div class="wrap">
-<h2>得分</h2>
+{kick("Scores · 得分")}<h2>得分</h2>
 <p class="sub">{esc(K['name'])} 的 T2V 总分为 {KN['TVtotal']}（95% 区间 [{KN['TVtotalCI']}]），I2V 为 {KN['IVtotal']}（[{KN['IVtotalCI']}]）。T2V 的质量分与遵循分接近，I2V 的遵循分低于质量分。</p>
 <div class="tiles three">
 <div class="card"><p class="k">T2V 总分</p><p class="v">{p1(T['total']['score'])}</p><p>质量分 {p1(T['quality']['score'])}，遵循分 {p1(T['adherence']['score'])}</p></div>
@@ -794,7 +853,7 @@ def results():
 <p class="note">{LEGEND}。得分为百分制（通过的检查项占比 × 100），方括号内为按提示词聚类 bootstrap 的 95% 区间（B = 2000）。题数与视频数只表示规模。时序一致性在两套题库上都在 96 以上，T2V 的属性绑定为 {KN['TVattribute']}；动作与事件、镜头与风格以及 I2V 的文本要求的变化区间较宽，失分集中在少数题目上。</p>
 </div></section>
 <section class="section alt" id="prompts"><div class="wrap">
-<h2>逐题得分</h2>
+{kick("Per prompt · 逐题")}<h2>逐题得分</h2>
 <p class="sub">每格为该题 3 个视频在该维度得分的平均（↑ 越高越好），颜色越深失分越多；“–”表示该题没有这个维度的检查项。点题号查看视频与逐项判定。</p>
 <h3>文生视频（T2V）</h3>
 {heat("t2v", K)}
@@ -802,7 +861,7 @@ def results():
 {heat("i2v", K)}
 </div></section>
 <section class="section" id="kind"><div class="wrap">
-<h2>哪些要求最常做不到</h2>
+{kick("Check items · 检查项")}<h2>哪些要求最常做不到</h2>
 <p class="sub">按维度看，失分最多的是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化；单项不通过次数最多的是通用项“每一帧都清晰”，主要来自运动模糊。</p>
 {kind_table()}
 <p class="note">判定数 = 检查项 × 视频，只表示规模；通过率为通过的判定占比（%）{UP}。下半部分是镜头项按要求的运动类型分组的结果。</p>
@@ -817,7 +876,7 @@ def results():
 <p class="note">T2V 共 {KN['TVallfail']} 项（全部 {KN['TVnitems']} 项），I2V 共 {KN['IVallfail']} 项（全部 {KN['IVnitems']} 项）。</p>
 </div></section>
 <section class="section alt" id="cuts"><div class="wrap">
-<h2>“一镜到底”这句话改变了什么</h2>
+{kick("One continuous shot · 切镜")}<h2>“一镜到底”这句话改变了什么</h2>
 <p class="sub">{esc(K['name'])} 默认开启智能分镜，接口没有开关。{cuts_line()}</p>
 {pair}
 <p>我们用三种方式检查切镜：检查表的时序项“相邻帧之间没有突然跳变、切镜或换场景”，帧差检测器，以及对任一方式标出的视频逐帧查看。逐帧查看确认 v1 的 T2V 视频中有 {KN['TVvisvone']} 个（t02、t10、t14）从全景切到特写再切回，其余被标出的视频都不是切镜。judge 没有判出任何 v2 视频；帧差检测器只标出 t12 的 1 个 v2 视频，逐帧查看为人物掠过镜头，不是切镜。</p>
@@ -826,7 +885,7 @@ def results():
 <p class="note">v1 为每题的样本 2（20 个视频），v2 为样本 0 与 1（40 个视频）；两版使用同一份检查表，同一提示词在两组中使用同一组 bootstrap 权重。{LEGEND}。</p>
 </div></section>
 <section class="section" id="spread"><div class="wrap">
-<h2>同一提示词的三个视频差多少</h2>
+{kick("Spread · 同题差异")}<h2>同一提示词的三个视频差多少</h2>
 <p class="sub">两个 v2 视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 分（T2V）与 {KN['IVabsdiffvtwo']} 分（I2V）；只看这两个视频，组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}。T2V 的组内相关系数更低，是因为它的题目之间差别更小，而不是同一题目的视频差别更大。</p>
 <h3>文生视频（T2V） · ICC(1) = {KN['TVicc']}</h3>
 {spread_chart("t2v")}
@@ -836,13 +895,13 @@ def results():
 <p class="note">每列为一道题，按 3 个视频的平均排序。三个视频的极差中位数为 {KN['TVrangemed']} 与 {KN['IVrangemed']} 分，最大为 {KN['TVrangemax']} 分（{KN['TVrangemaxp']}）与 {KN['IVrangemax']} 分（{KN['IVrangemaxp']}）；{KN['TVunanimous']}% 与 {KN['IVunanimous']}% 的检查项在三个视频上结果相同。每个检查项只有一次 judge 判断，这里的差别既包含视频本身的不同，也包含 judge 对相近画面判断的不一致。维度之间按视频计算的相关绝对值最大为 {KN['TVcorrmax']}（T2V，{KN['TVcorrmaxa']}与{KN['TVcorrmaxb']}）与 {KN['IVcorrmax']}（I2V，{KN['IVcorrmaxa']}与{KN['IVcorrmaxb']}），都低于 0.8 的合并阈值。</p>
 </div></section>
 <section class="section alt" id="claims"><div class="wrap">
-<h2>厂商的声称与观测</h2>
+{kick("Vendor claims · 厂商声称")}<h2>厂商的声称与观测</h2>
 <p class="sub">在能测量的范围内，{esc(K['name'])} 关于大幅运动稳定的声称与观测一致，默认智能分镜带来的切镜与其文档一致；多步事件的完成与先后顺序、I2V 中提示词要求的小幅变化是厂商没有提到的短板。</p>
 {claims}
 <p class="note">“一致，可归因”只表示观测上的一致，不是因果：无法确定某个结果来自哪一项技术改进。声称的出处见技术报告。</p>
 </div></section>
 <section class="section" id="cost"><div class="wrap">
-<h2>成本与效率</h2>
+{kick("Cost · 成本")}<h2>成本与效率</h2>
 <p class="sub">评测的成本几乎全部在生成：{KN['videos']} 个视频按官方价计 {KN['klingcny']} 元，judge 评分约 {KN['jcostcny']} 元（${KN['jcost']}，{KN['calls']} 次调用）。</p>
 {cost_table()}
 <p class="note">↓ 越低越好。{esc(K['price'])}；生成时间为任务从创建到完成的时间，含平台排队。judge 费用按 DeepSeek 官方美元闲时价计算；同一视频的各次调用共享前缀，缓存命中使输入费用降到不命中时的一小部分。</p>
@@ -864,13 +923,17 @@ ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width
         '<path d="M12.5 9.5v13l10.5-6.5z" fill="#f5f5f7" stroke="#f5f5f7" stroke-width="1.6" stroke-linejoin="round"/></svg>')
 
 
+ICON_BAI = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#001e42"/>'
+            '<path d="M12.5 8.5v12l9.5-6z" fill="#fff"/><rect x="6" y="25" width="20" height="2.5" fill="#e60028"/></svg>')
+
+
 def assets():
     a = os.path.join(OUT, "assets")
     shutil.rmtree(a, ignore_errors=True)
     os.makedirs(a)
-    for name in ("style.css", "app.js"):
-        shutil.copy(os.path.join(HERE, "assets", name), a)
-    open(os.path.join(a, "icon.svg"), "w").write(ICON)
+    shutil.copy(os.path.join(HERE, "assets", "bai.css" if THEME == "bai" else "style.css"), os.path.join(a, "style.css"))
+    shutil.copy(os.path.join(HERE, "assets", "app.js"), a)
+    open(os.path.join(a, "icon.svg"), "w").write(ICON_BAI if THEME == "bai" else ICON)
 
 
 def data(prompt_rows):
@@ -894,7 +957,7 @@ def data(prompt_rows):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for d in ("p", "data"):
+    for d in ("p",) if SHARED else ("p", "data"):
         shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
     assets()
     method()  # first: it numbers the references
@@ -902,10 +965,11 @@ def main():
     prompts()
     results()
     rows = [prompt_page(i, s, pid) for i, (s, pid) in enumerate(ORDER)]
-    data(rows)
-    for m in MODELS:
-        shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
-    open(os.path.join(OUT, ".nojekyll"), "w").close()
+    if not SHARED:  # a theme in a subfolder uses the root's data, PDFs and media
+        data(rows)
+        for m in MODELS:
+            shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
+        open(os.path.join(OUT, ".nojekyll"), "w").close()
     if MISSING:
         print(f"missing media: {len(MISSING)}, e.g. {MISSING[:3]}", file=sys.stderr)
     print("pages:", 4 + len(rows), "->", OUT)

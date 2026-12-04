@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-03 · 结果网站的 BAI 版式
+分支 `site/bai-theme`。`web/build.py` 新增 `--theme bai`、`--shared`、`--alt`：同样的页面按 BAI Capital AI Lab 门户的版式（藏青到绯红渐变的导航与首屏、红色小标题、编号卡片、深色页脚）生成到网站的 `bai/` 子目录，视频、图片、数据与 PDF 用根目录的那一份；两种版式在页脚互相链接。新增 `web/assets/bai.css`（只有浅色，与门户一致）。
+- 验证：两种版式共 88 页的全部链接与媒体存在；标准版式除页脚多一行链接外不变；BAI 版式桌面与 390 px 宽截图检查。
+
+---
+
 ## 2026-12-03 · 视频生成评测结果网站
 分支 `site/video-eval`。新增 `web/`：生成公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`，设计沿用 coding-eval），目前收录 Kling 4.0。
 - `web/build.py`：概览、题目（40 题，每题 3 个视频与逐项判定）、原理、结果、报告；数字取自报告目录的 `analysis.json`、`paper_data.json` 与 `tables/numbers.tex`，和 PDF 一致；按 `MODELS` 一项一个模型，以后加模型只加一项。
