@@ -1,11 +1,11 @@
 # 视频生成评测结果网站
 
-公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`）由这里生成，主页为 BAI Capital AI Lab 门户的版式；同样的内容另有与 `BAI-AI-Lab/coding-eval` 一致的 Apple 风格版式 https://bai-ai-lab.github.io/video-eval/classic/ （支持深色模式）。两种版式都适配手机。目前收录 Kling 4.0。
+公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`）由这里生成，主页为 BAI Capital AI Lab 门户的版式；同样的内容另有与 `BAI-AI-Lab/coding-eval` 一致的 Apple 风格版式 https://bai-ai-lab.github.io/video-eval/classic/ （支持深色模式）。两种版式都适配手机。目前收录 Kling 4.0（已评分）与 MAGI-2（只有视频，未评分）。
 
 | 页面 | 内容 |
 |---|---|
-| 概览 `index.html` | 已评测的模型、各模型的总分与区间、要点与结论 |
-| 题目 `prompts.html`、`p/<题号>.html` | 40 条提示词（可按题库、镜头要求、运动幅度筛选）；每题的中英文提示词、I2V 输入图、每个模型的 3 个视频，以及每个视频在每个检查项上的判定 |
+| 概览 `index.html` | 收录的模型：评分模型的总分与区间，未评分模型的视频数；要点与结论（只针对评分模型） |
+| 题目 `prompts.html`、`p/<题号>.html` | 40 条提示词（可按题库、镜头要求、运动幅度与“有某个未评分模型的视频”筛选）；每题的中英文提示词、I2V 输入图、评分模型的 3 个视频与每个视频在每个检查项上的判定，以及未评分模型已有的视频 |
 | 原理 `method.html` | 检查表的设计、十三个维度、judge 调用、计分与统计方法、被测模型的设置、参考文献 |
 | 结果 `results.html` | 各维度得分与区间、逐题得分、检查项类型、3 个视频都没通过的项、一镜到底、同题差异、厂商声称对照、成本 |
 | 报告 | 各模型技术报告的 PDF |
@@ -30,6 +30,8 @@ python3 web/build.py <网站仓库目录>/classic --shared ../ --alt ../index.ht
 1. 按 Kling 4.0 报告（`reports/2026-12-02_kling-4.0_core_technical_report/`）的流程为新模型生成报告目录。
 2. 在 `build.py` 的 `MODELS` 里加一项（名称、厂商、API 模型名、报告目录、生成设置、采样设计、每计费单位的价格），颜色按顺序取 `--m1`…`--m4`。
 3. 用 `site_media.sh` 做它的网页版视频，拷到网站仓库的 `v/<模型 id>/`，重新生成。
+
+**只有视频、尚未评分的模型**（目前是 MAGI-2）放在 `build.py` 的 `VIDEO_ONLY` 里：它的视频按文件名 `<题号>-<样本>.mp4` 从网站仓库的 `v/<模型 id>/<t2v|i2v>/` 读取，题目页在评分模型的视频下面另列一块（标“未评分”），概览列出它有几个视频，题目列表可以按“有它的视频”筛选，原理页的设置表有它一行，`data/results.json` 里记为 `scored: false`；检查表、得分与结果页都不包括它。评分后改为 `MODELS` 里的一项。
 
 目前的页面按一个模型写，`build.py` 在 `MODELS` 多于一项时会停下：加第二个模型时要同时加上模型之间的比较。分数只与同一题库、同一 judge 设置下的其他运行比较；Kling 4.0 每题的第 3 个视频用 v1 提示词，其他模型若全部用 v2 提示词，比较时应只用 v2 视频（`analysis.json` 的 `version.v2`）。页面也假定每题 3 个视频（`build.py` 会检查）。
 
