@@ -5,7 +5,7 @@
 #   web/site_media.sh <model id> <T2V run dir> <I2V run dir> <out dir>
 #
 # The run dirs are the scored runs (the ones the model's report reads, e.g. the _pool runs of Kling 4.0). Writes
-#   <out>/v/<model id>/{t2v,i2v}/<prompt>-<sample>.mp4   480p H.264 CRF 28, AAC 64 kbit/s, faststart (~0.4 MB each)
+#   <out>/v/<model id>/{t2v,i2v}/<prompt>-<sample>.mp4   480p H.264 CRF 28, AAC 64 kbit/s, faststart (~0.6 MB each)
 #   <out>/v/<model id>/{t2v,i2v}/<prompt>-<sample>.jpg   poster: the frame at 1 s, 640 px wide
 #   <out>/img/<prompt>.jpg                                the I2V input images (16-9 crops), 960 px wide
 # Existing files are kept, so a rerun only adds what is missing. FFMPEG overrides the ffmpeg binary (any build with

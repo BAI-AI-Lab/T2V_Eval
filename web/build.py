@@ -40,7 +40,8 @@ MODELS = [{
     "date": "2026-12-02",
     "settings": "720p，10 秒，24 fps；T2V 画幅 16:9，I2V 输出随输入图",
     "generated": "2026-11-30 至 12-01",
-    "price": "每个 720p、10 秒的视频计 10 个计费单位，按官方单价 10 元",
+    "price": "720p 每秒 1.0 元，即每个视频 10 元（每个视频计 10 个计费单位）",
+    "cny_per_unit": 1.0,
     "sampling": "样本 0、1 用 v2 提示词（末尾有 “One continuous shot, no cuts.”），样本 2 用 v1 提示词",
 }]
 for m in MODELS:
@@ -50,6 +51,9 @@ for m in MODELS:
     m["N"] = {k: v.replace("$-$", "−").replace(" 至 ", ", ") for k, v in re.findall(
         r"\\newcommand\{\\N(\w+)\}\{(.*)\}", open(os.path.join(m["dir"], "tables", "numbers.tex")).read())}
     m["pdf"] = f"report-{m['id']}-{m['date']}.pdf"
+# Several models need comparison views on v2-only scores (Kling's sample 2 used the v1 prompt): add them together
+# with the second model (web/README.md). Until then the pages are written for one model.
+assert len(MODELS) == 1, "add v2-only comparison views before a second model"
 K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
 KN = K["N"]
 
@@ -160,6 +164,7 @@ for m in MODELS:
                              "total": sum(d.values()) / len(d), "sec": (v.get("kling") or {}).get("sec")})
             VID[m["id"], s, pid] = rows
             sp = m["A"]["suites"][s]["spread"]["per_prompt"][pid]
+            assert len(rows) == len(sp) == 3, (m["id"], pid)  # the pages assume 3 videos per prompt
             assert all(abs(a["total"] - b) < 1e-9 for a, b in zip(rows, sp)), (m["id"], pid)  # same as analysis.json
 
 
@@ -295,7 +300,7 @@ def page(path, title_, body, desc):
 </main>
 <footer><div class="wrap">
 <p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}</p>
-<p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（原图来自 Pexels 与 Pixabay）。</p>
+<p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
 <p>全部数据：<a href="{up}data/results.json">data/results.json</a></p>
 <p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
 </div></footer>
@@ -391,14 +396,14 @@ def index():
 <h2>要点</h2>
 <p class="sub">{esc(K["name"])} 的结果，数字均来自本次评测记录，计算方法见“原理”，完整分析见技术报告。</p>
 <div class="tiles">
-<a class="card" href="results.html#kind"><p class="k">最难的是事件的先后顺序</p><p class="v">{KN['TVkindorder']}%</p>
-<p>T2V 中要求的事件按先后顺序发生的检查项通过率，I2V 为 {KN['IVkindorder']}%。动作与事件维度只有 {KN['TVaction']} 与 {KN['IVaction']} 分：事件本身常能出现，多步事件的先后与完成度更难满足。</p></a>
+<a class="card" href="results.html#kind"><p class="k">五类检查项中通过率最低：顺序项</p><p class="v">{KN['TVkindorder']}%</p>
+<p>T2V 中要求事件按先后顺序发生的检查项通过率，I2V 为 {KN['IVkindorder']}%；事件项为 {KN['TVkindevent']}% 与 {KN['IVkindevent']}%。事件本身常能出现，多步事件的先后与完成度更难满足。</p></a>
 <a class="card" href="results.html#main"><p class="k">I2V 要求的小幅变化</p><p class="v">{KN['IVtextchange']}</p>
-<p>I2V“文本要求的变化”维度的得分，十三个维度中最低。低运动幅度的题要求“描述中的小幅运动看得见，其余画面保持平静”，这一项只通过 {KN['IVgensmall']}%。</p></a>
-<a class="card" href="results.html#cuts"><p class="k">一句话去掉了切镜</p><p class="v">{KN['TVvisvone']}/{KN['TVnvone']} → 0/{KN['TVnvtwo']}</p>
+<p>I2V“文本要求的变化”维度的得分，I2V 十个维度中最低。低运动幅度的题中，通用的运动质量项“描述中的小幅运动看得见，其余画面保持平静”也只通过 {KN['IVgensmall']}%。</p></a>
+<a class="card" href="results.html#cuts"><p class="k">一句话去掉了切镜</p><p class="v">{KN['TVvisvone']}/{KN['TVnvone']} → {KN['TVvisvtwo']}/{KN['TVnvtwo']}</p>
 <p>{esc(K["name"])} 默认开启智能分镜，接口没有开关。{cuts_line()}</p></a>
-<a class="card" href="results.html#spread"><p class="k">同一提示词的视频差别明显</p><p class="v">ICC {KN['TViccvtwo']}</p>
-<p>只看两个 v2 视频，T2V 总分的组内相关系数为 {KN['TViccvtwo']}，I2V 为 {KN['IViccvtwo']}；两个视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 与 {KN['IVabsdiffvtwo']} 分。</p></a>
+<a class="card" href="results.html#spread"><p class="k">同一提示词的视频之间</p><p class="v">{KN['TVabsdiffvtwo']} / {KN['IVabsdiffvtwo']} 分</p>
+<p>同一题两个 v2 视频的总分相差中位数（T2V / I2V），三个视频的极差最大为 {KN['TVrangemax']} 与 {KN['IVrangemax']} 分。组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}；T2V 更低，是因为它的题目之间差别更小，而不是同一题目的视频差别更大。</p></a>
 <div class="card wide"><p class="k">结论</p>
 <p>{esc(K["name"])} 的 T2V 总分为 {KN['TVtotal']}，I2V 为 {KN['IVtotal']}。它的长处是 T2V 的时序一致性、运动质量、属性绑定与内容完整，以及 I2V 的时序一致性与首帧主体保真（均在 95 分以上）；短处是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化。同一提示词的视频之间差别很大，评测这类模型应为每条提示词生成多个视频并报告区间。生成 {KN['videos']} 个视频按官方价计 {KN['klingcny']} 元，judge 评分约 {KN['jcostcny']} 元，只占约 {KN['jshare']}%。</p></div>
 </div>
@@ -477,7 +482,7 @@ def prompt_page(i, s, pid):
 <p class="vcap"><b>样本 {v['s']}</b> · {ver}<span class="vscore">{p1(v['total'])}</span></p></div>""")
             heads.append((f"{esc(m['name']) if len(MODELS) > 1 else ''} 样本 {v['s']}", "c"))
             cols.append(v)
-        blocks.append(f"""<h3>{dot(m)} {esc(m['name'])}<span class="h3n">该题总分 {p1(prompt_total(m, s, pid))}</span></h3>
+        blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">该题总分 {p1(prompt_total(m, s, pid))}</span></h2>
 <div class="vgrid">{''.join(cards)}</div>
 <p class="note">视频下方右侧的数字为该视频的总分（它在各维度的通过占比的平均）{UP}。{esc(m['sampling'])}。</p>""")
     rows = []
@@ -489,8 +494,8 @@ def prompt_page(i, s, pid):
         for j, it in enumerate(its):
             label = (DIM_ZH[d] if j == 0 else "", "nw")
             txt = esc(it.get("zh") or it["q"])
-            if it["kind"] == "count":
-                txt += f'<span class="sec"> · 要求数目 {esc(it.get("count", ""))}</span>' if it.get("count") else ""
+            if it["kind"] == "count" and it.get("expected") is not None:
+                txt += f'<span class="sec">（要求 {esc(it["expected"])}）</span>'
             rows.append((' class="grp"' if j == len(its) - 1 else "",
                          [label, (txt + f'<span class="en">{esc(it["q"])}</span>', ""),
                           (f'{KIND_SHORT[it["kind"]]} · {SRC[it["source"]]}', "nw sec ty")]
@@ -512,7 +517,7 @@ def prompt_page(i, s, pid):
 <p class="note">{v1_note}</p>
 {img}
 {''.join(blocks)}
-<h3>检查表与逐项判定</h3>
+<h2 class="h2s">检查表与逐项判定</h2>
 <p class="note">每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
 {checklist}
 <div class="pager">{pager}</div>
@@ -521,7 +526,8 @@ def prompt_page(i, s, pid):
     return {"id": pid, "suite": s, "prompt_en_v2": e["prompt_en"], "prompt_en_v1": e1["prompt_en"],
             "prompt_zh": e["prompt_zh"], "camera": e["camera"], "motion_level": e["motion_level"],
             "style": e.get("style"), "events_ordered": e.get("events_ordered"), "image_type": e.get("image_type"),
-            "items": [{k: it.get(k) for k in ("id", "dim", "kind", "source", "q", "zh")} for it in items]}
+            "items": [{k: it[k] for k in ("id", "dim", "kind", "source", "q", "zh", "target", "expected", "camera")
+                       if it.get(k) is not None} for it in items]}
 
 
 # ---------------------------------------------------------------- 原理
@@ -592,14 +598,16 @@ def method():
 
 # ---------------------------------------------------------------- 结果
 def dim_chart(s):
-    """Each model's dimension scores with the 95% intervals, horizontal bars."""
+    """Each model's dimension scores (dots) with the 95% intervals (whiskers), like Fig. 1b of the report."""
     labels = [("total", "总分"), ("quality", "质量分"), ("adherence", "遵循分")] + [(d, DIM_ZH[d]) for d in DIMS[s]]
     W, left, right, top, rh = 760, 112, 56, 8, 26
-    bh = 14 / len(MODELS) + 4
     H = top + rh * len(labels) + 30
-    x0, x1 = left, W - right
-    lo = 40  # axis from 40 to 100
-    sx = lambda v: x0 + (x1 - x0) * (100 * v - lo) / (100 - lo)
+    x0, x1, lo = left, W - right, 40  # axis from 40 to 100
+    step = 8 if len(MODELS) > 1 else 0
+
+    def sx(v):
+        return x0 + (x1 - x0) * (100 * max(v, lo / 100) - lo) / (100 - lo)
+
     out = []
     for g in range(lo, 101, 10):
         x = x0 + (x1 - x0) * (g - lo) / (100 - lo)
@@ -615,24 +623,22 @@ def dim_chart(s):
             r = mm["totals"][k] if k in mm["totals"] else mm["dims"].get(k)
             if not r:
                 continue
-            yb = y + (rh - bh * len(MODELS)) / 2 + j * bh
-            out.append(f'<rect class="{m["cls"]}" x="{x0}" y="{yb:.1f}" width="{max(0, sx(r["score"]) - x0):.1f}" height="{bh - 3:.1f}" rx="2"/>')
+            ym = y + rh / 2 + (j - (len(MODELS) - 1) / 2) * step
             if r.get("ci"):
                 c0, c1 = r["ci"]
-                ym = yb + (bh - 3) / 2
-                out.append(f'<line class="whisker" x1="{sx(max(c0, lo / 100)):.1f}" x2="{sx(c1):.1f}" y1="{ym:.1f}" y2="{ym:.1f}"/>'
-                           f'<line class="whisker" x1="{sx(c1):.1f}" x2="{sx(c1):.1f}" y1="{ym - 4:.1f}" y2="{ym + 4:.1f}"/>'
-                           f'<line class="whisker" x1="{sx(max(c0, lo / 100)):.1f}" x2="{sx(max(c0, lo / 100)):.1f}" y1="{ym - 4:.1f}" y2="{ym + 4:.1f}"/>')
-            out.append(f'<text class="val" x="{x1 + 6}" y="{yb + bh / 2 + 2:.1f}">{p1(r["score"])}</text>')
-    legend = "".join(f'<li><i class="{m["cls"]}-bg"></i>{esc(m["name"])}</li>' for m in MODELS)
-    return (f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{SN[s]} 各维度得分与 95% 区间">'
-            + "".join(out) + f'</svg><ul class="legend">{legend}</ul>')
+                out.append(f'<line class="whisker" x1="{sx(c0):.1f}" x2="{sx(c1):.1f}" y1="{ym:.1f}" y2="{ym:.1f}"/>')
+            out.append(f'<circle class="{m["cls"]}" cx="{sx(r["score"]):.1f}" cy="{ym:.1f}" r="5"/>')
+            if len(MODELS) == 1:
+                out.append(f'<text class="val" x="{x1 + 6}" y="{ym + 4:.1f}">{p1(r["score"])}</text>')
+    legend = "".join(f'<li><i class="{m["cls"]}-bg round"></i>{esc(m["name"])}（点为得分，线为 95% 区间）</li>' for m in MODELS)
+    return (f'<div class="chartw"><svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{SN[s]} 各维度得分与 95% 区间">'
+            + "".join(out) + f'</svg></div><ul class="legend">{legend}</ul>')
 
 
 def main_table(s):
     rows = []
     for k, lab in TOT:
-        rows.append([(f"<b>{lab}</b>", "nw")] + [(f'<b>{p1(main_of(m, s)["totals"][k]["score"])}</b> <span class="sec">{ci1(main_of(m, s)["totals"][k]["ci"])}</span>', "n") for m in MODELS])
+        rows.append([(f"<b>{lab}</b>", "nw")] + [(f'<b>{p1(main_of(m, s)["totals"][k]["score"])}</b> <span class="sec">{ci1(main_of(m, s)["totals"][k]["ci"])}</span>', "n") for m in MODELS] + [("", "n")])
     rows[-1] = (' class="grp"', rows[-1])
     for d in DIMS[s]:
         cells = []
@@ -727,8 +733,8 @@ def spread_chart(s):
             filled = vers[f"{p}-{j}"] == "v2"
             out.append(f'<circle class="{K["cls"]}{"" if filled else " hollow"}" cx="{cx + (j - 1) * 3:.1f}" cy="{sy(max(v, lo)):.1f}" r="3.6"/>')
         out.append(f'<a href="p/{p}.html"><text class="tick" x="{cx:.1f}" y="{bottom + 16}" text-anchor="middle">{p}</text></a>')
-    return (f'<svg class="chart" viewBox="0 0 {W} {bottom + 24}" role="img" aria-label="{SN[s]} 每题 3 个视频的总分">'
-            + "".join(out) + "</svg>")
+    return (f'<div class="chartw"><svg class="chart" viewBox="0 0 {W} {bottom + 24}" aria-label="{SN[s]} 每题 3 个视频的总分">'
+            + "".join(out) + "</svg></div>")
 
 
 def cost_table():
@@ -736,13 +742,13 @@ def cost_table():
     for s in SUITES:
         a = K["A"]["suites"][s]
         k, j = a["kling"], a["judge"]
-        rows.append([(SN[s], "nw"), (str(k["videos"]), "n"), (f"{k['units']:.0f}", "n"), (f"{k['units']:.0f} 元", "n"),
+        rows.append([(SN[s], "nw"), (str(k["videos"]), "n"), (f"{k['units']:.0f}", "n"), (f"{k['units'] * K['cny_per_unit']:,.0f} 元", "n"),
                      (f"{k['sec']['median']:.0f} 秒 <span class='sec'>[{k['sec']['q1']:.0f}, {k['sec']['q3']:.0f}]</span>", "n"),
                      (f"{k['sec']['max']:.0f} 秒", "n"), (str(j["calls"]), "n"),
                      (f"{100 * j['cache_hit'] / j['prompt_tokens']:.1f}%", "n"), (f"${j['cost']:.3f}", "n"),
                      (f"{j['sec']['median']:.1f} 秒", "n")])
     return table([("题库", ""), ("视频数", "n"), ("计费单位", "n"), ("生成费用 ↓", "n"), ("生成时间中位数 ↓ [四分位]", "n"),
-                  ("最长 ↓", "n"), ("judge 调用", "n"), ("缓存命中", "n"), ("judge 费用 ↓", "n"), ("单次调用中位数 ↓", "n")], rows)
+                  ("最长 ↓", "n"), ("judge 调用", "n"), (f"缓存命中{UP}", "n"), ("judge 费用 ↓", "n"), ("单次调用中位数 ↓", "n")], rows)
 
 
 def results():
@@ -789,7 +795,7 @@ def results():
 </div></section>
 <section class="section alt" id="prompts"><div class="wrap">
 <h2>逐题得分</h2>
-<p class="sub">每格为该题 3 个视频在该维度得分的平均，颜色越深失分越多；“–”表示该题没有这个维度的检查项。点题号查看视频与逐项判定。</p>
+<p class="sub">每格为该题 3 个视频在该维度得分的平均（↑ 越高越好），颜色越深失分越多；“–”表示该题没有这个维度的检查项。点题号查看视频与逐项判定。</p>
 <h3>文生视频（T2V）</h3>
 {heat("t2v", K)}
 <h3>图生视频（I2V）</h3>
@@ -802,7 +808,7 @@ def results():
 <p class="note">判定数 = 检查项 × 视频，只表示规模；通过率为通过的判定占比（%）{UP}。下半部分是镜头项按要求的运动类型分组的结果。</p>
 <div class="tiles">
 <div class="card"><p class="k">顺序项</p><p class="v">{KN['TVkindorder']}% / {KN['IVkindorder']}%</p><p>T2V / I2V。事件项通过 {KN['TVkindevent']}% 与 {KN['IVkindevent']}%：事件本身常能出现，但多步事件的先后与完成度更难满足。</p></div>
-<div class="card"><p class="k">I2V 的专项</p><p class="v">{KN['IVsrcprompt']}%</p><p>I2V 专项的通过率，通用项为 {KN['IVsrcgeneric']}%；T2V 两者接近（{KN['TVsrcprompt']}% 与 {KN['TVsrcgeneric']}%）。低运动幅度题的小幅运动项只通过 {KN['IVgensmall']}%。</p></div>
+<div class="card"><p class="k">I2V 的专项</p><p class="v">{KN['IVsrcprompt']}%</p><p>I2V 专项的通过率，通用项为 {KN['IVsrcgeneric']}%；T2V 两者接近（{KN['TVsrcprompt']}% 与 {KN['TVsrcgeneric']}%）。失分集中在提示词要求的小幅变化上；低运动幅度题的通用运动质量项“小幅运动看得见”也只通过 {KN['IVgensmall']}%。</p></div>
 <div class="card"><p class="k">“每一帧都清晰”</p><p class="v">{KN['TVgensharp']}% / {KN['IVgensharp']}%</p><p>T2V / I2V 的通过率。judge 的不通过理由中，T2V 的 {KN['TVsharpfail']} 次全部、I2V 的 {KN['IVsharpfail']} 次中有 {KN['IVsharpblur']} 次提到运动模糊；这一项不区分拍摄中正常的运动模糊与生成缺陷。</p></div>
 <div class="card"><p class="k">镜头运动</p><p class="v">{KN['TVkindcamera']}% / {KN['IVkindcamera']}%</p><p>T2V / I2V 的镜头项通过率。最弱的是 T2V 的左右摇（{KN['TVcampan']}%）与 I2V 的固定镜头（{KN['IVcamstatic']}%）。</p></div>
 </div>
@@ -821,7 +827,7 @@ def results():
 </div></section>
 <section class="section" id="spread"><div class="wrap">
 <h2>同一提示词的三个视频差多少</h2>
-<p class="sub">两个 v2 视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 分（T2V）与 {KN['IVabsdiffvtwo']} 分（I2V）；只看这两个视频，组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}。</p>
+<p class="sub">两个 v2 视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 分（T2V）与 {KN['IVabsdiffvtwo']} 分（I2V）；只看这两个视频，组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}。T2V 的组内相关系数更低，是因为它的题目之间差别更小，而不是同一题目的视频差别更大。</p>
 <h3>文生视频（T2V） · ICC(1) = {KN['TVicc']}</h3>
 {spread_chart("t2v")}
 <h3>图生视频（I2V） · ICC(1) = {KN['IVicc']}</h3>
