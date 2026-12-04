@@ -1,0 +1,897 @@
+"""Build the public results site of the video-generation evaluations (GitHub Pages, BAI-AI-Lab/video-eval):
+
+    python web/build.py <out dir>
+
+Every number comes from the report directory of each model (analysis.json, paper_data.json and tables/numbers.tex,
+the files its main.pdf is built from); prompt and checklist text comes from batch/datasets/core_{t2v,i2v}_v{1,2}.json.
+The videos are not in this repository: <out>/v/<model>/<suite>/<prompt>-<sample>.{mp4,jpg} (480p web copies and
+posters) and <out>/img/<prompt>.jpg (the I2V input images) are made on the evaluation machine with web/site_media.sh
+and copied into the site repository; this script checks that every one is there and leaves those folders alone.
+Output is plain HTML with relative links, inline SVG and no external resources (CDNs are unreliable from China).
+
+Add a model: run its report (same pipeline as reports/2026-12-02_kling-4.0_core_technical_report), add an entry to
+MODELS, put its web videos under <out>/v/<id>/, and rebuild.
+"""
+import collections
+import html
+import json
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(REPO, "batch"))
+import judge_report  # noqa: E402  (the scoring the evaluation tool itself uses)
+
+OUT = os.path.abspath(sys.argv[1])
+DATE = "2026-12-02"  # data as of
+REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
+
+# One entry per evaluated model, in the order of evaluation.
+MODELS = [{
+    "id": "kling-4.0",
+    "name": "Kling 4.0",
+    "vendor": "快手可灵 AI",
+    "api": "kling-4.0",
+    "cls": "m1",
+    "report": "reports/2026-12-02_kling-4.0_core_technical_report",
+    "date": "2026-12-02",
+    "settings": "720p，10 秒，24 fps；T2V 画幅 16:9，I2V 输出随输入图",
+    "generated": "2026-11-30 至 12-01",
+    "price": "每个 720p、10 秒的视频计 10 个计费单位，按官方单价 10 元",
+    "sampling": "样本 0、1 用 v2 提示词（末尾有 “One continuous shot, no cuts.”），样本 2 用 v1 提示词",
+}]
+for m in MODELS:
+    m["dir"] = os.path.join(REPO, m["report"])
+    m["A"] = json.load(open(os.path.join(m["dir"], "analysis.json")))
+    m["D"] = json.load(open(os.path.join(m["dir"], "paper_data.json")))
+    m["N"] = {k: v.replace("$-$", "−").replace(" 至 ", ", ") for k, v in re.findall(
+        r"\\newcommand\{\\N(\w+)\}\{(.*)\}", open(os.path.join(m["dir"], "tables", "numbers.tex")).read())}
+    m["pdf"] = f"report-{m['id']}-{m['date']}.pdf"
+K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
+KN = K["N"]
+
+SUITES = ["t2v", "i2v"]
+SN = {"t2v": "T2V", "i2v": "I2V"}
+SL = {"t2v": "文生视频（T2V）", "i2v": "图生视频（I2V）"}
+NP = {"t2v": "TV", "i2v": "IV"}  # prefix of the numbers.tex macros
+DIM_ZH = {"visual": "画面质量", "temporal": "时序一致性", "motion": "运动质量", "physics": "物理合理性",
+          "structure": "结构保真", "action": "动作与事件", "camera_style": "镜头与风格", "content": "内容完整",
+          "attribute": "属性绑定", "spatial": "空间关系", "subject_fidelity": "首帧主体保真",
+          "background_fidelity": "首帧背景保真", "text_change": "文本要求的变化"}
+DIMS = {"t2v": ["visual", "temporal", "motion", "physics", "structure", "action", "camera_style", "content",
+                "attribute", "spatial"],
+        "i2v": ["visual", "temporal", "motion", "physics", "structure", "action", "camera_style", "subject_fidelity",
+                "background_fidelity", "text_change"]}
+WHAT = {"visual": "清晰度，水印与字幕，渲染瑕疵，光照与色彩",
+        "temporal": "无跳变与切镜，主体与背景前后一致，无闪烁",
+        "motion": "运动流畅、速度自然，运动幅度符合描述",
+        "physics": "重力、碰撞、流体、倒影等（条件项）",
+        "structure": "人、动物与物体无多出、缺少或粘连的部分",
+        "action": "要求的事件发生（事件项）且先后顺序正确（顺序项）",
+        "camera_style": "镜头运动（工具测量）与要求的画风",
+        "content": "要求的主体与场景都出现，数量正确",
+        "attribute": "颜色、材质、服装等属性落在正确的对象上",
+        "spatial": "相对位置与运动方向",
+        "subject_fidelity": "主体的外观与输入图一致",
+        "background_fidelity": "首帧与背景和输入图一致",
+        "text_change": "提示词要求的变化发生"}
+QUALITY = judge_report.QUALITY
+TOT = [("total", "总分"), ("quality", "质量分"), ("adherence", "遵循分")]
+KIND = [("judge", "是/否判断"), ("event", "事件（给出首次出现的帧）"), ("order", "顺序（由事件帧推出）"),
+        ("count", "计数"), ("camera", "镜头运动（工具测量）")]
+KIND_SHORT = {"judge": "判断", "event": "事件", "order": "顺序", "count": "计数", "camera": "镜头"}
+SRC = {"generic": "通用", "prompt": "专项", "tool": "工具"}
+CAMF = [("static", "固定"), ("pan", "左右摇"), ("tilt", "上下摇"), ("zoom", "推拉")]
+CAM_ZH = {"static": "镜头固定", "pan_left": "镜头左摇", "pan_right": "镜头右摇", "tilt_up": "镜头上摇",
+          "tilt_down": "镜头下摇", "zoom_in": "镜头推近", "zoom_out": "镜头拉远"}
+MOT = [("low", "低"), ("medium", "中"), ("high", "高")]
+MOT_ZH = dict(MOT)
+STYLE_ZH = {"watercolor": "水彩", "claymation": "黏土动画", "anime": "日本动画", "oil painting": "油画",
+            "oil_painting": "油画", "3d cartoon": "三维卡通", "3d_cartoon": "三维卡通"}
+IMG_ZH = {"abstract": "抽象", "animal": "动物", "architecture": "建筑", "food": "食物", "indoor": "室内",
+          "multiple-human": "多人", "other": "其他", "plant": "植物", "scenery": "风景", "single-human": "单人",
+          "transportation": "交通工具"}
+UP = " ↑"
+LEGEND = "↑ 越高越好"
+NO_CUTS = " One continuous shot, no cuts."
+
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+def p1(x, nd=1):
+    return "—" if x is None else f"{100 * x:.{nd}f}"
+
+
+def ci1(c, nd=1):
+    return "—" if not c else f"[{100 * c[0]:.{nd}f}, {100 * c[1]:.{nd}f}]".replace("-", "−")
+
+
+def sg(x, nd=1):
+    v = 100 * x
+    return f"{0:.{nd}f}" if abs(v) < 0.5 * 10 ** -nd else f"{v:+.{nd}f}".replace("-", "−")
+
+
+def excl0(c):
+    return bool(c) and (c[0] > 0 or c[1] < 0)
+
+
+def dot(m):
+    return f'<span class="dot {m["cls"]}"></span>'
+
+
+# ---------------------------------------------------------------- prompts, checklists and videos
+def load_entries(suite, ver):
+    return {e["id"]: e for e in json.load(open(os.path.join(REPO, "batch", "datasets", f"core_{suite}_{ver}.json"),
+                                               encoding="utf-8"))}
+
+
+E2 = {s: load_entries(s, "v2") for s in SUITES}
+E1 = {s: load_entries(s, "v1") for s in SUITES}
+ORDER = [(s, pid) for s in SUITES for pid in sorted(E2[s])]
+for s in SUITES:
+    assert set(E1[s]) == set(E2[s]) and len(E2[s]) == 20, s
+    for pid, e in E2[s].items():
+        assert e["prompt_en"] == E1[s][pid]["prompt_en"] + NO_CUTS, pid  # v2 = v1 + the one sentence
+        assert [i["id"] for i in e["items"]] == [i["id"] for i in E1[s][pid]["items"]], pid  # same checklist
+
+
+def vscores(entry, v):
+    return judge_report.video_dim_scores(entry, {"items": {k: {"pass": None if x is None else bool(x)}
+                                                           for k, x in v["items"].items()}})
+
+
+def videos_of(m, suite, pid):
+    return sorted((v for v in m["D"]["suites"][suite]["videos"] if v["p"] == pid), key=lambda v: v["s"])
+
+
+VID = {}  # (model id, suite, prompt) -> [{v, s, ver, items, dims, total, file}]
+for m in MODELS:
+    for s in SUITES:
+        for pid in E2[s]:
+            rows = []
+            for v in videos_of(m, s, pid):
+                d = vscores(E2[s][pid], v)
+                rows.append({"v": v["v"], "s": v["s"], "ver": v["ver"], "items": v["items"], "dims": d,
+                             "total": sum(d.values()) / len(d), "sec": (v.get("kling") or {}).get("sec")})
+            VID[m["id"], s, pid] = rows
+            sp = m["A"]["suites"][s]["spread"]["per_prompt"][pid]
+            assert all(abs(a["total"] - b) < 1e-9 for a, b in zip(rows, sp)), (m["id"], pid)  # same as analysis.json
+
+
+def prompt_total(m, s, pid):
+    acc = collections.defaultdict(list)
+    for v in VID[m["id"], s, pid]:
+        for d, x in v["dims"].items():
+            acc[d].append(x)
+    return sum(sum(x) / len(x) for x in acc.values()) / len(acc)
+
+
+def prompt_dims(m, s, pid):
+    acc = collections.defaultdict(list)
+    for v in VID[m["id"], s, pid]:
+        for d, x in v["dims"].items():
+            acc[d].append(x)
+    return {d: sum(x) / len(x) for d, x in acc.items()}
+
+
+def media(m, s, name, ext):
+    return f"v/{m['id']}/{s}/{name[:-4]}.{ext}"
+
+
+MISSING = []
+
+
+def need(path):
+    if not os.path.exists(os.path.join(OUT, path)):
+        MISSING.append(path)
+    return path
+
+
+def tags(s, e):
+    out = [SN[s], CAM_ZH.get(e["camera"], e["camera"]), f"运动幅度{MOT_ZH[e['motion_level']]}"]
+    if e.get("style"):
+        out.append("画风：" + STYLE_ZH.get(e["style"].lower(), e["style"]))
+    if e.get("events_ordered"):
+        out.append("要求先后顺序")
+    if e.get("image_type"):
+        out.append("输入图：" + IMG_ZH.get(e["image_type"], e["image_type"]))
+    return out
+
+
+def cam_family(c):
+    return c.split("_")[0] if c else ""
+
+
+# ---------------------------------------------------------------- references (the report's refs.bib)
+def bib():
+    src = open(os.path.join(K["dir"], "refs.bib"), encoding="utf-8").read()
+    out = {}
+    for typ, key, body in re.findall(r"@(\w+)\{(\w+),(.*?)\n\}", src, re.S):
+        fl = {k.lower(): v for k, v in re.findall(r"(\w+)\s*=\s*\{(.*?)\}\s*(?:,|$)", body, re.S)}
+
+        def clean(x):
+            x = x.replace("{\\'e}", "é").replace("--", "–").replace("\\&", "&").replace("``", "“").replace("''", "”")
+            x = re.sub(r"\\url\{([^}]*)\}", r"\1", x)
+            return re.sub(r"[{}]", "", x).strip()
+
+        names = [clean(a) for a in re.split(r"\s+and\s+", fl.get("author", "")) if a.strip()]
+        names = [" ".join(reversed([y.strip() for y in n.split(",", 1)])) if "," in n else n for n in names]
+        authors = ", ".join(names[:3]) + (", et al." if len(names) > 3 else "")
+        venue = ""
+        if "journal" in fl:
+            venue = clean(fl["journal"]) + (f", {fl['volume']}" if "volume" in fl else "") + \
+                (f"({fl['number']})" if "number" in fl else "") + (f":{clean(fl['pages'])}" if "pages" in fl else "")
+        elif "booktitle" in fl:
+            venue = clean(fl["booktitle"])
+        elif "eprint" in fl:
+            venue = f"arXiv:{fl['eprint']}"
+        link = fl.get("url") or (f"https://doi.org/{fl['doi']}" if "doi" in fl else None) \
+            or (f"https://arxiv.org/abs/{fl['eprint']}" if "eprint" in fl else None)
+        ttl = clean(fl.get("title", ""))
+        text = f"{authors.rstrip('.')}. {ttl}{'' if ttl[-1:] in '?!.。' else '.'}" + (f" {venue}," if venue else "") \
+            + f" {fl.get('year', '')}."
+        out[key] = (text, link)
+    return out
+
+
+BIB = bib()
+REF_ORDER = []  # numbered in order of first citation on the method page
+
+
+def cite(*keys):
+    for k in keys:
+        assert k in BIB, k
+        if k not in REF_ORDER:
+            REF_ORDER.append(k)
+    return '<span class="cite">[' + ", ".join(
+        f'<a href="method.html#ref-{REF_ORDER.index(k) + 1}">{REF_ORDER.index(k) + 1}</a>' for k in keys) + "]</span>"
+
+
+# ---------------------------------------------------------------- page frame
+def report_href():
+    return MODELS[0]["pdf"] if len(MODELS) == 1 else "index.html#reports"
+
+
+NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "原理"), ("results.html", "结果"),
+       (report_href(), "报告")]
+
+
+def page(path, title_, body, desc):
+    up = "../" * path.count("/")
+    cur = ' aria-current="page"'
+    links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}>{t}</a></li>' for h, t in NAV)
+    doc = f"""<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title_)}</title>
+<meta name="description" content="{esc(desc)}">
+<link rel="icon" href="{up}assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{up}assets/style.css">
+</head>
+<body>
+<nav class="nav"><div class="nav-in"><a class="brand" href="{up}index.html"><span class="hide-sm">BAI AI Lab </span>视频评测</a><ul>{links}</ul></div></nav>
+<main>
+{body}
+</main>
+<footer><div class="wrap">
+<p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}</p>
+<p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（原图来自 Pexels 与 Pixabay）。</p>
+<p>全部数据：<a href="{up}data/results.json">data/results.json</a></p>
+<p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
+</div></footer>
+<script src="{up}assets/app.js"></script>
+</body>
+</html>
+"""
+    dst = os.path.join(OUT, path)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    open(dst, "w", encoding="utf-8").write(doc)
+
+
+def table(head, rows, tid=None, cls=None):
+    """head: [(html, css)]; rows: lists of (html, css), or (tr attributes, list)."""
+    th = "".join(f'<th class="{c}">{t}</th>' if c else f"<th>{t}</th>" for t, c in head)
+    trs = []
+    for row in rows:
+        attrs = ""
+        if isinstance(row, tuple):
+            attrs, row = row
+        trs.append(f"<tr{attrs}>" + "".join(f'<td class="{c}">{t}</td>' if c else f"<td>{t}</td>" for t, c in row)
+                   + "</tr>")
+    idattr = f' id="{tid}"' if tid else ""
+    clsattr = f' class="{cls}"' if cls else ""
+    return f'<div class="tw"><table{idattr}{clsattr}><thead><tr>{th}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>'
+
+
+def specs(items):
+    return '<ul class="specs">' + "".join(f"<li><b>{v}</b><span>{lab}</span></li>" for v, lab in items) + "</ul>"
+
+
+def video_tag(m, s, name, up="", autoplay=False):
+    src, poster = need(media(m, s, name, "mp4")), need(media(m, s, name, "jpg"))
+    attrs = 'autoplay muted loop playsinline preload="auto"' if autoplay else 'controls playsinline preload="none"'
+    return f'<video {attrs} poster="{up}{poster}" src="{up}{src}"></video>'
+
+
+# ---------------------------------------------------------------- facts used on several pages
+def main_of(m, s):
+    return m["A"]["suites"][s]["main"]
+
+
+def cuts_line():
+    return (f"不要求一镜到底时，{KN['TVvisvone']}/{KN['TVnvone']} 个 T2V 视频从全景切到特写；提示词末尾加上 "
+            f"“One continuous shot, no cuts.” 后，{KN['TVnvtwo']} 个视频中没有切镜。")
+
+
+# ---------------------------------------------------------------- 概览
+def index():
+    cards = []
+    for m in MODELS:
+        big = "".join(
+            f'<div><div class="big">{p1(main_of(m, s)["totals"]["total"]["score"])}</div>'
+            f'<div class="cap">{SN[s]} 总分{UP} {ci1(main_of(m, s)["totals"]["total"]["ci"])}</div></div>' for s in SUITES)
+        it = m["A"]["total"]
+        sp = []
+        for s in SUITES:
+            t = main_of(m, s)["totals"]
+            sp += [(p1(t["quality"]["score"]), f"{SN[s]} 质量分{UP}"), (p1(t["adherence"]["score"]), f"{SN[s]} 遵循分{UP}")]
+        sp += [(str(it["videos"]), "视频数（每题 3 个）"), (f"{m['N']['klingcny']} 元", "生成费用（官方价）"),
+               (f"{m['N']['TVgenmed']} / {m['N']['IVgenmed']} 秒", "生成时间中位数（T2V / I2V）"),
+               (f"${m['N']['jcost']}", f"judge 评分费用（{m['N']['calls']} 次调用）")]
+        cards.append(f"""<div class="mcard">
+<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 评测于 {m["date"]}</div></div>
+<div class="bigs">{big}</div>
+{specs(sp)}
+<p class="mlinks"><a class="more" href="results.html">结果</a><a class="more" href="{m['pdf']}">技术报告（PDF）</a></p>
+</div>""")
+    show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
+    gal = []
+    for s, pid in show:
+        v = VID[K["id"], s, pid][0]
+        gal.append(f'<a class="vcard" href="p/{pid}.html">{video_tag(K, s, v["v"], autoplay=True)}'
+                   f'<p class="vcap"><b>{pid}</b> {esc(E2[s][pid]["prompt_zh"])}</p></a>')
+    n_items = KN["nitems"]
+    body = f"""<section class="hero"><div class="wrap">
+<p class="eyebrow">T2V_Eval 核心题库 · {DATE}</p>
+<h1>视频生成评测</h1>
+<p class="lead">20 条文生视频与 20 条图生视频提示词，每条附一份逐项的是/否检查表，共 {n_items} 项：不只给一个分数，还指出视频没做到提示词里的哪一条要求。</p>
+<div class="ctas"><a class="btn" href="results.html">查看结果</a><a class="more" href="prompts.html">浏览题目与视频</a><a class="more" href="{report_href()}">技术报告（PDF）</a></div>
+</div></section>
+<section class="section tight"><div class="wrap">
+<div class="vgrid four">{''.join(gal)}</div>
+<p class="note center">{esc(K["name"])} 生成的视频（每题样本 0），点击查看该题的全部视频与逐项判定。</p>
+</div></section>
+<section class="section alt" id="reports"><div class="wrap">
+<h2>已评测的模型</h2>
+<p class="sub">每条提示词生成 3 个视频，judge 为 DeepSeek Flash V4.1-1017，区间按提示词聚类 bootstrap。分数只与同一题库、同一 judge 设置下的其他运行比较。</p>
+{''.join(cards)}
+<p class="note">{LEGEND}。总分为十个维度的平均，质量分为画面质量、时序一致性、运动质量、物理合理性与结构保真的平均，遵循分为其余五个维度的平均；方括号内为 95% 区间。T2V 与 I2V 的题目和维度不同，两套的总分不直接比较。</p>
+</div></section>
+<section class="section"><div class="wrap">
+<h2>要点</h2>
+<p class="sub">{esc(K["name"])} 的结果，数字均来自本次评测记录，计算方法见“原理”，完整分析见技术报告。</p>
+<div class="tiles">
+<a class="card" href="results.html#kind"><p class="k">最难的是事件的先后顺序</p><p class="v">{KN['TVkindorder']}%</p>
+<p>T2V 中要求的事件按先后顺序发生的检查项通过率，I2V 为 {KN['IVkindorder']}%。动作与事件维度只有 {KN['TVaction']} 与 {KN['IVaction']} 分：事件本身常能出现，多步事件的先后与完成度更难满足。</p></a>
+<a class="card" href="results.html#main"><p class="k">I2V 要求的小幅变化</p><p class="v">{KN['IVtextchange']}</p>
+<p>I2V“文本要求的变化”维度的得分，十三个维度中最低。低运动幅度的题要求“描述中的小幅运动看得见，其余画面保持平静”，这一项只通过 {KN['IVgensmall']}%。</p></a>
+<a class="card" href="results.html#cuts"><p class="k">一句话去掉了切镜</p><p class="v">{KN['TVvisvone']}/{KN['TVnvone']} → 0/{KN['TVnvtwo']}</p>
+<p>{esc(K["name"])} 默认开启智能分镜，接口没有开关。{cuts_line()}</p></a>
+<a class="card" href="results.html#spread"><p class="k">同一提示词的视频差别明显</p><p class="v">ICC {KN['TViccvtwo']}</p>
+<p>只看两个 v2 视频，T2V 总分的组内相关系数为 {KN['TViccvtwo']}，I2V 为 {KN['IViccvtwo']}；两个视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 与 {KN['IVabsdiffvtwo']} 分。</p></a>
+<div class="card wide"><p class="k">结论</p>
+<p>{esc(K["name"])} 的 T2V 总分为 {KN['TVtotal']}，I2V 为 {KN['IVtotal']}。它的长处是 T2V 的时序一致性、运动质量、属性绑定与内容完整，以及 I2V 的时序一致性与首帧主体保真（均在 95 分以上）；短处是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化。同一提示词的视频之间差别很大，评测这类模型应为每条提示词生成多个视频并报告区间。生成 {KN['videos']} 个视频按官方价计 {KN['klingcny']} 元，judge 评分约 {KN['jcostcny']} 元，只占约 {KN['jshare']}%。</p></div>
+</div>
+</div></section>"""
+    page("index.html", "视频生成评测 · BAI AI Lab", body,
+         f"T2V_Eval 核心题库（20 条 T2V 与 20 条 I2V 提示词，{n_items} 个逐项检查项）上的视频生成模型评测：{', '.join(m['name'] for m in MODELS)}")
+
+
+# ---------------------------------------------------------------- 题目
+def composition():
+    rows = []
+    for s in SUITES:
+        co = K["A"]["suites"][s]["composition"]
+        cam = "、".join(f"{n} {co['camera'][f]}" for f, n in CAMF)
+        mot = "、".join(f"{n} {co['motion'][k]}" for k, n in MOT)
+        rows.append([(SN[s], "nw"), ("20", "n"), (KN[NP[s] + "nitems"], "n"), (cam, ""), (mot, ""),
+                     (str(co["ordered"]), "n"), (str(co["styled"]) if s == "t2v" else "—", "n")])
+    return table([("题库", ""), ("题数", "n"), ("检查项", "n"), ("镜头要求", ""), ("运动幅度", ""), ("要求先后顺序", "n"),
+                  ("指定画风", "n")], rows)
+
+
+def prompts():
+    cards = []
+    for s, pid in ORDER:
+        e = E2[s][pid]
+        v0 = VID[K["id"], s, pid][0]
+        poster = need(media(K, s, v0["v"], "jpg"))
+        score = "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} {p1(prompt_total(m, s, pid))}</span>' for m in MODELS)
+        cards.append(f"""<a class="pcard" href="p/{pid}.html" data-suite="{s}" data-cam="{cam_family(e['camera'])}" data-motion="{e['motion_level']}">
+<img src="{poster}" alt="" loading="lazy" width="640" height="360">
+<div class="pbody"><p class="pid">{pid} <span>{' · '.join(esc(t) for t in tags(s, e)[1:3])}</span></p>
+<p class="ptext">{esc(e['prompt_zh'])}</p>{score}</div></a>""")
+
+    def seg(key, opts):
+        b = "".join(f'<button type="button" data-value="{v}" aria-pressed="{str(i == 0).lower()}">{t}</button>'
+                    for i, (v, t) in enumerate(opts))
+        return f'<div class="seg" data-filter="{key}">{b}</div>'
+
+    filters = (seg("suite", [("all", "全部"), ("t2v", "T2V"), ("i2v", "I2V")])
+               + seg("cam", [("all", "全部镜头")] + CAMF)
+               + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT]))
+    body = f"""<section class="hero small"><div class="wrap">
+<h1>题目</h1>
+<p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
+</div></section>
+<section class="section tight"><div class="wrap">
+{composition()}
+<p class="note">I2V 的输入图取自 VBench-I2V 图集，覆盖其中 {KN['IVnimagetypes']} 个类别，画幅均为 16:9。全部提示词与检查项也在仓库的 <a href="{REPO_URL}/tree/main/batch/datasets">batch/datasets/</a> 中。</p>
+<div class="filters">{filters}</div>
+<div class="pgrid" id="plist">{''.join(cards)}</div>
+<p class="note">卡片上的分数为该题 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}。封面为样本 0 的第 1 秒。</p>
+</div></section>"""
+    page("prompts.html", "题目 · 视频生成评测", body, "T2V_Eval 核心题库的 20 条 T2V 与 20 条 I2V 提示词、检查表与生成的视频")
+
+
+def mark(x):
+    if x is None:
+        return ('<span class="na" title="无判定">–</span>', "c")
+    return ('<span class="ok" title="通过">✓</span>', "c") if x else ('<span class="bad" title="未通过">✗</span>', "c")
+
+
+def prompt_page(i, s, pid):
+    e, e1 = E2[s][pid], E1[s][pid]
+    prev_ = ORDER[i - 1][1] if i > 0 else None
+    next_ = ORDER[i + 1][1] if i + 1 < len(ORDER) else None
+    img = ""
+    if s == "i2v":
+        img = f"""<figure class="inimg"><img src="../{need(f'img/{pid}.jpg')}" alt="输入图" width="960" height="540"><figcaption>输入图（第一帧）：VBench-I2V 图集，类别“{esc(IMG_ZH.get(e.get('image_type'), e.get('image_type')))}”</figcaption></figure>"""
+    blocks, heads, cols = [], [], []
+    for m in MODELS:
+        vids = VID[m["id"], s, pid]
+        cards = []
+        for v in vids:
+            ver = "v2 提示词" if v["ver"] == "v2" else "v1 提示词（无“一镜到底”）"
+            cards.append(f"""<div class="vcard">{video_tag(m, s, v['v'], up='../')}
+<p class="vcap"><b>样本 {v['s']}</b> · {ver}<span class="vscore">{p1(v['total'])}</span></p></div>""")
+            heads.append((f"{esc(m['name']) if len(MODELS) > 1 else ''} 样本 {v['s']}", "c"))
+            cols.append(v)
+        blocks.append(f"""<h3>{dot(m)} {esc(m['name'])}<span class="h3n">该题总分 {p1(prompt_total(m, s, pid))}</span></h3>
+<div class="vgrid">{''.join(cards)}</div>
+<p class="note">视频下方右侧的数字为该视频的总分（它在各维度的通过占比的平均）{UP}。{esc(m['sampling'])}。</p>""")
+    rows = []
+    items = e["items"]
+    for d in DIMS[s]:
+        its = [it for it in items if it["dim"] == d]
+        if not its:
+            continue
+        for j, it in enumerate(its):
+            label = (DIM_ZH[d] if j == 0 else "", "nw")
+            txt = esc(it.get("zh") or it["q"])
+            if it["kind"] == "count":
+                txt += f'<span class="sec"> · 要求数目 {esc(it.get("count", ""))}</span>' if it.get("count") else ""
+            rows.append((' class="grp"' if j == len(its) - 1 else "",
+                         [label, (txt + f'<span class="en">{esc(it["q"])}</span>', ""),
+                          (f'{KIND_SHORT[it["kind"]]} · {SRC[it["source"]]}', "nw sec ty")]
+                         + [mark(v["items"].get(it["id"])) for v in cols]))
+        rows.append((' class="dimrow"', [("", ""), (f"{DIM_ZH[d]} 得分", "sec"), ("", "ty")]
+                     + [(p1(v["dims"].get(d)), "n sec") for v in cols]))
+    rows.append((' class="totrow"', [("", ""), ("总分", ""), ("", "ty")] + [(p1(v["total"]), "n best") for v in cols]))
+    checklist = table([("维度", ""), ("检查项", ""), ("类型", "ty")] + heads, rows, cls="checks")
+    v1_note = ("v1 提示词为上文去掉末尾一句 “One continuous shot, no cuts.”；两版的题号、检查表"
+               + ("与输入图" if s == "i2v" else "") + "都相同，judge 看到的提示词是 v1 的文字。")
+    pager = (f'<a href="{prev_}.html">‹ {prev_}</a>' if prev_ else "<span></span>") + \
+        (f'<a href="{next_}.html">{next_} ›</a>' if next_ else "<span></span>")
+    body = f"""<section class="section tight"><div class="wrap">
+<p class="crumb"><a href="../prompts.html">题目</a> › {SL[s]} › {pid}</p>
+<h1 class="ptitle">{pid}</h1>
+<p class="meta">{' · '.join(esc(t) for t in tags(s, e))}</p>
+<p class="summary">{esc(e['prompt_zh'])}</p>
+<div class="prompt"><p class="k">英文提示词（生成用，v2）</p><p lang="en">{esc(e['prompt_en'])}</p></div>
+<p class="note">{v1_note}</p>
+{img}
+{''.join(blocks)}
+<h3>检查表与逐项判定</h3>
+<p class="note">每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
+{checklist}
+<div class="pager">{pager}</div>
+</div></section>"""
+    page(f"p/{pid}.html", f"{pid} · 题目 · 视频生成评测", body, f"{pid}：{e['prompt_zh']}")
+    return {"id": pid, "suite": s, "prompt_en_v2": e["prompt_en"], "prompt_en_v1": e1["prompt_en"],
+            "prompt_zh": e["prompt_zh"], "camera": e["camera"], "motion_level": e["motion_level"],
+            "style": e.get("style"), "events_ordered": e.get("events_ordered"), "image_type": e.get("image_type"),
+            "items": [{k: it.get(k) for k in ("id", "dim", "kind", "source", "q", "zh")} for it in items]}
+
+
+# ---------------------------------------------------------------- 原理
+def method():
+    dim_rows = []
+    for d in DIM_ZH:
+        n = {s: sum(1 for e in E2[s].values() for it in e["items"] if it["dim"] == d) for s in SUITES}
+        grp = "质量" if d in QUALITY else "遵循"
+        dim_rows.append([(DIM_ZH[d], "nw"), (grp, "nw"), (WHAT[d], ""),
+                         (str(n["t2v"]) if n["t2v"] else "—", "n"), (str(n["i2v"]) if n["i2v"] else "—", "n")])
+    dims = table([("维度", ""), ("分组", ""), ("检查什么", ""), ("T2V 项数", "n"), ("I2V 项数", "n")], dim_rows)
+    set_rows = []
+    for m in MODELS:
+        set_rows.append([(f"{dot(m)} {esc(m['name'])}", "nw"), (f'<span class="mono">{esc(m["api"])}</span>', "nw"),
+                         (esc(m["settings"]), ""), (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
+    sett = table([("模型", ""), ("API 模型名", ""), ("生成设置", ""), ("每题 3 个视频", ""), ("生成时间", "")], set_rows)
+    body = f"""<section class="hero small"><div class="wrap">
+<h1>原理</h1>
+<p class="lead">逐项的是/否检查表、每个维度一次 judge 调用、工具测量的镜头运动，以及按提示词聚类的区间。</p>
+</div></section>
+<section class="section tight"><div class="wrap">
+<h2>为什么要逐项检查</h2>
+<p>现有的视频生成评测大多用专门模型逐维度打连续分 {cite("vbench", "vbenchpp", "evalcrafter")}，或给整段视频一个总分 {cite("videoscore", "uve")}。这样评测新模型至少有三个不足：</p>
+<ul class="list">
+<li><b>定位不到失败。</b>连续分或整段分数降低时，看不出是哪一条要求没做到：是事件没发生、顺序错了、镜头没按要求运动，还是手指多了一根。</li>
+<li><b>一个失败重复扣分。</b>一个缺失的事件既让“动作”维度失分，又让与之相关的物理、交互维度失分；维度之间因此相关，总分把同一个错误计了几次。</li>
+<li><b>没有区间。</b>同一条提示词多次生成的视频差别很大，只给点估计时，模型之间的差距和抽样波动混在一起 {cite("miller2024")}。</li>
+</ul>
+
+<h2 class="mt">题库</h2>
+<p class="sub">20 条 T2V 与 20 条 I2V 提示词，每条附一份逐项的检查表，共 {KN['nitems']} 项。</p>
+<ul class="list">
+<li><b>一项一事实，一项一维度。</b>每个检查项只陈述一件可以从画面判断的事，并只属于一个维度；一处错误（例如多出一根手指）只在一个维度扣分。</li>
+<li><b>“是”总表示通过。</b>所有检查项都写成通过时为真的陈述；judge 只有在画面中清楚可见时才回答“是”，看不见或不确定时回答“否”。</li>
+<li><b>条件式物理项。</b>与要求事件相关的物理项写成“当……时，……”（例如“球弹起时，每次弹起都比上一次低”），事件没有发生时判为通过；事件是否发生只在“动作与事件”（I2V 为“文本要求的变化”）中计分。</li>
+<li><b>结构项只问看得见的错误。</b>例如“没有多出、缺少或粘连的腿”：被水面挡住的腿不算错误。</li>
+<li><b>事件、顺序与计数。</b>事件项由 judge 给出事件首次出现的帧，未出现记为 −1；提示词要求先后顺序时，顺序项由各事件的首帧推出（全部出现且帧号不减），不再调用 judge。计数项由 judge 报出看到的数目，再与要求的数目比较。</li>
+<li><b>镜头运动由工具测量。</b>judge 难以从抽出的帧中区分上下摇、推拉与左右摇，因此镜头项由 VBench-I2V 的 CoTracker 镜头分类 {cite("vbenchpp", "cotracker")} 与 RANSAC 全局运动拟合 {cite("ransac")} 判定；要求镜头固定时，以全局拟合为准。</li>
+<li><b>通用项。</b>每道题都带同样的画面质量（4 项）、时序一致性（5 项）与运动质量（3 项）检查项，I2V 另有“第一帧与输入图一致”一项；运动幅度项按要求的运动幅度选用三种写法之一。</li>
+</ul>
+<h3>十三个维度</h3>
+{dims}
+<p class="note">T2V 与 I2V 各用其中十个维度。I2V 的输入图取自 VBench-I2V 图集 {cite("vbenchpp")}。v2 题库在 v1 每条提示词末尾加一句 “One continuous shot, no cuts.”，题号、检查表与输入图都不变。</p>
+
+<h2 class="mt">评分</h2>
+<div class="steps">
+<div class="card"><h4>抽帧</h4><p>从首帧到末帧均匀抽取 16 帧，长边缩放到 768 像素，JPEG 质量 85。</p></div>
+<div class="card"><h4>每个维度一次调用</h4><p>输入系统说明、I2V 的输入图、16 帧与本维度的检查项；画面质量、时序一致性与运动质量另附 v1 英文提示词。</p></div>
+<div class="card"><h4>逐项回答</h4><p>judge 以 JSON 回答每一项的是/否与依据的帧，事件项给出首次出现的帧，计数项给出数目。</p></div>
+<div class="card"><h4>工具与推导</h4><p>镜头项由 CoTracker 与 RANSAC 测量，顺序项由事件帧推出，都不调用 judge。</p></div>
+<div class="card"><h4>计分</h4><p>视频在某维度的得分为通过占比；维度分对视频平均；总分对维度平均。</p></div>
+</div>
+<p class="note">其余维度不附提示词：它们的检查项已写明要检查的内容，避免 judge 按提示词去解读含糊的画面。同一视频各次调用的前缀相同，后几次调用的帧可以命中服务商的提示词缓存。只含工具项或顺序项的维度不调用 judge。</p>
+<h3>计分</h3>
+<p>一个视频在某维度的得分是它在该维度通过的检查项占比；维度分是该维度所有视频得分的平均；总分是全部维度分的平均，质量分是画面质量、时序一致性、运动质量、物理合理性与结构保真五个维度的平均，遵循分是其余五个维度的平均。所有分数按百分制报告。</p>
+<h3>统计方法</h3>
+<p>区间采用按提示词聚类的 Poisson bootstrap {cite("efron1979")}：每次重抽样给每条提示词一个 Poisson(1) 权重，按权重重算各维度的加权平均，共 B = 2000 次，随机种子固定为 0，取 2.5% 与 97.5% 分位数。权重只取决于提示词，同一提示词在各维度中权重相同，因此总分的区间计入了维度之间通过共享提示词产生的相关。比较两版提示词时，同一提示词在两组中使用同一组权重，得到配对差值的区间；另按题做精确双侧符号检验，相差不到 0.05 分记为持平。同一提示词几个视频之间的一致程度用单因素随机效应的组内相关系数 ICC(1) 衡量。</p>
+
+<h2 class="mt">被测模型与设置</h2>
+{sett}
+<p class="note">judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，所有模型用同一组 judge 设置评分。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
+
+<h2 class="mt">参考文献</h2>
+<ol class="refs">{''.join(f'<li id="ref-{i + 1}">{esc(BIB[k][0])}' + (f' <a href="{esc(BIB[k][1])}">{esc(BIB[k][1])}</a>' if BIB[k][1] else '') + '</li>' for i, k in enumerate(REF_ORDER))}</ol>
+</div></section>"""
+    page("method.html", "原理 · 视频生成评测", body, "T2V_Eval 核心题库的检查表设计、judge 调用、计分与统计方法")
+
+
+# ---------------------------------------------------------------- 结果
+def dim_chart(s):
+    """Each model's dimension scores with the 95% intervals, horizontal bars."""
+    labels = [("total", "总分"), ("quality", "质量分"), ("adherence", "遵循分")] + [(d, DIM_ZH[d]) for d in DIMS[s]]
+    W, left, right, top, rh = 760, 112, 56, 8, 26
+    bh = 14 / len(MODELS) + 4
+    H = top + rh * len(labels) + 30
+    x0, x1 = left, W - right
+    lo = 40  # axis from 40 to 100
+    sx = lambda v: x0 + (x1 - x0) * (100 * v - lo) / (100 - lo)
+    out = []
+    for g in range(lo, 101, 10):
+        x = x0 + (x1 - x0) * (g - lo) / (100 - lo)
+        out.append(f'<line class="grid" x1="{x:.1f}" x2="{x:.1f}" y1="{top}" y2="{H - 24}"/>'
+                   f'<text x="{x:.1f}" y="{H - 8}" text-anchor="middle">{g}</text>')
+    for i, (k, lab) in enumerate(labels):
+        y = top + rh * i
+        if i == 3:
+            out.append(f'<line class="ref" x1="0" x2="{W}" y1="{y - 1:.1f}" y2="{y - 1:.1f}"/>')
+        out.append(f'<text class="cat{" b" if i < 3 else ""}" x="{left - 10}" y="{y + rh / 2 + 4:.1f}" text-anchor="end">{lab}</text>')
+        for j, m in enumerate(MODELS):
+            mm = main_of(m, s)
+            r = mm["totals"][k] if k in mm["totals"] else mm["dims"].get(k)
+            if not r:
+                continue
+            yb = y + (rh - bh * len(MODELS)) / 2 + j * bh
+            out.append(f'<rect class="{m["cls"]}" x="{x0}" y="{yb:.1f}" width="{max(0, sx(r["score"]) - x0):.1f}" height="{bh - 3:.1f}" rx="2"/>')
+            if r.get("ci"):
+                c0, c1 = r["ci"]
+                ym = yb + (bh - 3) / 2
+                out.append(f'<line class="whisker" x1="{sx(max(c0, lo / 100)):.1f}" x2="{sx(c1):.1f}" y1="{ym:.1f}" y2="{ym:.1f}"/>'
+                           f'<line class="whisker" x1="{sx(c1):.1f}" x2="{sx(c1):.1f}" y1="{ym - 4:.1f}" y2="{ym + 4:.1f}"/>'
+                           f'<line class="whisker" x1="{sx(max(c0, lo / 100)):.1f}" x2="{sx(max(c0, lo / 100)):.1f}" y1="{ym - 4:.1f}" y2="{ym + 4:.1f}"/>')
+            out.append(f'<text class="val" x="{x1 + 6}" y="{yb + bh / 2 + 2:.1f}">{p1(r["score"])}</text>')
+    legend = "".join(f'<li><i class="{m["cls"]}-bg"></i>{esc(m["name"])}</li>' for m in MODELS)
+    return (f'<svg class="chart" viewBox="0 0 {W} {H}" role="img" aria-label="{SN[s]} 各维度得分与 95% 区间">'
+            + "".join(out) + f'</svg><ul class="legend">{legend}</ul>')
+
+
+def main_table(s):
+    rows = []
+    for k, lab in TOT:
+        rows.append([(f"<b>{lab}</b>", "nw")] + [(f'<b>{p1(main_of(m, s)["totals"][k]["score"])}</b> <span class="sec">{ci1(main_of(m, s)["totals"][k]["ci"])}</span>', "n") for m in MODELS])
+    rows[-1] = (' class="grp"', rows[-1])
+    for d in DIMS[s]:
+        cells = []
+        for m in MODELS:
+            r = main_of(m, s)["dims"][d]
+            cells.append((f'{p1(r["score"])} <span class="sec">{ci1(r["ci"])}</span>', "n"))
+        r0 = main_of(K, s)["dims"][d]
+        rows.append([(DIM_ZH[d], "nw")] + cells + [(f"{r0['prompts']} / {r0['videos']}", "n sec")])
+    head = [("指标", "")] + [(f"{esc(m['name'])} 得分{UP} [95% 区间]", "n") for m in MODELS] + [("题数 / 视频数", "n")]
+    return table(head, [r if isinstance(r, tuple) else ("", r) for r in rows])
+
+
+def heat(s, m):
+    head = [("题", "")] + [(DIM_ZH[d], "c rot") for d in DIMS[s]] + [("总分", "n")]
+    rows = []
+    for pid in sorted(E2[s]):
+        pd = prompt_dims(m, s, pid)
+        cells = []
+        for d in DIMS[s]:
+            x = pd.get(d)
+            cells.append(("–", "c sec") if x is None else (f'<span class="hm" style="--x:{1 - x:.3f}">{100 * x:.0f}</span>', "c"))
+        rows.append([(f'<a href="p/{pid}.html">{pid}</a>', "nw")] + cells + [(p1(prompt_total(m, s, pid)), "n best")])
+    return table(head, rows, cls="heat")
+
+
+def kind_table():
+    rows = []
+    for k, name in KIND:
+        cells = []
+        for s in SUITES:
+            x = K["A"]["suites"][s]["pass_by"].get(f"kind:{k}")
+            cells += [(str(x["n"]) if x else "—", "n sec"), (p1(x["pass"]) if x else "—", "n")]
+        rows.append([(name, "nw")] + cells)
+    rows[-1] = (' class="grp"', rows[-1])
+    for f, name in CAMF:
+        cells = []
+        for s in SUITES:
+            x = K["A"]["suites"][s]["camera"]["pass_by_family"].get(f)
+            cells += [(str(x["n"]) if x else "—", "n sec"), (p1(x["pass"]) if x else "—", "n")]
+        rows.append([(f"镜头要求：{name}", "nw")] + cells)
+    return table([("检查项类型", ""), ("T2V 判定数", "n"), (f"T2V 通过率{UP}", "n"), ("I2V 判定数", "n"),
+                  (f"I2V 通过率{UP}", "n")], rows)
+
+
+def allfail():
+    rows = []
+    for s in SUITES:
+        ids = K["A"]["suites"][s]["all_fail_items"]
+        for n, iid in enumerate(ids):
+            pid = iid.split(".")[0]
+            it = next(i for i in E2[s][pid]["items"] if i["id"] == iid)
+            rows.append((' class="grp"' if n == len(ids) - 1 else "",
+                         [(SN[s] if n == 0 else "", "nw"), (f'<a href="p/{pid}.html">{pid}</a>', "nw"), (DIM_ZH[it["dim"]], "nw"),
+                          (esc(it.get("zh") or it["q"]), ""), (KIND_SHORT[it["kind"]], "nw sec")]))
+    return table([("题库", ""), ("题", ""), ("维度", ""), ("检查项", ""), ("类型", "")], rows)
+
+
+def version_table():
+    rows = []
+    for s in SUITES:
+        ver = K["A"]["suites"][s]["version"]
+        keys = [(k, lab, "totals") for k, lab in TOT] + [(d, DIM_ZH[d], "dims") for d in DIMS[s]]
+        for n, (k, lab, grp) in enumerate(keys):
+            a, b = ver["v1"][grp][k], ver["v2"][grp][k]
+            pr = ver["paired"][grp][k]
+            hit = excl0(pr.get("ci"))
+            rows.append((' class="grp"' if n == len(keys) - 1 else "",
+                         [(SN[s] if n == 0 else "", "nw"), (f"<b>{lab}</b>" if grp == "totals" else lab, "nw"),
+                          (p1(a["score"]), "n"), (p1(b["score"]), "n"),
+                          (f'<span class="{"best" if hit else ""}">{sg(pr["diff"])}</span> <span class="sec">{ci1(pr.get("ci"))}</span>', "n")]))
+    return table([("题库", ""), ("指标", ""), (f"v1{UP}", "n"), (f"v2{UP}", "n"), ("v2 − v1 [95% 区间]", "n")], rows)
+
+
+def spread_chart(s):
+    sp = K["A"]["suites"][s]["spread"]["per_prompt"]
+    pids = sorted(sp, key=lambda p: sum(sp[p]) / 3)
+    W, left, right, top, bottom = 760, 36, 8, 10, 200
+    lo = 0.4
+    sy = lambda v: bottom - (bottom - top) * (v - lo) / (1 - lo)
+    gw = (W - left - right) / len(pids)
+    out = []
+    for g in (40, 50, 60, 70, 80, 90, 100):
+        y = sy(g / 100)
+        out.append(f'<line class="grid" x1="{left}" x2="{W - right}" y1="{y:.1f}" y2="{y:.1f}"/>'
+                   f'<text x="{left - 6}" y="{y + 4:.1f}" text-anchor="end">{g}</text>')
+    vers = {v["p"] + "-" + str(v["s"]): v["ver"] for v in K["D"]["suites"][s]["videos"]}
+    for i, p in enumerate(pids):
+        cx = left + gw * (i + 0.5)
+        mean = sum(sp[p]) / 3
+        out.append(f'<line class="whisker" x1="{cx - gw * 0.3:.1f}" x2="{cx + gw * 0.3:.1f}" y1="{sy(mean):.1f}" y2="{sy(mean):.1f}"/>')
+        for j, v in enumerate(sp[p]):
+            filled = vers[f"{p}-{j}"] == "v2"
+            out.append(f'<circle class="{K["cls"]}{"" if filled else " hollow"}" cx="{cx + (j - 1) * 3:.1f}" cy="{sy(max(v, lo)):.1f}" r="3.6"/>')
+        out.append(f'<a href="p/{p}.html"><text class="tick" x="{cx:.1f}" y="{bottom + 16}" text-anchor="middle">{p}</text></a>')
+    return (f'<svg class="chart" viewBox="0 0 {W} {bottom + 24}" role="img" aria-label="{SN[s]} 每题 3 个视频的总分">'
+            + "".join(out) + "</svg>")
+
+
+def cost_table():
+    rows = []
+    for s in SUITES:
+        a = K["A"]["suites"][s]
+        k, j = a["kling"], a["judge"]
+        rows.append([(SN[s], "nw"), (str(k["videos"]), "n"), (f"{k['units']:.0f}", "n"), (f"{k['units']:.0f} 元", "n"),
+                     (f"{k['sec']['median']:.0f} 秒 <span class='sec'>[{k['sec']['q1']:.0f}, {k['sec']['q3']:.0f}]</span>", "n"),
+                     (f"{k['sec']['max']:.0f} 秒", "n"), (str(j["calls"]), "n"),
+                     (f"{100 * j['cache_hit'] / j['prompt_tokens']:.1f}%", "n"), (f"${j['cost']:.3f}", "n"),
+                     (f"{j['sec']['median']:.1f} 秒", "n")])
+    return table([("题库", ""), ("视频数", "n"), ("计费单位", "n"), ("生成费用 ↓", "n"), ("生成时间中位数 ↓ [四分位]", "n"),
+                  ("最长 ↓", "n"), ("judge 调用", "n"), ("缓存命中", "n"), ("judge 费用 ↓", "n"), ("单次调用中位数 ↓", "n")], rows)
+
+
+def results():
+    claims = table([("厂商声称", ""), ("本站的对应观测", ""), ("判定", "")], [
+        [("大幅度动态与复杂运镜稳定流畅，高速运动与大幅镜头运动中保持画面稳定", ""),
+         (f"高运动幅度题目的运动质量为 {KN['TVmotionlvlhigh']}（T2V）与 {KN['IVmotionlvlhigh']}（I2V），时序一致性为 {KN['TVtemporallvlhigh']} 与 {KN['IVtemporallvlhigh']}，与全部题目的水平相当", ""), ("一致，可归因", "nw")],
+        [("智能分镜默认开启，模型自行组织镜头", ""),
+         (f"不要求一镜到底时，{KN['TVvisvone']}/{KN['TVnvone']} 个 T2V 视频出现了切镜；提示词要求一镜到底后为 {KN['TVvisvtwo']}/{KN['TVnvtwo']}", ""), ("一致，可归因", "nw")],
+        [("对镜头运动与多镜头调度的理解进一步增强", ""),
+         (f"相对上一代的改进；本站测得镜头项通过 {KN['TVkindcamera']}%（T2V）与 {KN['IVkindcamera']}%（I2V）", ""), ("无法检验", "nw")],
+        [("提示词理解进阶", ""), (f"相对上一代的改进；T2V 遵循分 {KN['TVadherence']}、I2V 遵循分 {KN['IVadherence']}", ""), ("无法检验", "nw")],
+        [("画面真实感与人物表现进一步提升", ""), ("相对上一代的改进", ""), ("无法检验", "nw")],
+        [("30 秒原生直出；全能参考与多关键帧；音频与口型同步；4K 与 HDR；多语种文字生成", ""),
+         ("只生成了 720p、10 秒、单张首帧的视频，judge 只看画面", ""), ("超出测量范围", "nw")],
+        [("—", ""), (f"I2V 的文本要求的变化只有 {KN['IVtextchange']}，低运动幅度题的小幅运动项只通过 {KN['IVgensmall']}%；顺序项只通过 {KN['TVkindorder']}% 与 {KN['IVkindorder']}%", ""), ("无对应声称", "nw")],
+    ])
+    t02_v1 = next(v for v in VID[K["id"], "t2v", "t02"] if v["ver"] == "v1")
+    t02_v2 = VID[K["id"], "t2v", "t02"][0]
+    pair = f"""<div class="vgrid two">
+<div class="vcard">{video_tag(K, "t2v", t02_v1["v"])}<p class="vcap"><b>t02 · v1 提示词</b> 从全景切到特写再切回</p></div>
+<div class="vcard">{video_tag(K, "t2v", t02_v2["v"])}<p class="vcap"><b>t02 · v2 提示词</b> 末尾加上 “One continuous shot, no cuts.”，一镜到底</p></div>
+</div>"""
+    T, I = main_of(K, "t2v")["totals"], main_of(K, "i2v")["totals"]
+    body = f"""<section class="hero small"><div class="wrap">
+<h1>结果</h1>
+<p class="lead">{esc(K['name'])} 在核心题库上的得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。</p>
+<div class="ctas"><a class="more" href="{K['pdf']}">技术报告（PDF）</a></div>
+</div></section>
+<section class="section tight" id="main"><div class="wrap">
+<h2>得分</h2>
+<p class="sub">{esc(K['name'])} 的 T2V 总分为 {KN['TVtotal']}（95% 区间 [{KN['TVtotalCI']}]），I2V 为 {KN['IVtotal']}（[{KN['IVtotalCI']}]）。T2V 的质量分与遵循分接近，I2V 的遵循分低于质量分。</p>
+<div class="tiles three">
+<div class="card"><p class="k">T2V 总分</p><p class="v">{p1(T['total']['score'])}</p><p>质量分 {p1(T['quality']['score'])}，遵循分 {p1(T['adherence']['score'])}</p></div>
+<div class="card"><p class="k">I2V 总分</p><p class="v">{p1(I['total']['score'])}</p><p>质量分 {p1(I['quality']['score'])}，遵循分 {p1(I['adherence']['score'])}</p></div>
+<div class="card"><p class="k">最低的维度</p><p class="v">{KN['IVtextchange']}</p><p>I2V 的文本要求的变化，区间 [{KN['IVtextchangeCI']}]</p></div>
+</div>
+<h3>文生视频（T2V）</h3>
+{dim_chart("t2v")}
+{main_table("t2v")}
+<h3>图生视频（I2V）</h3>
+{dim_chart("i2v")}
+{main_table("i2v")}
+<p class="note">{LEGEND}。得分为百分制（通过的检查项占比 × 100），方括号内为按提示词聚类 bootstrap 的 95% 区间（B = 2000）。题数与视频数只表示规模。时序一致性在两套题库上都在 96 以上，T2V 的属性绑定为 {KN['TVattribute']}；动作与事件、镜头与风格以及 I2V 的文本要求的变化区间较宽，失分集中在少数题目上。</p>
+</div></section>
+<section class="section alt" id="prompts"><div class="wrap">
+<h2>逐题得分</h2>
+<p class="sub">每格为该题 3 个视频在该维度得分的平均，颜色越深失分越多；“–”表示该题没有这个维度的检查项。点题号查看视频与逐项判定。</p>
+<h3>文生视频（T2V）</h3>
+{heat("t2v", K)}
+<h3>图生视频（I2V）</h3>
+{heat("i2v", K)}
+</div></section>
+<section class="section" id="kind"><div class="wrap">
+<h2>哪些要求最常做不到</h2>
+<p class="sub">按维度看，失分最多的是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化；单项不通过次数最多的是通用项“每一帧都清晰”，主要来自运动模糊。</p>
+{kind_table()}
+<p class="note">判定数 = 检查项 × 视频，只表示规模；通过率为通过的判定占比（%）{UP}。下半部分是镜头项按要求的运动类型分组的结果。</p>
+<div class="tiles">
+<div class="card"><p class="k">顺序项</p><p class="v">{KN['TVkindorder']}% / {KN['IVkindorder']}%</p><p>T2V / I2V。事件项通过 {KN['TVkindevent']}% 与 {KN['IVkindevent']}%：事件本身常能出现，但多步事件的先后与完成度更难满足。</p></div>
+<div class="card"><p class="k">I2V 的专项</p><p class="v">{KN['IVsrcprompt']}%</p><p>I2V 专项的通过率，通用项为 {KN['IVsrcgeneric']}%；T2V 两者接近（{KN['TVsrcprompt']}% 与 {KN['TVsrcgeneric']}%）。低运动幅度题的小幅运动项只通过 {KN['IVgensmall']}%。</p></div>
+<div class="card"><p class="k">“每一帧都清晰”</p><p class="v">{KN['TVgensharp']}% / {KN['IVgensharp']}%</p><p>T2V / I2V 的通过率。judge 的不通过理由中，T2V 的 {KN['TVsharpfail']} 次全部、I2V 的 {KN['IVsharpfail']} 次中有 {KN['IVsharpblur']} 次提到运动模糊；这一项不区分拍摄中正常的运动模糊与生成缺陷。</p></div>
+<div class="card"><p class="k">镜头运动</p><p class="v">{KN['TVkindcamera']}% / {KN['IVkindcamera']}%</p><p>T2V / I2V 的镜头项通过率。最弱的是 T2V 的左右摇（{KN['TVcampan']}%）与 I2V 的固定镜头（{KN['IVcamstatic']}%）。</p></div>
+</div>
+<h3>3 个视频都没有通过的检查项</h3>
+{allfail()}
+<p class="note">T2V 共 {KN['TVallfail']} 项（全部 {KN['TVnitems']} 项），I2V 共 {KN['IVallfail']} 项（全部 {KN['IVnitems']} 项）。</p>
+</div></section>
+<section class="section alt" id="cuts"><div class="wrap">
+<h2>“一镜到底”这句话改变了什么</h2>
+<p class="sub">{esc(K['name'])} 默认开启智能分镜，接口没有开关。{cuts_line()}</p>
+{pair}
+<p>我们用三种方式检查切镜：检查表的时序项“相邻帧之间没有突然跳变、切镜或换场景”，帧差检测器，以及对任一方式标出的视频逐帧查看。逐帧查看确认 v1 的 T2V 视频中有 {KN['TVvisvone']} 个（t02、t10、t14）从全景切到特写再切回，其余被标出的视频都不是切镜。judge 没有判出任何 v2 视频；帧差检测器只标出 t12 的 1 个 v2 视频，逐帧查看为人物掠过镜头，不是切镜。</p>
+<p><b>两版提示词的得分差大多在抽样波动的范围内。</b>v2 与 v1 的总分之差在 T2V 上为 {KN['TVdifftotal']}（[{KN['TVdifftotalCI']}]），在 I2V 上为 {KN['IVdifftotal']}（[{KN['IVdifftotalCI']}]），区间都包含 0。两套题库共 {KN['cin']} 个配对差值中，只有 T2V 的遵循分与镜头与风格这 {KN['ciexcl']} 个的区间不含 0（表中加粗）。按题的符号检验也不显著：T2V 有 {KN['TVsignbetter']} 题 v2 更好、{KN['TVsignworse']} 题更差、{KN['TVsignties']} 题持平（p = {KN['TVsignp']}），I2V 为 {KN['IVsignbetter']}、{KN['IVsignworse']}、{KN['IVsignties']}（p = {KN['IVsignp']}）。</p>
+{version_table()}
+<p class="note">v1 为每题的样本 2（20 个视频），v2 为样本 0 与 1（40 个视频）；两版使用同一份检查表，同一提示词在两组中使用同一组 bootstrap 权重。{LEGEND}。</p>
+</div></section>
+<section class="section" id="spread"><div class="wrap">
+<h2>同一提示词的三个视频差多少</h2>
+<p class="sub">两个 v2 视频的总分相差中位数为 {KN['TVabsdiffvtwo']} 分（T2V）与 {KN['IVabsdiffvtwo']} 分（I2V）；只看这两个视频，组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}。</p>
+<h3>文生视频（T2V） · ICC(1) = {KN['TVicc']}</h3>
+{spread_chart("t2v")}
+<h3>图生视频（I2V） · ICC(1) = {KN['IVicc']}</h3>
+{spread_chart("i2v")}
+<ul class="legend"><li><i class="{K['cls']}-bg round"></i>v2 提示词的两个视频</li><li><i class="hollow-bg round"></i>v1 提示词的视频</li><li><i class="line"></i>3 个视频的平均</li></ul>
+<p class="note">每列为一道题，按 3 个视频的平均排序。三个视频的极差中位数为 {KN['TVrangemed']} 与 {KN['IVrangemed']} 分，最大为 {KN['TVrangemax']} 分（{KN['TVrangemaxp']}）与 {KN['IVrangemax']} 分（{KN['IVrangemaxp']}）；{KN['TVunanimous']}% 与 {KN['IVunanimous']}% 的检查项在三个视频上结果相同。每个检查项只有一次 judge 判断，这里的差别既包含视频本身的不同，也包含 judge 对相近画面判断的不一致。维度之间按视频计算的相关绝对值最大为 {KN['TVcorrmax']}（T2V，{KN['TVcorrmaxa']}与{KN['TVcorrmaxb']}）与 {KN['IVcorrmax']}（I2V，{KN['IVcorrmaxa']}与{KN['IVcorrmaxb']}），都低于 0.8 的合并阈值。</p>
+</div></section>
+<section class="section alt" id="claims"><div class="wrap">
+<h2>厂商的声称与观测</h2>
+<p class="sub">在能测量的范围内，{esc(K['name'])} 关于大幅运动稳定的声称与观测一致，默认智能分镜带来的切镜与其文档一致；多步事件的完成与先后顺序、I2V 中提示词要求的小幅变化是厂商没有提到的短板。</p>
+{claims}
+<p class="note">“一致，可归因”只表示观测上的一致，不是因果：无法确定某个结果来自哪一项技术改进。声称的出处见技术报告。</p>
+</div></section>
+<section class="section" id="cost"><div class="wrap">
+<h2>成本与效率</h2>
+<p class="sub">评测的成本几乎全部在生成：{KN['videos']} 个视频按官方价计 {KN['klingcny']} 元，judge 评分约 {KN['jcostcny']} 元（${KN['jcost']}，{KN['calls']} 次调用）。</p>
+{cost_table()}
+<p class="note">↓ 越低越好。{esc(K['price'])}；生成时间为任务从创建到完成的时间，含平台排队。judge 费用按 DeepSeek 官方美元闲时价计算；同一视频的各次调用共享前缀，缓存命中使输入费用降到不命中时的一小部分。</p>
+<h3>局限性</h3>
+<ul class="list">
+<li><b>judge 误差不在区间内。</b>所有分数来自一个 judge 模型的单次判断；区间只反映题目抽样带来的变化，也没有用人工标注对照 judge 的判断。</li>
+<li><b>题目数量有限。</b>每套题库 20 道题，部分维度的区间宽于 20 个百分点。</li>
+<li><b>两版提示词混合。</b>{esc(K['name'])} 每道题的第 3 个视频用 v1 提示词，主要结果合并了两版。</li>
+<li><b>judge 只看 16 帧。</b>相邻两帧相隔约 {KN['framegap']} 秒，更短的事件与闪烁不在它的输入中。</li>
+<li><b>设置范围。</b>只评测了 720p、10 秒、SDR 的视频；音频、更长时长、多参考生成与编辑不在范围内。</li>
+</ul>
+</div></section>"""
+    page("results.html", "结果 · 视频生成评测", body,
+         f"{K['name']} 在 T2V_Eval 核心题库上的得分（T2V {KN['TVtotal']}，I2V {KN['IVtotal']}）、逐题得分、检查项类型、一镜到底、同题差异与成本")
+
+
+# ---------------------------------------------------------------- assets, data
+ICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1d1d1f"/>'
+        '<path d="M12.5 9.5v13l10.5-6.5z" fill="#f5f5f7" stroke="#f5f5f7" stroke-width="1.6" stroke-linejoin="round"/></svg>')
+
+
+def assets():
+    a = os.path.join(OUT, "assets")
+    shutil.rmtree(a, ignore_errors=True)
+    os.makedirs(a)
+    for name in ("style.css", "app.js"):
+        shutil.copy(os.path.join(HERE, "assets", name), a)
+    open(os.path.join(a, "icon.svg"), "w").write(ICON)
+
+
+def data(prompt_rows):
+    models = []
+    for m in MODELS:
+        models.append({
+            "id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "evaluated": m["date"],
+            "settings": m["settings"], "sampling": m["sampling"], "report": m["pdf"],
+            "scores": {s: {"totals": main_of(m, s)["totals"], "dims": main_of(m, s)["dims"]} for s in SUITES},
+            "videos": [{"suite": s, "prompt": pid, "sample": v["s"], "prompt_version": v["ver"],
+                        "file": media(m, s, v["v"], "mp4"), "total": v["total"], "dims": v["dims"], "items": v["items"]}
+                       for s, pid in ORDER for v in VID[m["id"], s, pid]],
+        })
+    out = {"date": DATE, "benchmark": "T2V_Eval core suites: 20 T2V + 20 I2V prompts with itemized yes/no checklists",
+           "judge": "DeepSeek Flash V4.1-1017 (deepseek-flash), 16 frames, one call per dimension; camera items by CoTracker + RANSAC",
+           "scoring": "video dim score = share of passed items; dim score = mean over videos; total = mean over dims; 95% CI = prompt-clustered Poisson bootstrap, B=2000, seed 0",
+           "prompts": prompt_rows, "models": models}
+    os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
+    json.dump(out, open(os.path.join(OUT, "data", "results.json"), "w"), ensure_ascii=False, indent=1)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for d in ("p", "data"):
+        shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
+    assets()
+    method()  # first: it numbers the references
+    index()
+    prompts()
+    results()
+    rows = [prompt_page(i, s, pid) for i, (s, pid) in enumerate(ORDER)]
+    data(rows)
+    for m in MODELS:
+        shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
+    open(os.path.join(OUT, ".nojekyll"), "w").close()
+    if MISSING:
+        print(f"missing media: {len(MISSING)}, e.g. {MISSING[:3]}", file=sys.stderr)
+    print("pages:", 4 + len(rows), "->", OUT)
+    return 1 if MISSING else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
