@@ -23,6 +23,7 @@ import judge_report  # noqa: E402
 import stats  # noqa: E402
 
 CV = json.load(open(os.path.join(ROOT, "claude_verdicts.json")))
+DSV = json.load(open(os.path.join(ROOT, "deepseek_verdicts.json")))  # MAGI-2 under the DeepSeek judge (server_collect_ds.py)
 PASSES = CV["passes"]  # {"A": {...}, "B": {...}}
 KD = json.load(open(os.path.join(REPO, "reports", "2026-12-02_kling-4.0_core_technical_report", "paper_data.json")))
 SUITES = ["t2v", "i2v"]
@@ -123,6 +124,32 @@ for s in SUITES:
     res["vs_deepseek"] = {k: agreement(s, pids, v[k]["kling-4.0"], kds) for k in PASSES}
     if len(PASSES) > 1:
         res["self"] = {m: agreement(s, pids, v["A"][m], v["B"][m]) for m in MODELS}
+    # DeepSeek judge (the Kling technical report's judge, same settings hash) for both models
+    mds = {p: DSV["items"][f"magi-2/{s}/{p}"] for p in pids}
+    k01 = [(x["p"], dim_scores(s, x["p"], x["items"])) for x in KD["suites"][s]["videos"] if x["s"] in (0, 1) and x["p"] in pids]
+    cm = clusters([(p, dim_scores(s, p, mds[p])) for p in pids])
+    per_m = {p: total_of(s, dim_scores(s, p, mds[p])) for p in pids}
+    per_k = {p: total_of(s, dim_scores(s, p, kds[p])) for p in pids}
+    diffs = [per_m[p] - per_k[p] for p in pids]
+    pos, neg = sum(d > TIE for d in diffs), sum(d < -TIE for d in diffs)
+    kinds = {}
+    for m, src in (("magi-2", mds), ("kling-4.0", kds)):
+        c = collections.Counter()
+        for p in pids:
+            for iid, x in src[p].items():
+                if x is not None and iid in KIND[s]:
+                    c[KIND[s][iid]["kind"], x] += 1
+        kinds[m] = {kd: {"n": c[kd, 1] + c[kd, 0], "pass": c[kd, 1] / (c[kd, 1] + c[kd, 0])}
+                    for kd in ("judge", "event", "order", "count", "camera") if c[kd, 1] + c[kd, 0]}
+    res["deepseek"] = {"magi": summarize(s, cm), "kling": res["kling_deepseek"],
+                       "paired": stats.paired(cds, cm, fn),  # magi - kling (sample 0)
+                       "paired_s01": stats.paired(clusters(k01), cm, fn),  # magi - kling's two v2 samples
+                       "kling_s01": summarize(s, clusters(k01)),
+                       "per_prompt": {"magi-2": per_m, "kling-4.0": per_k}, "kinds": kinds,
+                       "sign": {"magi_better": pos, "kling_better": neg, "ties": len(diffs) - pos - neg,
+                                "p": binomtest(pos, pos + neg, 0.5).pvalue if pos + neg else 1.0},
+                       "status": DSV["status"][s]}
+    res["claude_vs_deepseek_magi"] = {k: agreement(s, pids, v[k]["magi-2"], mds) for k in PASSES}
     # camera items are tool-measured: their share of the total difference
     cam = {m: [x for p in pids for iid, x in v["B"][m][p].items() if KIND[s][iid]["kind"] == "camera"] for m in MODELS}
     res["camera"] = {m: {"n": len(cam[m]), "pass": sum(cam[m])} for m in MODELS}
@@ -136,5 +163,8 @@ for s in SUITES:
         print(s, k, {m: round(100 * b["claude"][m]["totals"]["total"]["score"], 1) for m in MODELS},
               "diff", round(100 * b["paired"]["totals"]["total"]["diff"], 1), b["paired"]["totals"]["total"]["ci"],
               "sign", b["sign"])
+    dd = r["deepseek"]
+    print(s, "DeepSeek", round(100 * dd["magi"]["totals"]["total"]["score"], 1), "vs", round(100 * dd["kling"]["totals"]["total"]["score"], 1),
+          "diff", round(100 * dd["paired"]["totals"]["total"]["diff"], 1), dd["paired"]["totals"]["total"]["ci"], dd["sign"])
     print(s, "vs deepseek", {k: round(100 * x["agree"], 1) for k, x in r["vs_deepseek"].items()},
           "self", {m: round(100 * x["agree"], 1) for m, x in r.get("self", {}).items()})
