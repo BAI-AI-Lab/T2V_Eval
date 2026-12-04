@@ -221,7 +221,7 @@ MISSING = []
 
 def need(path):
     """path relative to the folder of the shared files, checked to exist, returned relative to <out>."""
-    if not os.path.exists(os.path.normpath(os.path.join(OUT, SHARED, path))):  # normpath: <out> may not exist yet
+    if not os.path.exists(os.path.normpath(os.path.join(OUT, SHARED, path))):
         MISSING.append(path)
     return SHARED + path
 
@@ -317,7 +317,7 @@ def page(path, title_, body, desc):
     cta = ' class="cta"' if THEME == "bai" else ""
     links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}{cta if t == "报告" else ""}>{t}</a></li>'
                     for h, t in NAV)
-    alt = (f'<p>另一种版式：<a href="{up}{ALT}">{"Apple 风格版式" if THEME == "bai" else "BAI 版式"}</a></p>' if ALT else "")
+    alt = f'<p>另一种版式：<a href="{up}{ALT}">BAI 版式</a></p>' if ALT else ""  # the BAI footer has its own link
     if THEME == "bai":
         brand = ('<span class="mark">AI</span><span class="name">BAI AI Lab<em>视频生成评测 · VIDEO BENCH</em></span>')
         foot = f"""<footer class="ft"><div class="wrap">
@@ -985,7 +985,8 @@ def main():
         data(rows)
         open(os.path.join(OUT, ".nojekyll"), "w").close()
     if MISSING:
-        print(f"missing files: {len(MISSING)}, e.g. {MISSING[:3]}", file=sys.stderr)
+        miss = list(dict.fromkeys(MISSING))
+        print(f"missing files: {len(miss)}, e.g. {miss[:3]}", file=sys.stderr)
     print("pages:", 4 + len(rows), "->", OUT)
     return 1 if MISSING else 0
 

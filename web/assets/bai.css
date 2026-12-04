@@ -497,7 +497,7 @@ h2.mt { margin-top: 0; }
 .alt .card { background: var(--card); }
 .tiles .card { counter-increment: tile; }
 .tiles .card::after { content: counter(tile, decimal-leading-zero); position: absolute; top: 18px; right: 24px; font-family: var(--mono);
-  font-size: 42px; font-weight: 700; color: rgba(38, 73, 118, 0.09); line-height: 1; }
+  font-size: clamp(26px, 3.2vw, 36px); font-weight: 700; color: rgba(38, 73, 118, 0.09); line-height: 1; }  /* below the H1 too */
 .tiles .card::before { content: ""; display: block; width: 44px; height: 4px; border-radius: 4px; margin-bottom: 18px;
   background: linear-gradient(90deg, var(--navy-700) 0 70%, var(--red) 70% 100%); }
 a.card:hover { color: var(--text); transform: translateY(-6px); box-shadow: 0 22px 48px -18px rgba(0, 30, 66, 0.28); border-color: rgba(38, 73, 118, 0.32); }

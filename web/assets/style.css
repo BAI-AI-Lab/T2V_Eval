@@ -397,11 +397,11 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
   background: color-mix(in srgb, var(--bad) calc(var(--x) * 85%), transparent); }
 
 @media (max-width: 1068px) {
-  .hero.small h1 { font-size: 40px; }
+  .hero.small h1 { font-size: 44px; }  /* above h2 (40) */
 }
 @media (max-width: 734px) {
   .hero.small { padding: 44px 0 12px; }
-  .hero.small h1 { font-size: 32px; }
+  .hero.small h1 { font-size: 34px; }  /* above h2 (32) */
   .hero.small .lead { font-size: 17px; }
   .tiles.three { grid-template-columns: 1fr; }
   .mcard { padding: 24px 20px 20px; }

@@ -21,7 +21,7 @@ python3 web/build.py <网站仓库目录> --theme bai --alt classic/index.html
 python3 web/build.py <网站仓库目录>/classic --shared ../ --alt ../index.html
 ```
 
-两种版式内容相同。主页是 BAI 版式（BAI Capital AI Lab 门户的藏青到绯红渐变、红色强调、编号卡片与深色页脚，`assets/bai.css`，只有浅色）；Apple 风格版式在 `classic/`（`assets/style.css`，与 coding-eval 一致，支持深色模式）。`--shared ../` 让 `classic/` 的页面直接用根目录的视频、图片、`data/results.json` 与报告 PDF，不再复制一份；`--alt` 在页脚互相链接。网站仓库的 `bai/index.html` 只是把旧地址转到主页。两种版式中，H1 下面的文字在任何宽度下都不大于 H1。
+两种版式内容相同。主页是 BAI 版式（BAI Capital AI Lab 门户的藏青到绯红渐变、红色强调、编号卡片与深色页脚，`assets/bai.css`，只有浅色）；Apple 风格版式在 `classic/`（`assets/style.css`，与 coding-eval 一致，支持深色模式）。`--shared ../` 让 `classic/` 的页面直接用根目录的视频、图片、`data/results.json` 与报告 PDF，不再复制一份；`--alt` 在页脚互相链接。网站仓库的 `bai/index.html` 只是把旧地址转到主页。两种版式中，H1 下面的文字（含卡片上的装饰编号）在任何宽度下都小于 H1。
 
 `build.py` 只读模型报告目录里的 `analysis.json`、`paper_data.json`、`tables/numbers.tex` 与 `main.pdf`（由该报告的 `build.sh` 生成，和 PDF 用同一份数字），以及 `batch/datasets/core_{t2v,i2v}_v{1,2}.json` 里的提示词与检查项；每个视频的维度分用 `batch/judge_report.py` 计算，并与 `analysis.json` 逐题核对。缺视频或封面时会列出并以退出码 1 结束。`v/` 与 `img/` 不在本仓库（`*.mp4` 被忽略），只在网站仓库里，生成时不会删除。
 
