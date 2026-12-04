@@ -232,7 +232,14 @@ def kick(en):
 
 
 def pdf(m):
-    return SHARED + m["pdf"]
+    return need(m["pdf"])
+
+
+def shared_link(path):
+    """data/results.json and the like: written by this build at the root, so checked only when using another's."""
+    if SHARED and not os.path.exists(os.path.join(OUT, SHARED, path)):
+        MISSING.append(path)
+    return SHARED + path
 
 
 def tags(s, e):
@@ -307,7 +314,8 @@ NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "�
 def page(path, title_, body, desc):
     up = "../" * path.count("/")
     cur = ' aria-current="page"'
-    links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}{' class="cta"' if THEME == "bai" and t == "报告" else ""}>{t}</a></li>'
+    cta = ' class="cta"' if THEME == "bai" else ""
+    links = "".join(f'<li><a href="{up}{h}"{cur if h == path else ""}{cta if t == "报告" else ""}>{t}</a></li>'
                     for h, t in NAV)
     alt = (f'<p>另一种版式：<a href="{up}{ALT}">{"标准版式" if THEME == "bai" else "BAI 版式"}</a></p>' if ALT else "")
     if THEME == "bai":
@@ -317,7 +325,7 @@ def page(path, title_, body, desc):
 <div class="ft-brand"><a class="brand" href="{up}index.html">{brand}</a>
 <p class="ft-slogan">逐项检查表评测视频生成模型<br><i>Itemized checklists · per-item verdicts · prompt-clustered intervals</i></p></div>
 <div class="ft-col"><h4>页面</h4>{''.join(f'<a href="{up}{h}">{t}</a>' for h, t in NAV)}</div>
-<div class="ft-col"><h4>数据与代码</h4><a href="{up}{SHARED}data/results.json">data/results.json</a><a href="{REPO_URL}">T2V_Eval</a>{f'<a href="{up}{ALT}">标准版式</a>' if ALT else ''}</div>
+<div class="ft-col"><h4>数据与代码</h4><a href="{up}{shared_link("data/results.json")}">data/results.json</a><a href="{REPO_URL}">T2V_Eval</a>{f'<a href="{up}{ALT}">标准版式</a>' if ALT else ''}</div>
 </div>
 <div class="ft-bottom">
 <p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
@@ -329,7 +337,7 @@ def page(path, title_, body, desc):
         foot = f"""<footer><div class="wrap">
 <p>BAI AI Lab 视频生成评测 · 数据截至 {DATE}</p>
 <p>题库、生成与评分用 <a href="{REPO_URL}">T2V_Eval</a>。视频由被测模型的官方 API 生成，本站播放的是 480p 压缩副本；I2V 输入图取自 VBench-I2V 图集（据其<a href="https://github.com/Vchitect/VBench/tree/master/vbench2_beta_i2v">说明</a>，原图来自 Pexels 与 Pixabay）。</p>
-<p>全部数据：<a href="{up}{SHARED}data/results.json">data/results.json</a></p>
+<p>全部数据：<a href="{up}{shared_link("data/results.json")}">data/results.json</a></p>
 {alt}<p>如有任何问题，联系 <a href="https://alberthx86.github.io/" target="_blank" rel="noopener">Albert Huang</a>。</p>
 </div></footer>"""
     doc = f"""<!doctype html>
@@ -568,7 +576,7 @@ def prompt_page(i, s, pid):
     pager = (f'<a href="{prev_}.html">‹ {prev_}</a>' if prev_ else "<span></span>") + \
         (f'<a href="{next_}.html">{next_} ›</a>' if next_ else "<span></span>")
     body = f"""<section class="section tight"><div class="wrap">
-{kick(f"Prompt {pid} · {SL[s]}")}<p class="crumb"><a href="../prompts.html">题目</a> › {SL[s]} › {pid}</p>
+{kick(f'Prompt <span class="id">{pid}</span> · {SL[s]}')}<p class="crumb"><a href="../prompts.html">题目</a> › {SL[s]} › {pid}</p>
 <h1 class="ptitle">{pid}</h1>
 <p class="meta">{' · '.join(esc(t) for t in tags(s, e))}</p>
 <p class="summary">{esc(e['prompt_zh'])}</p>
@@ -957,6 +965,11 @@ def data(prompt_rows):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    if not SHARED:
+        for m in MODELS:
+            shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
+    if ALT and SHARED and not os.path.exists(os.path.join(OUT, ALT)):
+        MISSING.append(ALT)
     for d in ("p",) if SHARED else ("p", "data"):
         shutil.rmtree(os.path.join(OUT, d), ignore_errors=True)
     assets()
@@ -967,11 +980,9 @@ def main():
     rows = [prompt_page(i, s, pid) for i, (s, pid) in enumerate(ORDER)]
     if not SHARED:  # a theme in a subfolder uses the root's data, PDFs and media
         data(rows)
-        for m in MODELS:
-            shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
         open(os.path.join(OUT, ".nojekyll"), "w").close()
     if MISSING:
-        print(f"missing media: {len(MISSING)}, e.g. {MISSING[:3]}", file=sys.stderr)
+        print(f"missing files: {len(MISSING)}, e.g. {MISSING[:3]}", file=sys.stderr)
     print("pages:", 4 + len(rows), "->", OUT)
     return 1 if MISSING else 0
 
