@@ -127,7 +127,7 @@ p { margin: 0 0 16px; }
 .compare.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .model h3 { margin: 12px 0 4px; font-size: 24px; overflow-wrap: anywhere; }
 .model .id { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
-.big { font-size: 56px; font-weight: 600; line-height: 1.07; margin: 28px 0 4px; font-variant-numeric: tabular-nums; }
+.big { font-size: 44px; font-weight: 600; line-height: 1.07; margin: 28px 0 4px; font-variant-numeric: tabular-nums; }
 .cap { font-size: 14px; color: var(--text-2); }
 .specs { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--hairline); }
 /* rows line up across the three columns: each column is a subgrid spanning --rows rows */
@@ -279,6 +279,7 @@ footer a { color: var(--text); }
 
 @media (max-width: 1068px) {
   .hero h1 { font-size: 48px; }
+  .big { font-size: 40px; }
 }
 
 @media (max-width: 734px) {
@@ -400,7 +401,7 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
   .tiles.three { grid-template-columns: 1fr; }
   .mcard { padding: 24px 20px 20px; }
   .mcard .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-  .bigs .big { font-size: 40px; }
+  .bigs .big { font-size: 30px; }
   .vgrid, .vgrid.two { grid-template-columns: 1fr; }
   .vgrid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -501,7 +502,7 @@ h2.mt { margin-top: 0; }
   background: linear-gradient(90deg, var(--navy-700) 0 70%, var(--red) 70% 100%); }
 a.card:hover { color: var(--text); transform: translateY(-6px); box-shadow: 0 22px 48px -18px rgba(0, 30, 66, 0.28); border-color: rgba(38, 73, 118, 0.32); }
 .card .k { color: var(--text-2); letter-spacing: 0.04em; }
-.card .v { color: var(--navy-900); font-family: var(--mono); font-weight: 700; }
+.card .v { color: var(--navy-900); font-family: var(--mono); font-weight: 700; font-size: clamp(26px, 3.2vw, 36px); }  /* below the subpage H1: clamp(32px, 4.4vw, 48px) */
 .card.wide { background: var(--grad-brand-dark); color: rgba(226, 236, 248, 0.9); border: 0; }
 .card.wide::after { color: rgba(255, 255, 255, 0.08); }
 .card.wide .k { color: #ff5c77; }
@@ -513,7 +514,7 @@ a.card:hover { color: var(--text); transform: translateY(-6px); box-shadow: 0 22
 .mcard { border: 1px solid var(--hairline); border-radius: var(--radius); box-shadow: 0 22px 48px -28px rgba(0, 30, 66, 0.28); position: relative; overflow: hidden; }
 .mcard::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 4px; background: var(--grad-brand); }
 .mhead h3 { color: var(--navy-900); font-weight: 800; }
-.big { font-family: var(--mono); color: var(--navy-900); font-weight: 700; }
+.big, .bigs .big { font-family: var(--mono); color: var(--navy-900); font-weight: 700; font-size: clamp(28px, 3.6vw, 44px); }  /* below the H1: clamp(34px, 5.4vw, 60px) */
 .specs b { font-family: var(--mono); color: var(--navy-900); }
 .mlinks .more { font-weight: 600; }
 
