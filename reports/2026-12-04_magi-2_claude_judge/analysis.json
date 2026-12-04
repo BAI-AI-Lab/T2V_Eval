@@ -1,0 +1,1366 @@
+{
+ "suites": {
+  "t2v": {
+   "prompts": [
+    "t01",
+    "t02",
+    "t03",
+    "t04",
+    "t05",
+    "t06",
+    "t07",
+    "t08",
+    "t09",
+    "t10"
+   ],
+   "n": 10,
+   "claude": {
+    "magi-2": {
+     "dims": {
+      "visual": {
+       "score": 0.975,
+       "ci": [
+        0.9166666666666666,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "temporal": {
+       "score": 0.9800000000000001,
+       "ci": [
+        0.9333333333333332,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "motion": {
+       "score": 0.9666666666666666,
+       "ci": [
+        0.8888888888888888,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "content": {
+       "score": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "attribute": {
+       "score": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "spatial": {
+       "score": 0.95,
+       "ci": [
+        0.8333333333333334,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "physics": {
+       "score": 0.9,
+       "ci": [
+        0.6666666666666666,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "structure": {
+       "score": 0.9166666666666666,
+       "ci": [
+        0.7915178571428574,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "action": {
+       "score": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "camera_style": {
+       "score": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "prompts": 10
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.9688333333333332,
+       "ci": [
+        0.9328848484848485,
+        0.9958333333333333
+       ]
+      },
+      "quality": {
+       "score": 0.9476666666666667,
+       "ci": [
+        0.8933333333333333,
+        0.9916666666666666
+       ]
+      },
+      "adherence": {
+       "score": 0.99,
+       "ci": [
+        0.9666666666666666,
+        1.0
+       ]
+      }
+     }
+    },
+    "kling-4.0": {
+     "dims": {
+      "visual": {
+       "score": 0.875,
+       "ci": [
+        0.75,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "temporal": {
+       "score": 0.8800000000000001,
+       "ci": [
+        0.7692307692307693,
+        0.9818181818181819
+       ],
+       "prompts": 10
+      },
+      "motion": {
+       "score": 0.9666666666666666,
+       "ci": [
+        0.8888888888888888,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "content": {
+       "score": 0.9,
+       "ci": [
+        0.6666666666666666,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "attribute": {
+       "score": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "spatial": {
+       "score": 0.9,
+       "ci": [
+        0.6666666666666666,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "physics": {
+       "score": 0.8666666666666666,
+       "ci": [
+        0.7142316017316018,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "structure": {
+       "score": 0.7333333333333333,
+       "ci": [
+        0.5606060606060606,
+        0.9092803030303019
+       ],
+       "prompts": 10
+      },
+      "action": {
+       "score": 0.8333333333333334,
+       "ci": [
+        0.636287878787879,
+        1.0
+       ],
+       "prompts": 10
+      },
+      "camera_style": {
+       "score": 0.9,
+       "ci": [
+        0.75,
+        1.0
+       ],
+       "prompts": 10
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.8855000000000001,
+       "ci": [
+        0.8234882575757575,
+        0.9426749999999998
+       ]
+      },
+      "quality": {
+       "score": 0.8643333333333333,
+       "ci": [
+        0.7684764309764309,
+        0.9523839285714285
+       ]
+      },
+      "adherence": {
+       "score": 0.9066666666666666,
+       "ci": [
+        0.8221969696969698,
+        0.9666666666666666
+       ]
+      }
+     }
+    }
+   },
+   "kling_deepseek": {
+    "dims": {
+     "visual": {
+      "score": 0.85,
+      "ci": [
+       0.7083333333333334,
+       0.9688368055555551
+      ],
+      "prompts": 10
+     },
+     "temporal": {
+      "score": 1.0,
+      "ci": [
+       1.0,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "motion": {
+      "score": 0.9333333333333332,
+      "ci": [
+       0.7777777777777777,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "content": {
+      "score": 0.9,
+      "ci": [
+       0.6666666666666666,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "attribute": {
+      "score": 1.0,
+      "ci": [
+       1.0,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "spatial": {
+      "score": 1.0,
+      "ci": [
+       1.0,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "physics": {
+      "score": 0.9166666666666666,
+      "ci": [
+       0.7916666666666666,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "structure": {
+      "score": 0.9166666666666666,
+      "ci": [
+       0.788809523809524,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "action": {
+      "score": 0.8333333333333334,
+      "ci": [
+       0.636287878787879,
+       1.0
+      ],
+      "prompts": 10
+     },
+     "camera_style": {
+      "score": 0.95,
+      "ci": [
+       0.8333333333333334,
+       1.0
+      ],
+      "prompts": 10
+     }
+    },
+    "totals": {
+     "total": {
+      "score": 0.93,
+      "ci": [
+       0.8839136904761905,
+       0.9675
+      ]
+     },
+     "quality": {
+      "score": 0.9233333333333332,
+      "ci": [
+       0.85,
+       0.9744583333333332
+      ]
+     },
+     "adherence": {
+      "score": 0.9366666666666668,
+      "ci": [
+       0.888888888888889,
+       0.980952380952381
+      ]
+     }
+    }
+   },
+   "paired": {
+    "dims": {
+     "visual": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.875,
+      "b": 0.975,
+      "diff": 0.09999999999999998,
+      "ci": [
+       0.0,
+       0.21875
+      ]
+     },
+     "temporal": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.8800000000000001,
+      "b": 0.9800000000000001,
+      "diff": 0.09999999999999998,
+      "ci": [
+       0.0,
+       0.21670454545454537
+      ]
+     },
+     "motion": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9666666666666666,
+      "b": 0.9666666666666666,
+      "diff": 0.0,
+      "ci": [
+       -0.09999999999999998,
+       0.09523809523809534
+      ]
+     },
+     "content": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9,
+      "b": 1.0,
+      "diff": 0.09999999999999998,
+      "ci": [
+       0.0,
+       0.33333333333333337
+      ]
+     },
+     "attribute": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "spatial": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9,
+      "b": 0.95,
+      "diff": 0.04999999999999993,
+      "ci": [
+       -0.15009615384615368,
+       0.30000000000000004
+      ]
+     },
+     "physics": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.8666666666666666,
+      "b": 0.9,
+      "diff": 0.03333333333333344,
+      "ci": [
+       -0.125,
+       0.19696969696969713
+      ]
+     },
+     "structure": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.7333333333333333,
+      "b": 0.9166666666666666,
+      "diff": 0.18333333333333335,
+      "ci": [
+       0.0,
+       0.3484848484848485
+      ]
+     },
+     "action": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 1.0,
+      "diff": 0.16666666666666663,
+      "ci": [
+       0.0,
+       0.3637121212121208
+      ]
+     },
+     "camera_style": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9,
+      "b": 1.0,
+      "diff": 0.09999999999999998,
+      "ci": [
+       0.0,
+       0.25
+      ]
+     }
+    },
+    "totals": {
+     "total": {
+      "a": 0.8855000000000001,
+      "b": 0.9688333333333332,
+      "diff": 0.08333333333333315,
+      "ci": [
+       0.02332291666666667,
+       0.15667447916666669
+      ]
+     },
+     "quality": {
+      "a": 0.8643333333333333,
+      "b": 0.9476666666666667,
+      "diff": 0.08333333333333337,
+      "ci": [
+       -0.004556818181818137,
+       0.18912445887445853
+      ]
+     },
+     "adherence": {
+      "a": 0.9066666666666666,
+      "b": 0.99,
+      "diff": 0.08333333333333337,
+      "ci": [
+       0.025000000000000022,
+       0.1667361111111108
+      ]
+     }
+    }
+   },
+   "judges": {
+    "dims": {
+     "visual": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.85,
+      "b": 0.875,
+      "diff": 0.025000000000000022,
+      "ci": [
+       -0.1071428571428571,
+       0.1785714285714286
+      ]
+     },
+     "temporal": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 0.8800000000000001,
+      "diff": -0.11999999999999988,
+      "ci": [
+       -0.23076923076923073,
+       -0.018181818181818077
+      ]
+     },
+     "motion": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9333333333333332,
+      "b": 0.9666666666666666,
+      "diff": 0.033333333333333326,
+      "ci": [
+       -0.09523809523809523,
+       0.20833333333333326
+      ]
+     },
+     "content": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9,
+      "b": 0.9,
+      "diff": 0.0,
+      "ci": [
+       -0.2857142857142857,
+       0.30000000000000004
+      ]
+     },
+     "attribute": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "spatial": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 0.9,
+      "diff": -0.09999999999999998,
+      "ci": [
+       -0.33333333333333337,
+       0.0
+      ]
+     },
+     "physics": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9166666666666666,
+      "b": 0.8666666666666666,
+      "diff": -0.050000000000000044,
+      "ci": [
+       -0.16666666666666663,
+       0.0
+      ]
+     },
+     "structure": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.9166666666666666,
+      "b": 0.7333333333333333,
+      "diff": -0.18333333333333335,
+      "ci": [
+       -0.33333333333333337,
+       -0.03694444444444478
+      ]
+     },
+     "action": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 0.8333333333333334,
+      "diff": 0.0,
+      "ci": [
+       0.0,
+       0.0
+      ]
+     },
+     "camera_style": {
+      "prompts_a": 10,
+      "prompts_b": 10,
+      "prompts_shared": 10,
+      "shared_only": false,
+      "a": 0.95,
+      "b": 0.9,
+      "diff": -0.04999999999999993,
+      "ci": [
+       -0.16666666666666663,
+       0.0
+      ]
+     }
+    },
+    "totals": {
+     "total": {
+      "a": 0.93,
+      "b": 0.8855000000000001,
+      "diff": -0.044499999999999984,
+      "ci": [
+       -0.12715151515151504,
+       0.031213068181817995
+      ]
+     },
+     "quality": {
+      "a": 0.9233333333333332,
+      "b": 0.8643333333333333,
+      "diff": -0.05899999999999994,
+      "ci": [
+       -0.16243655303030305,
+       0.038576839826839814
+      ]
+     },
+     "adherence": {
+      "a": 0.9366666666666668,
+      "b": 0.9066666666666666,
+      "diff": -0.030000000000000138,
+      "ci": [
+       -0.13001923076923086,
+       0.050000000000000044
+      ]
+     }
+    }
+   },
+   "per_prompt": {
+    "magi-2": {
+     "t01": 0.9666666666666666,
+     "t02": 1.0,
+     "t03": 0.905,
+     "t04": 1.0,
+     "t05": 1.0,
+     "t06": 1.0,
+     "t07": 0.9666666666666666,
+     "t08": 1.0,
+     "t09": 1.0,
+     "t10": 0.85
+    },
+    "kling-4.0": {
+     "t01": 0.9133333333333333,
+     "t02": 0.7766666666666666,
+     "t03": 0.8800000000000001,
+     "t04": 0.95,
+     "t05": 0.6849999999999999,
+     "t06": 0.95,
+     "t07": 0.8666666666666666,
+     "t08": 1.0,
+     "t09": 0.95,
+     "t10": 0.8833333333333334
+    },
+    "kling-4.0@deepseek": {
+     "t01": 0.9666666666666666,
+     "t02": 0.95,
+     "t03": 0.975,
+     "t04": 0.9,
+     "t05": 1.0,
+     "t06": 0.95,
+     "t07": 0.8,
+     "t08": 0.9,
+     "t09": 1.0,
+     "t10": 0.8583333333333334
+    }
+   },
+   "sign": {
+    "magi_better": 8,
+    "kling_better": 1,
+    "ties": 1,
+    "p": 0.0390625
+   },
+   "agreement": {
+    "items": 241,
+    "agree": 0.9045643153526971,
+    "kappa": 0.4397048418073389,
+    "claude_pass_rate": 0.8838174273858921,
+    "deepseek_pass_rate": 0.9294605809128631,
+    "claude_fail_deepseek_pass": 17,
+    "claude_pass_deepseek_fail": 6,
+    "flip_dims": {
+     "fail|temporal": 6,
+     "fail|structure": 4,
+     "pass|visual": 3,
+     "fail|visual": 2,
+     "pass|motion": 2,
+     "fail|motion": 1,
+     "fail|physics": 1,
+     "fail|content": 1,
+     "fail|spatial": 1,
+     "pass|content": 1,
+     "fail|camera_style": 1
+    },
+    "by_kind": {
+     "judge": {
+      "items": 218,
+      "agree": 0.8944954128440367
+     },
+     "event": {
+      "items": 20,
+      "agree": 1.0
+     },
+     "count": {
+      "items": 3,
+      "agree": 1.0
+     }
+    }
+   },
+   "kinds": {
+    "magi-2": {
+     "judge": {
+      "n": 218,
+      "pass": 0.963302752293578
+     },
+     "event": {
+      "n": 20,
+      "pass": 1.0
+     },
+     "order": {
+      "n": 6,
+      "pass": 1.0
+     },
+     "count": {
+      "n": 3,
+      "pass": 1.0
+     },
+     "camera": {
+      "n": 10,
+      "pass": 1.0
+     }
+    },
+    "kling-4.0": {
+     "judge": {
+      "n": 218,
+      "pass": 0.8853211009174312
+     },
+     "event": {
+      "n": 20,
+      "pass": 0.85
+     },
+     "order": {
+      "n": 6,
+      "pass": 0.6666666666666666
+     },
+     "count": {
+      "n": 3,
+      "pass": 1.0
+     },
+     "camera": {
+      "n": 10,
+      "pass": 1.0
+     }
+    }
+   },
+   "unscorable": {
+    "magi-2": 0,
+    "kling-4.0": 0
+   }
+  },
+  "i2v": {
+   "prompts": [
+    "i01",
+    "i02",
+    "i03",
+    "i04",
+    "i05",
+    "i06"
+   ],
+   "n": 6,
+   "claude": {
+    "magi-2": {
+     "dims": {
+      "visual": {
+       "score": 0.9166666666666666,
+       "ci": null,
+       "prompts": 6
+      },
+      "temporal": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "motion": {
+       "score": 0.7777777777777777,
+       "ci": null,
+       "prompts": 6
+      },
+      "background_fidelity": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "subject_fidelity": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "text_change": {
+       "score": 0.6666666666666666,
+       "ci": null,
+       "prompts": 6
+      },
+      "physics": {
+       "score": 0.9166666666666666,
+       "ci": null,
+       "prompts": 6
+      },
+      "structure": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "action": {
+       "score": 0.9444444444444445,
+       "ci": null,
+       "prompts": 6
+      },
+      "camera_style": {
+       "score": 0.8333333333333334,
+       "ci": null,
+       "prompts": 6
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.9055555555555556,
+       "ci": null
+      },
+      "quality": {
+       "score": 0.9222222222222222,
+       "ci": null
+      },
+      "adherence": {
+       "score": 0.888888888888889,
+       "ci": null
+      }
+     }
+    },
+    "kling-4.0": {
+     "dims": {
+      "visual": {
+       "score": 0.7916666666666666,
+       "ci": null,
+       "prompts": 6
+      },
+      "temporal": {
+       "score": 0.9666666666666667,
+       "ci": null,
+       "prompts": 6
+      },
+      "motion": {
+       "score": 0.8333333333333334,
+       "ci": null,
+       "prompts": 6
+      },
+      "background_fidelity": {
+       "score": 0.9166666666666666,
+       "ci": null,
+       "prompts": 6
+      },
+      "subject_fidelity": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "text_change": {
+       "score": 0.75,
+       "ci": null,
+       "prompts": 6
+      },
+      "physics": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "structure": {
+       "score": 1.0,
+       "ci": null,
+       "prompts": 6
+      },
+      "action": {
+       "score": 0.8333333333333334,
+       "ci": null,
+       "prompts": 6
+      },
+      "camera_style": {
+       "score": 0.5,
+       "ci": null,
+       "prompts": 6
+      }
+     },
+     "totals": {
+      "total": {
+       "score": 0.8591666666666666,
+       "ci": null
+      },
+      "quality": {
+       "score": 0.9183333333333333,
+       "ci": null
+      },
+      "adherence": {
+       "score": 0.8,
+       "ci": null
+      }
+     }
+    }
+   },
+   "kling_deepseek": {
+    "dims": {
+     "visual": {
+      "score": 0.9166666666666666,
+      "ci": null,
+      "prompts": 6
+     },
+     "temporal": {
+      "score": 1.0,
+      "ci": null,
+      "prompts": 6
+     },
+     "motion": {
+      "score": 0.9444444444444445,
+      "ci": null,
+      "prompts": 6
+     },
+     "background_fidelity": {
+      "score": 1.0,
+      "ci": null,
+      "prompts": 6
+     },
+     "subject_fidelity": {
+      "score": 1.0,
+      "ci": null,
+      "prompts": 6
+     },
+     "text_change": {
+      "score": 0.6666666666666666,
+      "ci": null,
+      "prompts": 6
+     },
+     "physics": {
+      "score": 0.9166666666666666,
+      "ci": null,
+      "prompts": 6
+     },
+     "structure": {
+      "score": 0.8333333333333334,
+      "ci": null,
+      "prompts": 6
+     },
+     "action": {
+      "score": 0.8333333333333334,
+      "ci": null,
+      "prompts": 6
+     },
+     "camera_style": {
+      "score": 0.5,
+      "ci": null,
+      "prompts": 6
+     }
+    },
+    "totals": {
+     "total": {
+      "score": 0.861111111111111,
+      "ci": null
+     },
+     "quality": {
+      "score": 0.9222222222222222,
+      "ci": null
+     },
+     "adherence": {
+      "score": 0.8,
+      "ci": null
+     }
+    }
+   },
+   "paired": {
+    "dims": {
+     "visual": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.7916666666666666,
+      "b": 0.9166666666666666,
+      "diff": 0.125,
+      "ci": null
+     },
+     "temporal": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.9666666666666667,
+      "b": 1.0,
+      "diff": 0.033333333333333326,
+      "ci": null
+     },
+     "motion": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 0.7777777777777777,
+      "diff": -0.05555555555555569,
+      "ci": null
+     },
+     "background_fidelity": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.9166666666666666,
+      "b": 1.0,
+      "diff": 0.08333333333333337,
+      "ci": null
+     },
+     "subject_fidelity": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "ci": null
+     },
+     "text_change": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.75,
+      "b": 0.6666666666666666,
+      "diff": -0.08333333333333337,
+      "ci": null
+     },
+     "physics": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 0.9166666666666666,
+      "diff": -0.08333333333333337,
+      "ci": null
+     },
+     "structure": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "ci": null
+     },
+     "action": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 0.9444444444444445,
+      "diff": 0.11111111111111116,
+      "ci": null
+     },
+     "camera_style": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.5,
+      "b": 0.8333333333333334,
+      "diff": 0.33333333333333337,
+      "ci": null
+     }
+    },
+    "totals": {
+     "total": {
+      "a": 0.8591666666666666,
+      "b": 0.9055555555555556,
+      "diff": 0.046388888888888924,
+      "ci": null
+     },
+     "quality": {
+      "a": 0.9183333333333333,
+      "b": 0.9222222222222222,
+      "diff": 0.0038888888888888307,
+      "ci": null
+     },
+     "adherence": {
+      "a": 0.8,
+      "b": 0.888888888888889,
+      "diff": 0.0888888888888889,
+      "ci": null
+     }
+    }
+   },
+   "judges": {
+    "dims": {
+     "visual": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.9166666666666666,
+      "b": 0.7916666666666666,
+      "diff": -0.125,
+      "ci": null
+     },
+     "temporal": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 0.9666666666666667,
+      "diff": -0.033333333333333326,
+      "ci": null
+     },
+     "motion": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.9444444444444445,
+      "b": 0.8333333333333334,
+      "diff": -0.11111111111111116,
+      "ci": null
+     },
+     "background_fidelity": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 0.9166666666666666,
+      "diff": -0.08333333333333337,
+      "ci": null
+     },
+     "subject_fidelity": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 1.0,
+      "b": 1.0,
+      "diff": 0.0,
+      "ci": null
+     },
+     "text_change": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.6666666666666666,
+      "b": 0.75,
+      "diff": 0.08333333333333337,
+      "ci": null
+     },
+     "physics": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.9166666666666666,
+      "b": 1.0,
+      "diff": 0.08333333333333337,
+      "ci": null
+     },
+     "structure": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 1.0,
+      "diff": 0.16666666666666663,
+      "ci": null
+     },
+     "action": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.8333333333333334,
+      "b": 0.8333333333333334,
+      "diff": 0.0,
+      "ci": null
+     },
+     "camera_style": {
+      "prompts_a": 6,
+      "prompts_b": 6,
+      "prompts_shared": 6,
+      "shared_only": false,
+      "a": 0.5,
+      "b": 0.5,
+      "diff": 0.0,
+      "ci": null
+     }
+    },
+    "totals": {
+     "total": {
+      "a": 0.861111111111111,
+      "b": 0.8591666666666666,
+      "diff": -0.0019444444444444153,
+      "ci": null
+     },
+     "quality": {
+      "a": 0.9222222222222222,
+      "b": 0.9183333333333333,
+      "diff": -0.0038888888888888307,
+      "ci": null
+     },
+     "adherence": {
+      "a": 0.8,
+      "b": 0.8,
+      "diff": 0.0,
+      "ci": null
+     }
+    }
+   },
+   "per_prompt": {
+    "magi-2": {
+     "i01": 0.8166666666666667,
+     "i02": 0.9666666666666666,
+     "i03": 0.9416666666666667,
+     "i04": 0.9,
+     "i05": 0.9333333333333333,
+     "i06": 0.875
+    },
+    "kling-4.0": {
+     "i01": 0.8,
+     "i02": 0.8666666666666666,
+     "i03": 0.9416666666666667,
+     "i04": 0.95,
+     "i05": 0.7883333333333333,
+     "i06": 0.8083333333333333
+    },
+    "kling-4.0@deepseek": {
+     "i01": 0.875,
+     "i02": 0.75,
+     "i03": 1.0,
+     "i04": 0.875,
+     "i05": 0.8333333333333334,
+     "i06": 0.8333333333333334
+    }
+   },
+   "sign": {
+    "magi_better": 4,
+    "kling_better": 1,
+    "ties": 1,
+    "p": 0.375
+   },
+   "agreement": {
+    "items": 135,
+    "agree": 0.9037037037037037,
+    "kappa": 0.38312829525483333,
+    "claude_pass_rate": 0.9037037037037037,
+    "deepseek_pass_rate": 0.9259259259259259,
+    "claude_fail_deepseek_pass": 8,
+    "claude_pass_deepseek_fail": 5,
+    "flip_dims": {
+     "fail|visual": 4,
+     "fail|motion": 2,
+     "pass|structure": 2,
+     "fail|background_fidelity": 1,
+     "pass|physics": 1,
+     "pass|visual": 1,
+     "pass|text_change": 1,
+     "fail|temporal": 1
+    },
+    "by_kind": {
+     "judge": {
+      "items": 124,
+      "agree": 0.8951612903225806
+     },
+     "event": {
+      "items": 11,
+      "agree": 1.0
+     }
+    }
+   },
+   "kinds": {
+    "magi-2": {
+     "judge": {
+      "n": 124,
+      "pass": 0.9193548387096774
+     },
+     "event": {
+      "n": 11,
+      "pass": 1.0
+     },
+     "order": {
+      "n": 5,
+      "pass": 0.8
+     },
+     "camera": {
+      "n": 6,
+      "pass": 0.8333333333333334
+     }
+    },
+    "kling-4.0": {
+     "judge": {
+      "n": 124,
+      "pass": 0.9032258064516129
+     },
+     "event": {
+      "n": 11,
+      "pass": 0.9090909090909091
+     },
+     "order": {
+      "n": 5,
+      "pass": 0.6
+     },
+     "camera": {
+      "n": 6,
+      "pass": 0.5
+     }
+    }
+   },
+   "unscorable": {
+    "magi-2": 0,
+    "kling-4.0": 0
+   }
+  }
+ }
+}

@@ -1,0 +1,95 @@
+\documentclass[11pt,a4paper,fontset=none]{ctexart}
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Songti SC}{%
+  \setCJKmainfont{Songti SC}[BoldFont={Songti SC Bold}]%
+  \setCJKsansfont{Heiti SC}\setCJKmonofont{Heiti SC}}{%
+  \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]%
+  \setCJKsansfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]\setCJKmonofont{FandolHei-Regular.otf}}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx,float,placeins,adjustbox}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=quad]{caption}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black]{hyperref}
+\setlist{nosep,leftmargin=1.6em}
+\ctexset{section={format=\Large\bfseries\raggedright},abstractname=摘要}
+\setlength{\parskip}{0.25em}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\magi}{MAGI-2}
+\newcommand{\kling}{Kling 4.0}
+\newcommand{\cl}{Claude Opus 5.5}
+\newcommand{\ds}{DeepSeek Flash V4.1-1017}
+\newcommand{\lead}[1]{\textbf{#1}\quad}
+\input{tables/numbers.tex}
+\pagestyle{plain}
+
+\title{\textbf{\magi{} 与 \kling{} 在 T2V\_Eval 核心题库上的对比}\\[0.3em]\large 简要报告：16 道题，\cl{} 评分}
+\author{Albert Huang\\BAI AI Lab\\\small\url{https://github.com/BAI-AI-Lab/T2V_Eval}}
+\date{2026 年 12 月 4 日}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Sand AI 的 \magi{} 在第 1 轮生成中完成了 16 个视频：T2V 核心题库的 t01--t10 与 I2V 的 i01--i06，每题 1 个，均用 v2 提示词。我们用 \cl{} 作为 judge，按与 \ds{} 完全相同的协议给这 16 个视频评分：同样的 16 帧、同样的系统说明与逐维度检查项，镜头项仍由工具测量。同一 judge 也评了 \kling{} 在这 16 道题上的样本 0（同为 v2 提示词），用来做同一 judge 下的对比。T2V 上 \magi{} 的总分为 \NTVMtotal{}（95\% 区间 \NTVMtotalCI{}），\kling{} 为 \NTVKtotal{}（\NTVKtotalCI{}）；配对差值 \NTVdifftotal{}（\NTVdifftotalCI{}），区间不含 0；10 道题中 \magi{} 有 \NTVsignM{} 道更高、\NTVsignK{} 道更低、\NTVsignT{} 道持平（符号检验 $p = \NTVsignp{}$）。I2V 只有 6 道题，\magi{} 为 \NIVMtotal{}，\kling{} 为 \NIVKtotal{}（差值 \NIVdifftotal{}，$p = \NIVsignp{}$），题数不足以给出区间。在 \kling{} 的同一批视频上，\cl{} 与 \ds{} 的逐项判定一致率为 \NTVagree{}\%（T2V）与 \NIVagree{}\%（I2V），\cl{} 更严格。这些分数只能在本报告内比较，不能与 \kling{} 技术报告中 \ds{} 给出的分数直接比较。
+\end{abstract}
+
+\section{设置}
+
+\lead{视频。}\magi{} 由 Sand AI 中国站的官方接口生成（1080p，10 秒，25 fps，画幅 16:9，接口默认同时生成音频）；第 1 轮每题只生成样本 0，账户余额用完后停止，已下载 16 个视频（另有 4 个已生成未下载，不在本报告内）。\kling{} 用其技术报告中同一批视频里每题的样本 0（720p，10 秒，24 fps，v2 提示词）。两个模型的视频都来自同一份提示词与检查表（核心题库 v2），提示词末尾都有 “One continuous shot, no cuts.”。
+
+\lead{judge。}judge 为 \cl{}（模型名 \texttt{claude-opus-5-5}），在 Claude Code 中以 8 个后台子代理运行，不经 API，没有调用费用。每个视频的输入由评测工具自己的 \texttt{judge.py} 生成，与 \ds{} 收到的完全相同：从首帧到末帧均匀抽取的 16 帧（长边 768 像素，JPEG 质量 85）、I2V 的输入图、系统说明，以及每个维度一次的检查项问题；画面质量、时序一致性与运动质量的问题附 v1 英文提示词。judge 的回答再交给 \texttt{judge.py} 的同一套解析与计分逻辑；顺序项由事件帧推出，镜头项用 CoTracker 与全局运动拟合测量（\kling{} 沿用其技术报告的测量）。为避免偏差：32 个视频的文件夹换成随机编号，judge 看不到模型名；每个子代理只评一个模型的 3--5 个视频且题目互不相同；每个视频先回答不附提示词的维度，写完后才打开附提示词的维度。每个检查项只判一次。
+
+\lead{计分与统计。}与技术报告相同：视频在某维度的得分是通过的检查项占比，维度分对视频平均，总分对维度平均，质量分与遵循分各为五个维度的平均。区间为按提示词聚类的 Poisson bootstrap（$B = 2000$，种子 0）；两个模型在同一组题上，差值用配对 bootstrap。评测工具在少于 10 道题时不给区间，因此 I2V 只报告点估计，另给按题的符号检验。
+
+\section{结果}
+
+\textbf{T2V 上 \magi{} 的总分高于 \kling{}，差值的区间不含 0；I2V 上 \magi{} 也更高，但只有 6 道题，差别不显著。}表~\ref{tab:main} 与图~\ref{fig:dims} 给出各维度得分。T2V 的质量分与遵循分都是 \magi{} 更高（\NTVMquality{} 与 \NTVKquality{}，\NTVMadherence{} 与 \NTVKadherence{}），但没有一个维度的差值区间单独不含 0：差距分散在多个维度上，最大的是结构保真（\NTVMstructure{} 与 \NTVKstructure{}）与动作与事件（\NTVMaction{} 与 \NTVKaction{}）。按检查项类型看，\magi{} 的事件项与顺序项全部通过（\kling{} 为 \NTVKkindevent{}\% 与 \NTVKkindorder{}\%）。I2V 上 \magi{} 的遵循分更高（\NIVMadherence{} 与 \NIVKadherence{}），主要来自镜头与风格（\NIVMcamerastyle{} 与 \NIVKcamerastyle{}，其中镜头项由工具测量）与动作与事件（\NIVMaction{} 与 \NIVKaction{}）；画面质量也是 \magi{} 更高（\NIVMvisual{} 与 \NIVKvisual{}），运动质量、物理合理性与文本要求的变化则是 \kling{} 更高（\NIVMmotion{} 与 \NIVKmotion{}，\NIVMphysics{} 与 \NIVKphysics{}，\NIVMtextchange{} 与 \NIVKtextchange{}）。图~\ref{fig:prompts} 是逐题的总分：T2V 中差距最大的是 t05 与 t02，\cl{} 判 \kling{} 的 t05 视频中前景的岩石与潮池在浪过后被另一块岩石取代，t02 视频中两个孩子逐渐合成一个（后者经逐帧查看确认，见第~\ref{sec:judges} 节）。
+
+\begin{table}[!htbp]
+\centering\small
+\caption{\textbf{两个模型在同一组题上的得分（\cl{} 评分）。}每题 1 个视频，得分为百分制，方括号内为按提示词聚类 bootstrap 的 95\% 区间；差值为 \magi{} $-$ \kling{} 的配对差值，加粗表示区间不含 0。最后一列是同一批 \kling{} 视频在技术报告中由 \ds{} 给出的得分，仅供对照两个 judge。$\uparrow$ 表示越高越好。}
+\label{tab:main}
+\begin{adjustbox}{max width=\linewidth}\input{tables/main.tex}\end{adjustbox}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_dims.pdf}
+  \caption{\textbf{各维度得分（\cl{} 评分）。}虚线以上为三个总分。(a) T2V，线为按提示词聚类 bootstrap 的 95\% 区间。(b) I2V，题数不足 10，只画点估计。}
+  \label{fig:dims}
+\end{figure}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_prompts.pdf}
+  \caption{\textbf{逐题的视频总分（\cl{} 评分）。}每列为一道题，圆点为 \kling{}，方块为 \magi{}，灰线连接同一道题的两个视频。}
+  \label{fig:prompts}
+\end{figure}
+
+\FloatBarrier
+\section{\cl{} 与 \ds{} 的一致程度}
+\label{sec:judges}
+
+\textbf{在 \kling{} 的同一批视频上，两个 judge 九成的检查项判定相同，\cl{} 更严格。}表~\ref{tab:judges} 比较了两个 judge 对同一批 \kling{} 视频的判定（只计由 judge 判定的检查项，镜头项与顺序项不计）。T2V 上 \cl{} 判为不通过、\ds{} 判为通过的有 \NTVflipCF{} 项（其中\NTVflipCFtop{}），相反的有 \NTVflipCP{} 项；\kling{} 的 T2V 总分在 \cl{} 下为 \NTVKtotal{}，在 \ds{} 下为 \NTVDStotal{}（差值 \NTVjdifftotal{}，区间 \NTVjdifftotalCI{}，包含 0）。I2V 上两个 judge 给 \kling{} 的总分几乎相同（\NIVKtotal{} 与 \NIVDStotal{}）。例如 t02 中 \cl{} 判 \kling{} 的视频“两个孩子逐渐合成一个、第二个孩子消失”，\ds{} 判这些项通过；我们逐帧查看后确认第 13 帧时画面中只剩一个孩子，而 \magi{} 的视频从头到尾都是两个孩子。由于两个模型由同一个 judge 评分，judge 的严格程度对两者相同；但 \cl{} 的分数不能与技术报告中 \ds{} 的分数直接比较。
+
+\begin{table}[!htbp]
+\centering\small
+\caption{\textbf{\cl{} 与 \ds{} 在同一批 \kling{} 视频上的逐项判定。}一致率与 Cohen's $\kappa$ 按检查项计算；通过率为判定为通过的占比；最后两列是两种分歧的项数。}
+\label{tab:judges}
+\begin{adjustbox}{max width=\linewidth}\input{tables/agreement.tex}\end{adjustbox}
+\end{table}
+
+\section{局限性}
+\begin{itemize}
+  \item \lead{题目与视频少。}T2V 10 道、I2V 6 道题，每题每个模型只有 1 个视频；技术报告显示同一提示词的视频之间差别明显，单个视频的结论会随抽样变化。I2V 题数不足以给出区间。
+  \item \lead{judge 不同。}本报告的分数来自 \cl{} 的单次判断，没有人工标注对照；它与技术报告中 \ds{} 的分数不可直接比较。\cl{} 以子代理方式运行而不是逐次独立的 API 调用：同一视频的各维度在一个上下文中依次回答（不附提示词的维度先答），结果无法逐字节复现。
+  \item \lead{设置不同。}\magi{} 输出 1080p、25 fps，\kling{} 为 720p、24 fps；judge 看到的帧都缩放到长边 768 像素，但源视频的清晰度仍可能影响“每一帧都清晰”等画质项。两者都有音轨，judge 只看画面。
+  \item \lead{只有第 1 轮。}\magi{} 的其余 24 道题与第 2、3 轮尚未生成。
+\end{itemize}
+
+\end{document}
