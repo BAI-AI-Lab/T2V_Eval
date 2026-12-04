@@ -1,8 +1,15 @@
-\begin{tabular}{@{}l c c c c c c c@{}}
+\begin{tabular}{@{}l l c c c c c@{}}
 \toprule
-题库 & 检查项 & 一致率（\%） & $\kappa$ & Claude 通过率（\%） & DeepSeek 通过率（\%） & 仅 DeepSeek 通过 & 仅 Claude 通过 \\
+题库 & 比较 & 检查项 & 一致率（\%） & $\kappa$ & 前者通过率（\%） & 后者通过率（\%） \\
 \midrule
-T2V & 241 & 90.5 & 0.44 & 88.4 & 92.9 & 17 & 6 \\
-I2V & 135 & 90.4 & 0.38 & 90.4 & 92.6 & 8 & 5 \\
+T2V & Claude（评分 A）与 DeepSeek，\kling{} & 241 & 90.5 & 0.44 & 88.4 & 92.9 \\
+ & Claude（评分 B）与 DeepSeek，\kling{} & 241 & 88.8 & 0.37 & 87.6 & 92.9 \\
+ & Claude 评分 A 与评分 B，MAGI-2 & 241 & 97.5 & 0.61 & 96.7 & 96.7 \\
+ & Claude 评分 A 与评分 B，Kling 4.0 & 241 & 94.2 & 0.73 & 88.4 & 87.6 \\
+\midrule
+I2V & Claude（评分 A）与 DeepSeek，\kling{} & 135 & 90.4 & 0.38 & 90.4 & 92.6 \\
+ & Claude（评分 B）与 DeepSeek，\kling{} & 135 & 86.7 & 0.24 & 88.1 & 92.6 \\
+ & Claude 评分 A 与评分 B，MAGI-2 & 135 & 94.1 & 0.64 & 92.6 & 89.6 \\
+ & Claude 评分 A 与评分 B，Kling 4.0 & 135 & 93.3 & 0.65 & 90.4 & 88.1 \\
 \bottomrule
 \end{tabular}

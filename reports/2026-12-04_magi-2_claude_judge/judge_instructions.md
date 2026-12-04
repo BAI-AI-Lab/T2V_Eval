@@ -1,7 +1,9 @@
 # Claude judge: instructions given to each subagent
 
-Each of 8 Claude Opus 5.5 subagents (Claude Code, background agents; no API) got the text below with its own list of
-3–5 blinded folders (`groups.json`). `<B>` is the local copy of `blind/`.
+In each of the two passes, 8 Claude Opus 5.5 subagents (Claude Code background agents, not judge.py's API client)
+got the text below with their own list of blinded folders: pass A 3–5 folders of one model (`groups.json`), pass B
+4 folders, 2 per model (`groups2.json`). `<B>` is the local copy of `blind/` (pass A) or `blind2/` (pass B); pass B
+also says "nothing outside these folders".
 
 > You are the judge in a video-generation evaluation. You replace an API judge model, so follow its protocol exactly.
 > Work only inside B=`<B>` and only on these video folders, in this order: … Do not open any other folder or file on
