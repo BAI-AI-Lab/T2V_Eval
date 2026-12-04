@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Sand AI 的 \magi{} 在第 1 轮生成中有 16 个视频可用：T2V 核心题库的 t01--t10 与 I2V 的 i01--i06，每题 1 个，均用 v2 提示词。我们用 \kling{} 技术报告的同一个 judge（\ds{}，同一组设置）给这 16 个视频评分，并与 \kling{} 在同样 16 道题上的样本 0 比较；另用 \cl{} 作为第二个 judge 给两个模型各评两次。\ds{} 下，T2V 上 \magi{} 的总分为 \NTVDSMtotal{}，\kling{} 为 \NTVDStotal{}，配对差值 \NTVDSdifftotal{}（95\% 区间 \NTVDSdifftotalCI{}，包含 0）；按题 \magi{} \NTVDSsignM{} 道更高、\NTVDSsignK{} 道更低、\NTVDSsignT{} 道持平（$p = \NTVDSsignp{}$）。差值主要来自画面质量（\NTVDSMvisual{} 与 \NTVDSKvisual{}）：\kling{} 失分多在运动模糊与局部涂抹。I2V 为 \NIVDSMtotal{} 与 \NIVDStotal{}（6 道题中各 3 道更高），\magi{} 的微弱领先全部来自工具测量的镜头项。\cl{} 评分的方向相同、差值更大。检查表只问画面里看得见的错误与提示词的完成情况，不衡量观看时的整体观感；作者看完这 16 组视频后的印象是 \magi{} 并不比 \kling{} 好。因此这些分数不能理解为 \magi{} 整体优于 \kling{}。
+Sand AI 的 \magi{} 在第 1 轮生成中有 16 个视频可用：T2V 核心题库的 t01--t10 与 I2V 的 i01--i06，每题 1 个，均用 v2 提示词。我们用 \kling{} 技术报告的同一个 judge（\ds{}，同一组设置）给这 16 个视频评分，并与 \kling{} 在同样 16 道题上的样本 0 比较；另用 \cl{} 作为第二个 judge 给两个模型各评两次。\ds{} 下，T2V 上 \magi{} 的总分为 \NTVDSMtotal{}，\kling{} 为 \NTVDStotal{}，配对差值 \NTVDSdifftotal{}（95\% 区间 \NTVDSdifftotalCI{}，包含 0）；按题 \magi{} \NTVDSsignM{} 道更高、\NTVDSsignK{} 道更低、\NTVDSsignT{} 道持平（$p = \NTVDSsignp{}$）。其中约三分之一来自画面质量（\NTVDSMvisual{} 与 \NTVDSKvisual{}，\kling{} 有 4 个视频因运动模糊、噪点或局部涂抹失分），其余分散在少数几道题上。I2V 为 \NIVDSMtotal{} 与 \NIVDStotal{}（6 道题中各 3 道更高），\magi{} 的微弱领先全部来自工具测量的镜头项。\cl{} 评分的方向相同、差值更大，但两个 judge 把差距放在不同的题上。检查表只问画面里看得见的错误与提示词的完成情况，不衡量观看时的整体观感；作者看完这 16 组视频后的印象是 \magi{} 并不比 \kling{} 好。因此这些分数不能理解为 \magi{} 整体优于 \kling{}。
 \end{abstract}
 
 \section{设置}
@@ -50,13 +50,13 @@ Sand AI 的 \magi{} 在第 1 轮生成中有 16 个视频可用：T2V 核心题�
 
 \section{结果}
 
-\textbf{在同一个 judge（\ds{}）下，T2V 上 \magi{} 的检查表得分略高，但差值的区间包含 0；差距主要在画面质量。I2V 上两者接近，\magi{} 的微弱领先来自镜头项。}表~\ref{tab:main} 与图~\ref{fig:dims} 给出各维度得分。T2V 的质量分差值为 \NTVDSdiffquality{}（\NTVDSdiffqualityCI{}），遵循分只差 \NTVDSdiffadherence{}（\NTVDSdiffadherenceCI{}）。质量分的差距几乎全在画面质量：\kling{} 的 10 个视频中有 4 个在画质项上失分，\ds{} 给出的理由是奔跑的孩子与跃起的狗运动模糊、暗部噪点，以及人物与钢琴附近的局部涂抹变形；\magi{} 的视频源为 1080p，缩放到 768 像素后更清晰，这可能也在其中起了作用。改用 \kling{} 的两个 v2 样本（每题 2 个视频，\NTVDSKstotal{} 分）比较，差值为 \NTVDSdiffstotal{}（\NTVDSdiffstotalCI{}）。I2V 上 \magi{} 的质量分反而略低（差值 \NIVDSdiffquality{}），遵循分的 \NIVDSdiffadherence{} 来自镜头与风格维度，而这一维度在 I2V 只含工具测量的镜头项（\magi{} 6 个视频通过 \NIVcamM{} 个，\kling{} 通过 \NIVcamK{} 个），去掉它后 \magi{} 不再领先。
+\textbf{在同一个 judge（\ds{}）下，T2V 上 \magi{} 的检查表得分略高，但差值的区间包含 0；画面质量是唯一差值区间不含 0 的维度。I2V 上两者接近，\magi{} 的微弱领先来自镜头项。}表~\ref{tab:main} 与图~\ref{fig:dims} 给出各维度得分。T2V 的质量分差值为 \NTVDSdiffquality{}（\NTVDSdiffqualityCI{}），遵循分只差 \NTVDSdiffadherence{}（\NTVDSdiffadherenceCI{}）。质量分的差值一半来自画面质量：\kling{} 的 10 个视频中有 4 个在画质项上失分，\ds{} 给出的理由是奔跑的孩子与跃起的狗运动模糊、暗部噪点、第二个孩子消失，以及骑车人与钢琴附近的局部涂抹变形；另一半全部来自 t07，\kling{} 的这个视频在运动流畅、运动自然、运球时球弹回手中与持球的手 4 项上失分。\magi{} 的视频源为 1080p，可能使画质项更容易通过；但 I2V 上画面质量反而是 \kling{} 更高（\NIVDSKvisual{} 与 \NIVDSMvisual{}），分辨率并不能单独解释这一差别。改用 \kling{} 的两个 v2 样本（每题 2 个视频，\NTVDSKstotal{} 分）比较，差值为 \NTVDSdiffstotal{}（\NTVDSdiffstotalCI{}）。I2V 上 \magi{} 的质量分反而略低（差值 \NIVDSdiffquality{}），遵循分的 \NIVDSdiffadherence{} 来自镜头与风格维度，而这一维度在 I2V 只含工具测量的镜头项（\magi{} 6 个视频通过 \NIVcamM{} 个，\kling{} 通过 \NIVcamK{} 个），去掉它后 \magi{} 不再领先。
 
-\cl{} 的两次评分方向相同、差距更大（T2V 差值 \NTVBdifftotal{}，区间 \NTVBdifftotalCI{}；评分 A 为 \NTVAdifftotal{}），但按题的符号检验同样不显著（$p = \NTVBsignp{}$）。\cl{} 给 \kling{} 的分数比 \ds{} 低（T2V \NTVBKtotal{} 与 \NTVDStotal{}），而给 \magi{} 的分数与 \ds{} 接近（\NTVBMtotal{} 与 \NTVDSMtotal{}）。图~\ref{fig:prompts} 是逐题的总分：两个 judge 下差距都集中在少数几道题上，其余题两者接近或互有高低。
+\cl{} 的两次评分方向相同、差距更大：T2V 差值在评分 B 为 \NTVBdifftotal{}（区间 \NTVBdifftotalCI{}），评分 A 为 \NTVAdifftotal{}（区间 \NTVAdifftotalCI{}），两个区间都不含 0；按题的符号检验评分 A 为 \NTVAsignM{} 道更高、\NTVAsignK{} 道更低（$p = \NTVAsignp{}$），评分 B 为 \NTVBsignM{} 与 \NTVBsignK{}（$p = \NTVBsignp{}$）。\cl{} 给 \kling{} 的分数比 \ds{} 低（T2V \NTVBKtotal{} 与 \NTVDStotal{}），而给 \magi{} 的分数与 \ds{} 接近（\NTVBMtotal{} 与 \NTVDSMtotal{}）。图~\ref{fig:prompts} 是逐题的总分。两个 judge 把差距放在不同的题上：\ds{} 下差距集中在 t07、t08 与 t10，t09 则是 \kling{} 高 15 分，其余 6 道题 \magi{} 高 0--5 分；\cl{} 下差距集中在 t05、t02 与 t01，而 t05 在 \ds{} 下两个模型都是满分。逐题的结论随 judge 变化，单道题的差别不宜解读。
 
 \begin{table}[!htbp]
 \centering\small
-\caption{\textbf{两个模型在同一组题上的得分。}每题每个模型 1 个视频，得分为百分制，方括号内为按提示词聚类 bootstrap 的 95\% 区间；差值为 \magi{} $-$ \kling{} 的配对差值，加粗表示区间不含 0。\ds{} 一列与技术报告的 judge 相同，可以与技术报告中同题库的分数对照；\cl{} 一列只能在本表内比较。$\uparrow$ 表示越高越好。}
+\caption{\textbf{两个模型在同一组题上的得分。}每题每个模型 1 个视频，得分为百分制，方括号内为按提示词聚类 bootstrap 的 95\% 区间；差值为 \magi{} $-$ \kling{} 的配对差值，加粗表示区间不含 0。\ds{} 一列与技术报告的 judge 相同，其中 \kling{} 的分数是技术报告同一批判定在这 16 道题、样本 0 上的结果（不是整个题库的分数）；\cl{} 一列只能在本表内比较。$\uparrow$ 表示越高越好。}
 \label{tab:main}
 \begin{adjustbox}{max width=\linewidth}\input{tables/main.tex}\end{adjustbox}
 \end{table}
@@ -80,9 +80,9 @@ Sand AI 的 \magi{} 在第 1 轮生成中有 16 个视频可用：T2V 核心题�
 
 \textbf{检查表分数高不等于视频整体更好。}核心题库的检查表逐项问画面里看得见的错误（多指、变形、凭空出现或消失、切镜）与提示词的完成情况（事件是否发生、顺序、属性、数量、镜头运动），而且 judge 只看 16 帧静止画面。它不衡量观看时才能感受到的运动是否自然流畅、画面的真实感与质感、构图与镜头调度、光影氛围，也不评音频。作者完整看过这 16 组视频，整体印象是 \magi{} 并不比 \kling{} 好。两种印象并不矛盾：\magi{} 可能在“少犯检查表里的错”上占优，而在检查表不衡量的方面不如 \kling{}。
 
-\textbf{两个 judge 都有漏判。}例如 t01 要求女人“用叉子打蛋”，\magi{} 的视频里她拿的是勺子：\ds{} 在结构项的理由中写到“她拿着勺子，叉子留在台面上”，却仍把“用叉子在碗里打蛋”判为通过；\cl{} 在评分 A 中也写到“手里的餐具看起来像勺子”，同样判为通过。这一类宽松会抬高通过率。\magi{} 在 t01 的镜头位置偏低、人物头部被画面切掉，也不在检查表的范围内。
+\textbf{两个 judge 都有宽松的判定。}例如 t01 要求女人“用叉子打蛋”，\magi{} 的视频里她拿的是勺子：\ds{} 注意到了，在“持叉子的手自然”一项判为不通过，理由是“她拿着勺子，叉子留在台面上”，却仍把“用叉子在碗里打蛋”判为通过；\cl{} 评分 A 在“叉子形状不变”一项写到“手里的餐具像勺子”并判为不通过，同样把打蛋项判为通过，评分 B 甚至写“叉子伸进蛋黄”。两个 judge 看到了问题，却只在别的检查项上扣分，这一类宽松会抬高通过率。\magi{} 在 t01 的镜头位置偏低、人物头部被画面切掉，也不在检查表的范围内。
 
-\textbf{judge 之间的一致程度。}表~\ref{tab:judges} 只计由 judge 判定的检查项（镜头项与顺序项不计）。\cl{} 与 \ds{} 约九成的检查项判定相同，但 $\kappa$ 只有 0.13--0.44：通过率都很高时，偶然一致的比例也高。\cl{} 的两次评分逐项一致率为 \NTVselfM{}\% 与 \NTVselfK{}\%（T2V 的 \magi{} 与 \kling{}）。两个 judge 的分歧有一部分是 \ds{} 漏判：t02 中 \cl{} 判 \kling{} 的视频“两个孩子逐渐合成一个、第二个孩子消失”，\ds{} 在时序项上判为通过，我们逐帧查看后确认第 13 帧时画面中只剩一个孩子。
+\textbf{judge 之间的一致程度。}表~\ref{tab:judges} 只计由 judge 判定的检查项（镜头项与顺序项不计）。\cl{} 与 \ds{} 约九成的检查项判定相同，但 $\kappa$ 只有 0.13--0.44：通过率都很高时，偶然一致的比例也高。\cl{} 的两次评分逐项一致率为 \NTVselfM{}\% 与 \NTVselfK{}\%（T2V 的 \magi{} 与 \kling{}）。分歧也常常是同一个问题被记在不同的检查项上：t02 中 \cl{} 在时序项上判 \kling{} 的视频“两个孩子逐渐合成一个、第二个孩子消失”，\ds{} 则在画面质量项的理由中写到“第二个孩子消失”，而时序项判为通过；我们逐帧查看后确认第 13 帧（从 0 计）时画面中只剩一个孩子。
 
 \begin{table}[!htbp]
 \centering\small
