@@ -63,7 +63,7 @@ for suite in ("t2v", "i2v"):
             json.dump(task["calls_with_prompt"], open(f"{d}/task_prompt_calls.json", "w"), indent=1)
         cams[f"kling-4.0/{suite}/{f}"] = kcam.get(f)
         todo_cam.append(f)
-    got = judge_tools.camera(f"{mrun}/videos", todo_cam, gpus=[2], log=print)
+    got = judge_tools.camera(f"{mrun}/videos", todo_cam, gpus="2", log=print)
     for f, m in got.items():
         cams[f"magi-2/{suite}/{f}"] = m if isinstance(m, dict) else {"cotracker": m}
 json.dump(cams, open(f"{OUT}/camera.json", "w"), indent=1)
