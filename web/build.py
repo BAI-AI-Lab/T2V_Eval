@@ -72,6 +72,21 @@ assert len(MODELS) == 1, "add v2-only comparison views before a second model"
 K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
 KN = K["N"]
 
+# Models whose videos are on the site but not scored yet (no judge run, so no report directory): the prompt pages show
+# their videos next to the scored model's, the overview lists them, nothing else uses them. Their videos are whatever
+# files are in <shared root>/v/<id>/<suite>/ (made with site_media.sh like the scored ones).
+VIDEO_ONLY = [{
+    "id": "magi-2",
+    "name": "MAGI-2",
+    "vendor": "Sand AI",
+    "api": "magi-2",
+    "cls": "m2",
+    "settings": "1080p，10 秒，25 fps，画幅 16:9（T2V 与 I2V 都在请求中给出）；接口默认同时生成音频",
+    "generated": "2026-12-03 至 12-04",
+    "sampling": "第 1 轮只生成每题的样本 0（v2 提示词），Sand 账户余额用完后停止；本站收录已下载的视频",
+    "prompt_version": "v2",
+}]
+
 SUITES = ["t2v", "i2v"]
 SN = {"t2v": "T2V", "i2v": "I2V"}
 SL = {"t2v": "文生视频（T2V）", "i2v": "图生视频（I2V）"}
@@ -224,6 +239,19 @@ def need(path):
     if not os.path.exists(os.path.normpath(os.path.join(OUT, SHARED, path))):
         MISSING.append(path)
     return SHARED + path
+
+
+VONLY = {}  # (model id, suite, prompt) -> [sample, ...] of the video-only models
+for m in VIDEO_ONLY:
+    for s_ in ("t2v", "i2v"):
+        d_ = os.path.normpath(os.path.join(OUT, SHARED, "v", m["id"], s_))
+        for f_ in sorted(os.listdir(d_)) if os.path.isdir(d_) else []:
+            mm_ = re.fullmatch(r"([ti]\d\d)-(\d+)\.mp4", f_)
+            if mm_:
+                VONLY.setdefault((m["id"], s_, mm_.group(1)), []).append(int(mm_.group(2)))
+    m["n"] = {s_: sum(len(v) for (i, ss, _), v in VONLY.items() if i == m["id"] and ss == s_) for s_ in ("t2v", "i2v")}
+    if not sum(m["n"].values()):
+        MISSING.append(f"v/{m['id']}/")
 
 
 def kick(en):
@@ -421,6 +449,14 @@ def index():
 {specs(sp)}
 <p class="mlinks"><a class="more" href="results.html">结果</a><a class="more" href="{pdf(m)}">技术报告（PDF）</a></p>
 </div>""")
+    for m in VIDEO_ONLY:
+        n = m["n"]
+        cards.append(f"""<div class="mcard">
+<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 生成于 {esc(m["generated"])}</div></div>
+<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，每题 1 个。judge 尚未运行，没有得分，下面的结论只针对 {esc(K["name"])}。</p>
+{specs([(f'{n["t2v"]} / 20', "有视频的 T2V 题"), (f'{n["i2v"]} / 20', "有视频的 I2V 题"), ("1080p · 10 秒", "生成设置"), ("v2", "提示词版本")])}
+<p class="mlinks"><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
+</div>""")
     show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
     gal = []
     for s, pid in show:
@@ -431,8 +467,9 @@ def index():
     lead = (f"20 条文生视频与 20 条图生视频提示词，每条附一份逐项的是/否检查表，共 {n_items} 项：不只给一个分数，"
             "还指出视频没做到提示词里的哪一条要求。")
     if THEME == "bai":
-        cells = [("40", "提示词 · Prompts"), (n_items, "检查项 · Checklist items"), (KN["videos"], "视频 · Videos"),
-                 (f"{len(MODELS):02d}", "已评测模型 · Models")]
+        n_vid = int(KN["videos"]) + sum(sum(m["n"].values()) for m in VIDEO_ONLY)
+        cells = [("40", "提示词 · Prompts"), (n_items, "检查项 · Checklist items"), (n_vid, "视频 · Videos"),
+                 (f"{len(MODELS) + len(VIDEO_ONLY):02d}", "收录模型 · Models")]
         hero = f"""<section class="hero"><div class="wrap hero-inner">
 <p class="eyebrow"><i></i>BAI AI Lab · Video Generation Bench · {DATE}</p>
 <h1>逐项看清<br>视频生成<span class="hl">做到了什么</span></h1>
@@ -454,8 +491,8 @@ def index():
 <p class="note center">{esc(K["name"])} 生成的视频（每题样本 0），点击查看该题的全部视频与逐项判定。</p>
 </div></section>
 <section class="section alt" id="reports"><div class="wrap">
-{kick("Evaluated models · 模型")}<h2>已评测的模型</h2>
-<p class="sub">每条提示词生成 3 个视频，judge 为 DeepSeek Flash V4.1-1017，区间按提示词聚类 bootstrap。分数只与同一题库、同一 judge 设置下的其他运行比较。</p>
+{kick("Models · 模型")}<h2>收录的模型</h2>
+<p class="sub">{esc(K["name"])} 每条提示词生成 3 个视频，judge 为 DeepSeek Flash V4.1-1017，区间按提示词聚类 bootstrap；分数只与同一题库、同一 judge 设置下的其他运行比较。{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 目前只有视频，尚未评分。</p>
 {''.join(cards)}
 <p class="note">{LEGEND}。总分为十个维度的平均，质量分为画面质量、时序一致性、运动质量、物理合理性与结构保真的平均，遵循分为其余五个维度的平均；方括号内为 95% 区间。T2V 与 I2V 的题目和维度不同，两套的总分不直接比较。</p>
 </div></section>
@@ -499,7 +536,10 @@ def prompts():
         v0 = VID[K["id"], s, pid][0]
         poster = need(media(K, s, v0["v"], "jpg"))
         score = "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} {p1(prompt_total(m, s, pid))}</span>' for m in MODELS)
-        cards.append(f"""<a class="pcard" href="p/{pid}.html" data-suite="{s}" data-cam="{cam_family(e['camera'])}" data-motion="{e['motion_level']}">
+        has = [m for m in VIDEO_ONLY if (m["id"], s, pid) in VONLY]
+        score += "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} 视频</span>' for m in has)
+        extra = "".join(f' data-{m["id"].replace("-", "")}="{"yes" if m in has else "no"}"' for m in VIDEO_ONLY)
+        cards.append(f"""<a class="pcard" href="p/{pid}.html" data-suite="{s}" data-cam="{cam_family(e['camera'])}" data-motion="{e['motion_level']}"{extra}>
 <img src="{poster}" alt="" loading="lazy" width="640" height="360">
 <div class="pbody"><p class="pid">{pid} <span>{' · '.join(esc(t) for t in tags(s, e)[1:3])}</span></p>
 <p class="ptext">{esc(e['prompt_zh'])}</p>{score}</div></a>""")
@@ -511,7 +551,8 @@ def prompts():
 
     filters = (seg("suite", [("all", "全部"), ("t2v", "T2V"), ("i2v", "I2V")])
                + seg("cam", [("all", "全部镜头")] + CAMF)
-               + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT]))
+               + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT])
+               + "".join(seg(m["id"].replace("-", ""), [("all", "全部"), ("yes", f"有 {m['name']} 视频")]) for m in VIDEO_ONLY))
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Prompts · 题目")}<h1>题目</h1>
 <p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
@@ -521,7 +562,7 @@ def prompts():
 <p class="note">I2V 的输入图取自 VBench-I2V 图集，覆盖其中 {KN['IVnimagetypes']} 个类别，画幅均为 16:9。全部提示词与检查项也在仓库的 <a href="{REPO_URL}/tree/main/batch/datasets">batch/datasets/</a> 中。</p>
 <div class="filters">{filters}</div>
 <div class="pgrid" id="plist">{''.join(cards)}</div>
-<p class="note">卡片上的分数为该题 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}。封面为样本 0 的第 1 秒。</p>
+<p class="note">卡片上的分数为该题 {esc(K["name"])} 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}；{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 只标出有没有视频，尚未评分。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
 </div></section>"""
     page("prompts.html", "题目 · 视频生成评测", body, "T2V_Eval 核心题库的 20 条 T2V 与 20 条 I2V 提示词、检查表与生成的视频")
 
@@ -552,6 +593,15 @@ def prompt_page(i, s, pid):
         blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">该题总分 {p1(prompt_total(m, s, pid))}</span></h2>
 <div class="vgrid">{''.join(cards)}</div>
 <p class="note">视频下方右侧的数字为该视频的总分（它在各维度的通过占比的平均）{UP}。{esc(m['sampling'])}。</p>""")
+    for m in VIDEO_ONLY:
+        smp = VONLY.get((m["id"], s, pid))
+        if not smp:
+            continue
+        cards = [f"""<div class="vcard">{video_tag(m, s, f"{pid}-{k}.mp4", up='../')}
+<p class="vcap"><b>样本 {k}</b> · {m["prompt_version"]} 提示词<span class="vscore na">未评分</span></p></div>""" for k in smp]
+        blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">未评分</span></h2>
+<div class="vgrid">{''.join(cards)}</div>
+<p class="note">{esc(m['name'])} 的视频还没有评分（judge 尚未运行），下方的检查表只有 {esc(K['name'])} 的判定。{esc(m['sampling'])}。</p>""")
     rows = []
     items = e["items"]
     for d in DIMS[s]:
@@ -584,7 +634,7 @@ def prompt_page(i, s, pid):
 <p class="note">{v1_note}</p>
 {img}
 {''.join(blocks)}
-<h2 class="h2s">检查表与逐项判定</h2>
+<h2 class="h2s">检查表与逐项判定{f'<span class="h3n">{esc(K["name"])}</span>' if VIDEO_ONLY else ''}</h2>
 <p class="note">每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
 {checklist}
 <div class="pager">{pager}</div>
@@ -610,7 +660,11 @@ def method():
     for m in MODELS:
         set_rows.append([(f"{dot(m)} {esc(m['name'])}", "nw"), (f'<span class="mono">{esc(m["api"])}</span>', "nw"),
                          (esc(m["settings"]), ""), (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
-    sett = table([("模型", ""), ("API 模型名", ""), ("生成设置", ""), ("每题 3 个视频", ""), ("生成时间", "")], set_rows)
+    for m in VIDEO_ONLY:
+        set_rows.append([(f"{dot(m)} {esc(m['name'])}<span class=\"sec\">（未评分）</span>", "nw"),
+                         (f'<span class="mono">{esc(m["api"])}</span>', "nw"), (esc(m["settings"]), ""),
+                         (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
+    sett = table([("模型", ""), ("API 模型名", ""), ("生成设置", ""), ("采样", ""), ("生成时间", "")], set_rows)
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Method · 原理")}<h1>原理</h1>
 <p class="lead">逐项的是/否检查表、每个维度一次 judge 调用、工具测量的镜头运动，以及按提示词聚类的区间。</p>
@@ -841,7 +895,7 @@ def results():
     T, I = main_of(K, "t2v")["totals"], main_of(K, "i2v")["totals"]
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Results · 结果")}<h1>结果</h1>
-<p class="lead">{esc(K['name'])} 在核心题库上的得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。</p>
+<p class="lead">{esc(K['name'])} 在核心题库上的得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 尚未评分，不在本页。</p>
 <div class="ctas"><a class="more" href="{pdf(K)}">技术报告（PDF）</a></div>
 </div></section>
 <section class="section tight" id="main"><div class="wrap">
@@ -948,13 +1002,19 @@ def data(prompt_rows):
     models = []
     for m in MODELS:
         models.append({
-            "id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "evaluated": m["date"],
+            "id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "scored": True, "evaluated": m["date"],
             "settings": m["settings"], "sampling": m["sampling"], "report": m["pdf"],
             "scores": {s: {"totals": main_of(m, s)["totals"], "dims": main_of(m, s)["dims"]} for s in SUITES},
             "videos": [{"suite": s, "prompt": pid, "sample": v["s"], "prompt_version": v["ver"],
                         "file": media(m, s, v["v"], "mp4"), "total": v["total"], "dims": v["dims"], "items": v["items"]}
                        for s, pid in ORDER for v in VID[m["id"], s, pid]],
         })
+    for m in VIDEO_ONLY:
+        models.append({"id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "scored": False,
+                       "settings": m["settings"], "sampling": m["sampling"], "generated": m["generated"],
+                       "videos": [{"suite": s, "prompt": pid, "sample": k, "prompt_version": m["prompt_version"],
+                                   "file": media(m, s, f"{pid}-{k}.mp4", "mp4")}
+                                  for s, pid in ORDER for k in VONLY.get((m["id"], s, pid), [])]})
     out = {"date": DATE, "benchmark": "T2V_Eval core suites: 20 T2V + 20 I2V prompts with itemized yes/no checklists",
            "judge": "DeepSeek Flash V4.1-1017 (deepseek-flash), 16 frames, one call per dimension; camera items by CoTracker + RANSAC",
            "scoring": "video dim score = share of passed items; dim score = mean over videos; total = mean over dims; 95% CI = prompt-clustered Poisson bootstrap, B=2000, seed 0",

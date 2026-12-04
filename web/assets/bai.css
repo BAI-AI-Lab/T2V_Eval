@@ -577,3 +577,8 @@ footer.ft a:hover { color: #fff; }
 @media (max-width: 420px) {
   .nav ul li:nth-child(3) { display: none; }  /* 原理 is in the footer */
 }
+
+/* video-only models (not scored yet) */
+.mstatus { font-size: 15px; color: var(--text-2); margin: 16px 0 0; }
+.mstatus .pill { margin-right: 6px; }
+.vscore.na { color: var(--text-3); font-weight: 400; }

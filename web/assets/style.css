@@ -396,6 +396,11 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
 .hm { display: inline-block; min-width: 40px; padding: 2px 0; border-radius: 6px; font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--bad) calc(var(--x) * 85%), transparent); }
 
+/* video-only models (not scored yet) */
+.mstatus { font-size: 15px; color: var(--text-2); margin: 16px 0 0; }
+.mstatus .pill { margin-right: 6px; }
+.vscore.na { color: var(--text-3); font-weight: 400; }
+
 @media (max-width: 1068px) {
   .hero.small h1 { font-size: 44px; }  /* above h2 (40) */
 }
