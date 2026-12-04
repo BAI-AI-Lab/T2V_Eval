@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-04 · MAGI-2 简要报告改为以 DeepSeek 评分为主
+分支 `report/magi-2-deepseek`；目录改名为 `reports/2026-12-04_magi-2_vs_kling-4.0/`。用户看完 16 组视频后认为 MAGI-2 并不比 Kling 4.0 好，并充值了 DeepSeek。用技术报告同一个 judge（`t2v_batch.py evaluate`，设置哈希相同，146 次调用，0.17 美元）给 MAGI-2 评分：T2V 97.2 对 93.0，差值 +4.2 [−1.5, 9.9]（符号检验 7–1–2，p = 0.07），差距主要在画面质量；I2V 88.6 对 86.1，微弱领先全部来自镜头项。报告改以 DeepSeek 为主、Claude 为第二个 judge，新增“检查表分数与观看印象”一节（检查表不衡量整体观感；两个 judge 在 t01 都把“用勺子打蛋”判为“用叉子打蛋”通过），结论不再暗示 MAGI-2 整体更好。新增 `server_collect_ds.py` 与 `deepseek_verdicts.json`（只有 0/1 判定）。
+
+---
+
 ## 2026-12-04 · MAGI-2 简要报告（Claude 评分）
 分支 `report/magi-2-claude-judge`。DeepSeek 余额不足，用户要求改用 Claude 评分。新增 `reports/2026-12-04_magi-2_claude_judge/`：MAGI-2 第 1 轮的 16 个视频与 Kling 4.0 同 16 道题的样本 0，由 Claude Opus 5.5（8 个后台子代理）按 DeepSeek judge 的同一协议评分（输入由 `judge.py` 生成，回答交给 `judge.judge_video` 计分），并比较 Claude 与 DeepSeek 在同一批 Kling 视频上的判定。
 - 盲评：文件夹随机编号、去掉模型名；每个子代理评的题目互不相同；先答不附提示词的维度。

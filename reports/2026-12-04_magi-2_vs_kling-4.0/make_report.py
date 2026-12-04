@@ -73,7 +73,7 @@ plt.rcParams.update({"font.family": latin[:1] + cjk[:1] + ["DejaVu Sans"], "font
 MM = 1 / 25.4
 fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 78 * MM), sharex=True)
 for ax, s in zip(axes, SUITES):
-    r = A["suites"][s]["by_pass"]["B"]
+    r = {"claude": {"magi-2": A["suites"][s]["deepseek"]["magi"], "kling-4.0": A["suites"][s]["deepseek"]["kling"]}}
     keys = [k for k, _ in TOT] + DIMS[s]
     labels = [l for _, l in TOT] + [DIM_ZH[d] for d in DIMS[s]]
     for j, m in enumerate(["kling-4.0", "magi-2"]):
@@ -90,7 +90,7 @@ for ax, s in zip(axes, SUITES):
     ax.set_yticks(range(len(keys)), labels)
     ax.invert_yaxis()
     ax.set_xlim(40, 102)
-    ax.set_xlabel("得分（Claude 评分，交叉分组）")
+    ax.set_xlabel("得分（DeepSeek 评分）")
     ax.set_title(f"({'ab'[SUITES.index(s)]}) {SL[s]}，{A['suites'][s]['n']} 题" +
                  ("，线为 95% 区间" if s == "t2v" else "，题数不足 10，无区间"), loc="left", fontsize=7.5)
     ax.grid(axis="x", color="#E4E4E4", lw=0.5)
@@ -105,18 +105,19 @@ for ax, s in zip(axes, SUITES):
     r = A["suites"][s]
     pids = r["prompts"]
     for i, p in enumerate(pids):
-        vals = {m: [100 * r["by_pass"][k]["per_prompt"][m][p] for k in A["passes"]] for m in ("kling-4.0", "magi-2")}
-        mean = {m: sum(x) / len(x) for m, x in vals.items()}
-        ax.plot([i, i], [mean["kling-4.0"], mean["magi-2"]], color="#BBBBBB", lw=0.8, zorder=1)
-        for m, mk, off in (("kling-4.0", "o", -0.12), ("magi-2", "s", 0.12)):
-            ax.plot([i + off] * len(vals[m]), vals[m], mk, ms=2.6, mfc="white", mec=COL[m], mew=0.6, zorder=2)
-            ax.plot(i + off, mean[m], mk, ms=4, color=COL[m], zorder=3, label=NAME[m] if i == 0 else None)
+        dsv = {m: 100 * r["deepseek"]["per_prompt"][m][p] for m in ("kling-4.0", "magi-2")}
+        clv = {m: 100 * r["by_pass"]["both"]["per_prompt"][m][p] for m in ("kling-4.0", "magi-2")}
+        ax.plot([i, i], [dsv["kling-4.0"], dsv["magi-2"]], color="#BBBBBB", lw=0.8, zorder=1)
+        for m, mk, off in (("kling-4.0", "o", -0.14), ("magi-2", "s", 0.14)):
+            ax.plot(i + off, clv[m], mk, ms=3.2, mfc="white", mec=COL[m], mew=0.7, zorder=2,
+                    label=f"{NAME[m]}（Claude）" if i == 0 else None)
+            ax.plot(i + off, dsv[m], mk, ms=4, color=COL[m], zorder=3, label=f"{NAME[m]}（DeepSeek）" if i == 0 else None)
     ax.set_xticks(range(len(pids)), pids)
     ax.set_title(f"({'ab'[SUITES.index(s)]}) {SL[s]}", loc="left", fontsize=7.5)
     ax.grid(axis="y", color="#E4E4E4", lw=0.5)
     ax.set_axisbelow(True)
-axes[0].set_ylabel("单个视频的总分（Claude 评分）")
-axes[0].legend(loc="lower left", ncol=2)
+axes[0].set_ylabel("单个视频的总分")
+axes[0].legend(loc="lower left", ncol=2, fontsize=6)
 fig.tight_layout(w_pad=1.5)
 fig.savefig(os.path.join(ROOT, "figures", "fig2_prompts.pdf"))
 fig.savefig(os.path.join(ROOT, "figures", "fig2_prompts.png"))
@@ -124,26 +125,34 @@ fig.savefig(os.path.join(ROOT, "figures", "fig2_prompts.png"))
 # ---------------------------------------------------------------- tables (whole tabulars: an \input between rows breaks \midrule)
 head = {"t2v": f"文生视频（T2V），t01--t10，{A['suites']['t2v']['n']} 道题",
         "i2v": f"图生视频（I2V），i01--i06，{A['suites']['i2v']['n']} 道题（不足 10 道，不给区间）"}
-body = [r"\begin{tabular}{@{}l cc c c c@{}}", r"\toprule",
-        r" & \multicolumn{3}{c}{评分 B（交叉分组，主要结果）} & 评分 A & DeepSeek \\",
-        r"\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(l){6-6}",
-        r" & \magi{} $\uparrow$ & \kling{} $\uparrow$ & 差值 & 差值 & \kling{} $\uparrow$ \\"]
+body = [r"\begin{tabular}{@{}l ccc ccc@{}}", r"\toprule",
+        r" & \multicolumn{3}{c}{DeepSeek 评分（与技术报告同一 judge）} & \multicolumn{3}{c}{Claude 评分 B（交叉分组）} \\",
+        r"\cmidrule(lr){2-4}\cmidrule(l){5-7}",
+        r" & \magi{} $\uparrow$ & \kling{} $\uparrow$ & 差值 & \magi{} $\uparrow$ & \kling{} $\uparrow$ & 差值 \\"]
+
+
+def cell(x):
+    return f"{P(x['score'])}{CI(x.get('ci'))}"
+
+
+def dcell(pr):
+    if not pr or pr.get("diff") is None:
+        return "--"
+    t = S(pr["diff"]) + CIs(pr.get("ci"))
+    return r"\textbf{" + t + "}" if pr.get("ci") and (pr["ci"][0] > 0 or pr["ci"][1] < 0) else t
+
+
 for s in SUITES:
     r = A["suites"][s]
-    b, a = r["by_pass"]["B"], r["by_pass"]["A"]
-    body += [r"\midrule", r"\multicolumn{6}{@{}l}{\textbf{" + head[s] + r"}} \\", r"\midrule"]
-    for k, lab in TOT + [(d, DIM_ZH[d]) for d in DIMS[s]]:
-        mg, kl, ds = get(b["claude"]["magi-2"], k), get(b["claude"]["kling-4.0"], k), get(r["kling_deepseek"], k)
-        pb, pa = pair(b, k), pair(a, k)
-        db = "--" if not pb or pb.get("diff") is None else S(pb["diff"]) + CIs(pb.get("ci"))
-        if pb and pb.get("ci") and (pb["ci"][0] > 0 or pb["ci"][1] < 0):
-            db = r"\textbf{" + db + "}"
-        da = "--" if not pa or pa.get("diff") is None else S(pa["diff"])
+    d, b = r["deepseek"], r["by_pass"]["B"]
+    body += [r"\midrule", r"\multicolumn{7}{@{}l}{\textbf{" + head[s] + r"}} \\", r"\midrule"]
+    for k, lab in TOT + [(dd, DIM_ZH[dd]) for dd in DIMS[s]]:
+        pd_ = (d["paired"]["totals"] or {}).get(k) if k in dict(TOT) else d["paired"]["dims"].get(k)
         lab = r"\textbf{" + lab + "}" if k in dict(TOT) else lab
-        body.append(f"{lab} & {P(mg['score'])}{CI(mg.get('ci'))} & {P(kl['score'])}{CI(kl.get('ci'))} & {db} & {da} & "
-                    f"{P(ds['score'])} \\\\")
+        body.append(f"{lab} & {cell(get(d['magi'], k))} & {cell(get(d['kling'], k))} & {dcell(pd_)} & "
+                    f"{cell(get(b['claude']['magi-2'], k))} & {cell(get(b['claude']['kling-4.0'], k))} & {dcell(pair(b, k))} \\\\")
         if k == "adherence":
-            body.append(r"\cmidrule(l){2-6}")
+            body.append(r"\cmidrule(l){2-7}")
 body += [r"\bottomrule", r"\end{tabular}"]
 open(os.path.join(ROOT, "tables", "main.tex"), "w").write("\n".join(body) + "\n")
 
@@ -152,6 +161,7 @@ rows = [r"\begin{tabular}{@{}l l c c c c c@{}}", r"\toprule",
 for s in SUITES:
     r = A["suites"][s]
     items = [(f"Claude（评分 {k}）与 DeepSeek，\\kling{{}}", r["vs_deepseek"][k]) for k in A["passes"]]
+    items += [(f"Claude（评分 {k}）与 DeepSeek，\\magi{{}}", r["claude_vs_deepseek_magi"][k]) for k in A["passes"]]
     items += [(f"Claude 评分 A 与评分 B，{NAME[m]}", r["self"][m]) for m in ("magi-2", "kling-4.0")]
     for i, (lab, g) in enumerate(items):
         rows.append(f"{SN[s] if i == 0 else ''} & {lab} & {g['items']} & {P(g['agree'])} & {g['kappa']:.2f} & "
@@ -196,6 +206,33 @@ for s in SUITES:
         N[p + k + "passCL"], N[p + k + "passDS"] = P(g["pass_a"]), P(g["pass_b"])
     for t, _ in TOT:
         N[p + "DS" + t] = P(r["kling_deepseek"]["totals"][t]["score"])
+    d = r["deepseek"]
+    for t, _ in TOT:
+        N[p + "DSM" + t] = P(d["magi"]["totals"][t]["score"])
+        c = d["magi"]["totals"][t]["ci"]
+        N[p + "DSM" + t + "CI"] = f"{100 * c[0]:.1f}, {100 * c[1]:.1f}" if c else "--"
+        c = d["kling"]["totals"][t]["ci"]
+        N[p + "DSK" + t + "CI"] = f"{100 * c[0]:.1f}, {100 * c[1]:.1f}" if c else "--"
+        x = d["paired"]["totals"][t]
+        N[p + "DSdiff" + t] = S(x["diff"])
+        N[p + "DSdiff" + t + "CI"] = CIs(x["ci"]).strip(" []") if x.get("ci") else "--"
+        x = d["paired_s01"]["totals"][t]
+        N[p + "DSdiffs" + t] = S(x["diff"])
+        N[p + "DSdiffs" + t + "CI"] = CIs(x["ci"]).strip(" []") if x.get("ci") else "--"
+        N[p + "DSKs" + t] = P(d["kling_s01"]["totals"][t]["score"])
+    for dd in DIMS[s]:
+        N[p + "DSM" + MAC.get(dd, dd)] = P(d["magi"]["dims"][dd]["score"])
+        N[p + "DSK" + MAC.get(dd, dd)] = P(d["kling"]["dims"][dd]["score"])
+    sg = d["sign"]
+    N[p + "DSsignM"], N[p + "DSsignK"], N[p + "DSsignT"] = str(sg["magi_better"]), str(sg["kling_better"]), str(sg["ties"])
+    N[p + "DSsignp"] = f"{sg['p']:.2f}"
+    for m, mk in (("magi-2", "M"), ("kling-4.0", "K")):
+        for kd, x in d["kinds"][m].items():
+            N[p + "DS" + mk + "kind" + kd] = P(x["pass"])
+    N[p + "DScost"] = f"{d['status']['cost']:.2f}"
+    for k in A["passes"]:
+        g = r["claude_vs_deepseek_magi"][k]
+        N[p + k + "agreeM"], N[p + k + "kappaM"] = P(g["agree"]), f"{g['kappa']:.2f}"
     for m, mk in (("magi-2", "M"), ("kling-4.0", "K")):
         g = r["self"][m]
         N[p + "self" + mk], N[p + "selfkappa" + mk] = P(g["agree"]), f"{g['kappa']:.2f}"
