@@ -41,7 +41,7 @@ ARGS = _ap.parse_args()
 OUT = os.path.abspath(ARGS.out)
 THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
 assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
-DATE = "2026-12-02"  # data as of
+DATE = "2026-12-04"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-04, China time)
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
 # One entry per evaluated model, in the order of evaluation.
@@ -73,8 +73,9 @@ K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
 KN = K["N"]
 
 # Models whose videos are on the site but not scored yet (no judge run, so no report directory): the prompt pages show
-# their videos next to the scored model's, the overview lists them, nothing else uses them. Their videos are whatever
-# files are in <shared root>/v/<id>/<suite>/ (made with site_media.sh like the scored ones).
+# their videos under the scored model's, the overview, the prompt list (pill + filter), the method page's settings
+# table and data/results.json list them; scores, checklists and the results page do not. Their videos are whatever
+# files <prompt>-<sample>.mp4 are in <shared root>/v/<id>/<suite>/ (made with site_media.sh like the scored ones).
 VIDEO_ONLY = [{
     "id": "magi-2",
     "name": "MAGI-2",
@@ -85,6 +86,7 @@ VIDEO_ONLY = [{
     "generated": "2026-12-03 至 12-04",
     "sampling": "第 1 轮只生成每题的样本 0（v2 提示词），Sand 账户余额用完后停止；本站收录已下载的视频",
     "prompt_version": "v2",
+    "short": "1080p · 10 秒",
 }]
 
 SUITES = ["t2v", "i2v"]
@@ -246,10 +248,13 @@ for m in VIDEO_ONLY:
     for s_ in ("t2v", "i2v"):
         d_ = os.path.normpath(os.path.join(OUT, SHARED, "v", m["id"], s_))
         for f_ in sorted(os.listdir(d_)) if os.path.isdir(d_) else []:
-            mm_ = re.fullmatch(r"([ti]\d\d)-(\d+)\.mp4", f_)
-            if mm_:
-                VONLY.setdefault((m["id"], s_, mm_.group(1)), []).append(int(mm_.group(2)))
-    m["n"] = {s_: sum(len(v) for (i, ss, _), v in VONLY.items() if i == m["id"] and ss == s_) for s_ in ("t2v", "i2v")}
+            mm_ = re.fullmatch(s_[0] + r"(\d\d)-(\d+)\.mp4", f_)
+            if mm_ and s_[0] + mm_.group(1) in E2[s_]:
+                VONLY.setdefault((m["id"], s_, s_[0] + mm_.group(1)), []).append(int(mm_.group(2)))
+    mine = {k: v for k, v in VONLY.items() if k[0] == m["id"]}
+    m["n"] = {s_: sum(len(v) for k, v in mine.items() if k[1] == s_) for s_ in ("t2v", "i2v")}  # videos
+    m["np"] = {s_: sum(1 for k in mine if k[1] == s_) for s_ in ("t2v", "i2v")}  # prompts with a video
+    m["per"] = max((len(v) for v in mine.values()), default=0)
     if not sum(m["n"].values()):
         MISSING.append(f"v/{m['id']}/")
 
@@ -453,8 +458,8 @@ def index():
         n = m["n"]
         cards.append(f"""<div class="mcard">
 <div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 生成于 {esc(m["generated"])}</div></div>
-<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，每题 1 个。judge 尚未运行，没有得分，下面的结论只针对 {esc(K["name"])}。</p>
-{specs([(f'{n["t2v"]} / 20', "有视频的 T2V 题"), (f'{n["i2v"]} / 20', "有视频的 I2V 题"), ("1080p · 10 秒", "生成设置"), ("v2", "提示词版本")])}
+<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{"每题 1 个" if m["per"] == 1 else f"每题最多 {m['per']} 个"}。judge 尚未运行，没有得分，下面的结论只针对 {esc(K["name"])}。</p>
+{specs([(f'{m["np"]["t2v"]} / {len(E2["t2v"])}', "有视频的 T2V 题"), (f'{m["np"]["i2v"]} / {len(E2["i2v"])}', "有视频的 I2V 题"), (esc(m["short"]), "生成设置"), (esc(m["prompt_version"]), "提示词版本")])}
 <p class="mlinks"><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
 </div>""")
     show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
@@ -552,7 +557,7 @@ def prompts():
     filters = (seg("suite", [("all", "全部"), ("t2v", "T2V"), ("i2v", "I2V")])
                + seg("cam", [("all", "全部镜头")] + CAMF)
                + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT])
-               + "".join(seg(m["id"].replace("-", ""), [("all", "全部"), ("yes", f"有 {m['name']} 视频")]) for m in VIDEO_ONLY))
+               + "".join(seg(m["id"].replace("-", ""), [("all", "全部视频"), ("yes", f"有 {m['name']} 视频")]) for m in VIDEO_ONLY))
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Prompts · 题目")}<h1>题目</h1>
 <p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
@@ -709,7 +714,7 @@ def method():
 
 {kick("Setup · 设置")}<h2 class="mt">被测模型与设置</h2>
 {sett}
-<p class="note">judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，所有模型用同一组 judge 设置评分。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
+<p class="note">judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，评分的模型用同一组 judge 设置。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
 
 {kick("References · 参考文献")}<h2 class="mt">参考文献</h2>
 <ol class="refs">{''.join(f'<li id="ref-{i + 1}">{esc(BIB[k][0])}' + (f' <a href="{esc(BIB[k][1])}">{esc(BIB[k][1])}</a>' if BIB[k][1] else '') + '</li>' for i, k in enumerate(REF_ORDER))}</ol>
