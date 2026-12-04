@@ -132,7 +132,7 @@ p { margin: 0 0 16px; }
 .compare.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .model h3 { margin: 12px 0 4px; font-size: 24px; overflow-wrap: anywhere; }
 .model .id { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
-.big { font-size: 56px; font-weight: 600; line-height: 1.07; margin: 28px 0 4px; font-variant-numeric: tabular-nums; }
+.big { font-size: 44px; font-weight: 600; line-height: 1.07; margin: 28px 0 4px; font-variant-numeric: tabular-nums; }
 .cap { font-size: 14px; color: var(--text-2); }
 .specs { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--hairline); }
 /* rows line up across the three columns: each column is a subgrid spanning --rows rows */
@@ -284,6 +284,7 @@ footer a { color: var(--text); }
 
 @media (max-width: 1068px) {
   .hero h1 { font-size: 48px; }
+  .big { font-size: 40px; }
 }
 
 @media (max-width: 734px) {
@@ -396,16 +397,16 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
   background: color-mix(in srgb, var(--bad) calc(var(--x) * 85%), transparent); }
 
 @media (max-width: 1068px) {
-  .hero.small h1 { font-size: 40px; }
+  .hero.small h1 { font-size: 44px; }  /* above h2 (40) */
 }
 @media (max-width: 734px) {
   .hero.small { padding: 44px 0 12px; }
-  .hero.small h1 { font-size: 32px; }
+  .hero.small h1 { font-size: 34px; }  /* above h2 (32) */
   .hero.small .lead { font-size: 17px; }
   .tiles.three { grid-template-columns: 1fr; }
   .mcard { padding: 24px 20px 20px; }
   .mcard .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-  .bigs .big { font-size: 40px; }
+  .bigs .big { font-size: 30px; }
   .vgrid, .vgrid.two { grid-template-columns: 1fr; }
   .vgrid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

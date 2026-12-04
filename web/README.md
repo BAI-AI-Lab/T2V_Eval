@@ -1,6 +1,6 @@
 # 视频生成评测结果网站
 
-公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`）由这里生成，设计与 `BAI-AI-Lab/coding-eval` 一致（Apple 风格，同一套样式变量，支持深色模式与手机）；同样的内容另有 BAI 版式 https://bai-ai-lab.github.io/video-eval/bai/ 。目前收录 Kling 4.0。
+公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`）由这里生成，主页为 BAI Capital AI Lab 门户的版式；同样的内容另有与 `BAI-AI-Lab/coding-eval` 一致的 Apple 风格版式 https://bai-ai-lab.github.io/video-eval/classic/ （支持深色模式）。两种版式都适配手机。目前收录 Kling 4.0。
 
 | 页面 | 内容 |
 |---|---|
@@ -17,11 +17,11 @@
 # 1. 在评测机上为模型的已评分运行做网页版视频（480p，约 0.6 MB 一个）、封面与 I2V 输入图
 FFMPEG=<带 libx264 的 ffmpeg> web/site_media.sh kling-4.0 <T2V 运行目录> <I2V 运行目录> <输出目录>
 # 2. 把输出目录里的 v/ 与 img/ 拷进网站仓库，再生成两种版式
-python3 web/build.py <网站仓库目录> --alt bai/index.html
-python3 web/build.py <网站仓库目录>/bai --theme bai --shared ../ --alt ../index.html
+python3 web/build.py <网站仓库目录> --theme bai --alt classic/index.html
+python3 web/build.py <网站仓库目录>/classic --shared ../ --alt ../index.html
 ```
 
-两种版式内容相同：标准版式（根目录，Apple 风格，`assets/style.css`）与 BAI 版式（`bai/`，BAI Capital AI Lab 门户的藏青到绯红渐变、红色强调、编号卡片与深色页脚，`assets/bai.css`，只有浅色）。`--shared ../` 让 `bai/` 的页面直接用根目录的视频、图片、`data/results.json` 与报告 PDF，不再复制一份；`--alt` 在页脚互相链接。
+两种版式内容相同。主页是 BAI 版式（BAI Capital AI Lab 门户的藏青到绯红渐变、红色强调、编号卡片与深色页脚，`assets/bai.css`，只有浅色）；Apple 风格版式在 `classic/`（`assets/style.css`，与 coding-eval 一致，支持深色模式）。`--shared ../` 让 `classic/` 的页面直接用根目录的视频、图片、`data/results.json` 与报告 PDF，不再复制一份；`--alt` 在页脚互相链接。网站仓库的 `bai/index.html` 只是把旧地址转到主页。两种版式中，H1 下面的文字（含卡片上的装饰编号）在任何宽度下都小于 H1。
 
 `build.py` 只读模型报告目录里的 `analysis.json`、`paper_data.json`、`tables/numbers.tex` 与 `main.pdf`（由该报告的 `build.sh` 生成，和 PDF 用同一份数字），以及 `batch/datasets/core_{t2v,i2v}_v{1,2}.json` 里的提示词与检查项；每个视频的维度分用 `batch/judge_report.py` 计算，并与 `analysis.json` 逐题核对。缺视频或封面时会列出并以退出码 1 结束。`v/` 与 `img/` 不在本仓库（`*.mp4` 被忽略），只在网站仓库里，生成时不会删除。
 
