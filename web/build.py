@@ -163,6 +163,19 @@ for m in MODELS:
             assert all(abs(a["total"] - b) < 1e-9 for a, b in zip(rows, sp)), (m["id"], pid)  # same as analysis.json
 
 
+MACRO = {"camera_style": "camerastyle", "subject_fidelity": "subjectfidelity",
+         "background_fidelity": "backgroundfidelity", "text_change": "textchange"}
+for m in MODELS:  # the two number sources (numbers.tex for prose, analysis.json for tables) agree
+    for s in SUITES:
+        mn = m["A"]["suites"][s]["main"]
+        for k, r in list(mn["totals"].items()) + list(mn["dims"].items()):
+            assert m["N"][NP[s] + MACRO.get(k, k)] == f"{100 * r['score']:.1f}", (m["id"], s, k)
+        for pp in m["A"]["suites"][s]["per_prompt"]:  # heatmap cells = the run's own per-prompt report
+            for d, x in pp["dims"].items():
+                acc = [v["dims"][d] for v in VID[m["id"], s, pp["id"]] if d in v["dims"]]
+                assert abs(sum(acc) / len(acc) - x) < 1e-9, (m["id"], pp["id"], d)
+
+
 def prompt_total(m, s, pid):
     acc = collections.defaultdict(list)
     for v in VID[m["id"], s, pid]:

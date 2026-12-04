@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-04 · 视频生成评测结果网站
+## 2026-12-03 · 视频生成评测结果网站
 分支 `site/video-eval`。新增 `web/`：生成公开网站 https://bai-ai-lab.github.io/video-eval/ （仓库 `BAI-AI-Lab/video-eval`，设计沿用 coding-eval），目前收录 Kling 4.0。
 - `web/build.py`：概览、题目（40 题，每题 3 个视频与逐项判定）、原理、结果、报告；数字取自报告目录的 `analysis.json`、`paper_data.json` 与 `tables/numbers.tex`，和 PDF 一致；按 `MODELS` 一项一个模型，以后加模型只加一项。
 - `web/site_media.sh`：在评测机上把已评分的视频转成 480p 网页版（H.264 CRF 28，约 0.4 MB）、截封面、缩放 I2V 输入图；视频只进网站仓库。

@@ -333,6 +333,7 @@ footer a { color: var(--text); }
 h2.mt { margin-top: 64px; }
 .center { text-align: center; }
 .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 8px; }
+.note + .tiles { margin-top: 28px; }
 
 /* model card (one per evaluated model) */
 .mcard { background: var(--card); border-radius: 18px; padding: 36px 34px 28px; margin: 0 0 20px; }

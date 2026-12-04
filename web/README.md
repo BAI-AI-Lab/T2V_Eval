@@ -32,4 +32,4 @@ python3 web/build.py <网站仓库目录>
 
 ---
 
-由 Albert Huang 创建于 2026-12-04
+由 Albert Huang 创建于 2026-12-03
