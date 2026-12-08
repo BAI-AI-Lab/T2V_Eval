@@ -281,7 +281,7 @@ def markdown(rep, out):
              + (f"，样本 {m['samples']}" if m.get("samples") is not None else "") + "）",
              f"- judge：{m['judge']}（{m['settings'].get('model')}，每段视频 {m['settings'].get('frames')} 帧 + "
              f"{pairwise.BURSTS}×{pairwise.BURST_LEN} 连续帧，推理强度 {m['settings'].get('reasoning_effort')}）；"
-             f"{rep['calls']} 次调用，花费 {rep['cost']:.4f}（按配置单价估算）"]
+             f"这两个运行的横评累计 {rep['calls']} 次调用，花费 {rep['cost']:.4f}（按配置单价估算，含以前的设置和续跑）"]
     if rep.get("uneven"):
         ex = "、".join(f"{n}（A {d['A']:.1f} s，B {d['B']:.1f} s）" for n, d in rep["uneven"][:5])
         lines.append(f"- **时长不同**：{len(rep['uneven'])} 对视频长短相差超过 10%，只比较了两者共同的前一段（短的那段的长度），"
