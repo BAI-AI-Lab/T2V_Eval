@@ -255,6 +255,11 @@ def check_pipeline():
         assert rep["totals"] is None  # structure has no verdicts: no overall numbers
         # the camera evidence: what was asked and what the tool measured in each video
         assert f"要求 {ENTRIES['t02']['camera']}；A 测得 static ✗，B 测得 {ENTRIES['t02']['camera']} ✓" in md
+        # re-judging one dimension (--dims structure) keeps the others, with the frame data they cite (bursts)
+        assert pairwise.evaluate(a, b, cfg, dims=["structure"], log=lambda m: None) == 1
+        r = json.load(open(os.path.join(out, "pairs", "t02-0.json")))
+        assert r["dims"]["motion"]["winner"] == "B" and r["frames"]["burst"] and r["frames"]["labels_burst"]
+        assert any(c["dim"] == "motion" for c in r["calls"])
         # reruns: a reply already paid for is never asked again, for another dimension list...
         ns = [d for d in dims if d != "structure"]
         client.calls.clear()
@@ -321,8 +326,10 @@ def check_one_ordering():
         assert r["dims"]["visual"]["winner"] is None and r["errors"] == ["visual"]
         assert [t for t, _ in client.calls] == ["t01 visual o0", "t01 visual o1", "t01 visual o1"]
         client.calls.clear()
+        open(os.path.join(out, "STOP"), "w").close()  # left by an earlier stop: cleared by the next run
         assert pairwise.evaluate(a, b, cfg, prompts={"t01"}, dims=["visual", "camera_style"], log=lambda m: None) == 0
         assert [t for t, _ in client.calls] == ["t01 visual o1"]  # ordering 0 came from the saved replies
+        assert not os.path.exists(os.path.join(out, "STOP"))
         r = json.load(open(os.path.join(out, "pairs", "t01-0.json")))
         assert r["dims"]["visual"]["winner"] == "B" and r["dims"]["visual"]["consistent"] and not r["errors"]
     finally:

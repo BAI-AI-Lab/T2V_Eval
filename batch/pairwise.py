@@ -539,6 +539,8 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
     except OSError:
         log("pairwise: another comparison of these runs is running")
         return 5
+    if os.path.exists(os.path.join(out, "STOP")):  # left by an earlier stop (only now: a running comparison keeps it)
+        os.remove(os.path.join(out, "STOP"))
     cfg = judge.load_judge(judge_name)
     pairs, ma, mb, entries = pairs_of(run_a, run_b, samples, prompts)
     dims = check_dims(dims, ma["suite"])
@@ -595,6 +597,7 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
             old = None
         with lock:
             current[name] = key
+            judge.write_json(os.path.join(out, "meta.json"), {**meta, "keys": dict(sorted(current.items()))})
         if old and old.get("cam_key") == cam_key and all((old["dims"].get(d) or {}).get("winner") is not None
                                                          for d in verdict_dims(entry, dims, cam)):
             with lock:
@@ -612,10 +615,16 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
         # dimensions judged earlier on the same videos and settings (another --dims) are kept
         kept = {d: v for d, v in (old or {}).get("dims", {}).items()
                 if d not in dims and (d != "camera_style" or old.get("cam_key") == cam_key)}
+        frames = dict(r["frames"])
+        if frames.get("burst") is None and ((old or {}).get("frames") or {}).get("burst"):
+            # burst frames not needed this time (no motion in --dims): a kept motion verdict still cites them, and
+            # the same key means the same videos and settings, so the same frame indices
+            frames["burst"], frames["labels_burst"] = old["frames"]["burst"], old["frames"].get("labels_burst") or []
+        calls = [c for c in (old or {}).get("calls") or [] if c.get("dim") in kept] + r["calls"]
         rec = {"pair": name, "prompt_id": pid, "video_a": fa, "video_b": fb, "sha1": {"A": ha, "B": hb}, "key": key,
                "cam_key": cam_key, "settings": sett, "items_hash": judge.items_hash(entry),
                "dims": {**kept, **r["dims"]}, "errors": errors,
-               "frames": r["frames"], "camera": r["camera"], "calls": r["calls"],
+               "frames": frames, "camera": r["camera"], "calls": calls,
                "judged": time.strftime("%Y-%m-%d %H:%M:%S")}
         judge.write_json(path, rec)
         with lock:

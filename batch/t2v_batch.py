@@ -389,8 +389,6 @@ def cmd_pairwise(args):
         return 2
     out = pairwise.out_dir(a, b)
     os.makedirs(out, exist_ok=True)
-    if os.path.exists(os.path.join(out, "STOP")):
-        os.remove(os.path.join(out, "STOP"))  # left by an earlier stop
     print(f"to stop: touch {os.path.join(out, 'STOP')} (the pairs being judged finish first)")
     rc = pairwise.evaluate(a, b, args.judge, samples, prompts, dims, logger(os.path.join(out, "pairwise.log")), out)
     if rc in (0, 1):
