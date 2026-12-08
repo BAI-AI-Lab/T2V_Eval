@@ -64,6 +64,8 @@ jobs:
         run: python batch/tests/test_composite.py
       - name: Core prompt sets and judge pipeline (scripted judge, committed files up to date)
         run: python batch/tests/test_judge.py
+      - name: Side-by-side judge (scripted judge; combine, evidence checks, report, resume)
+        run: python batch/tests/test_pairwise.py
       - name: Kling adapter (offline)
         run: python batch/tests/test_kling_adapter.py
       - name: Web UI batch API (run names, judge phase and keys; offline)

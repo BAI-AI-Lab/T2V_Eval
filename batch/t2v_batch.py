@@ -7,6 +7,8 @@ every dimension with VBench and write a report.
   t2v-batch evaluate --run RUN                       all dimensions, one per free GPU (resumable)
   t2v-batch report   --run RUN
   t2v-batch compare  --run A --vs B [--json]         B - A per dimension with 95% intervals (same prompts)
+  t2v-batch pairwise --run A --vs B [--yes]          core sets: side-by-side judge, per dimension, with evidence
+  t2v-batch pairwise-report --run A --vs B           its report (win rates, evidence chain, cited frames)
   t2v-batch run      --model M --suite t2v [--yes]   generate + evaluate + report
   t2v-batch status   --run RUN | list | stop --run RUN
 
@@ -19,7 +21,9 @@ by round (every prompt's 1st video, then every 2nd, ...); generate --rounds K st
 
 The core sets (core_t2v_v2, core_i2v_v2, and v1: 20 prompts each) are not scored by VBench: `evaluate` measures the camera
 movement with a tool and asks a judge model one call per dimension about each prompt's checklist (judge.py), and
-`report` / `compare` give the judge scores per dimension (judge_report.py).
+`report` / `compare` give the judge scores per dimension (judge_report.py). `pairwise` compares two runs of the same
+core set side by side (pairwise.py): the judge sees both videos of a prompt at once, per dimension, in both positions,
+and must cite the frames behind every verdict; `pairwise-report` gives win rates and the evidence chain.
 
 Paid videos are kept (generate.py): a video the API finished is recorded with its job id before it is downloaded, a
 failed download is retried on the next run without paying again, and nothing with a job id is submitted twice
@@ -46,6 +50,7 @@ MODELS_DIR = os.environ.get("T2V_MODELS_DIR", "/etc/t2v_eval/models")
 SECRETS = os.environ.get("T2V_SECRETS", "/etc/t2v_eval/secrets.env")
 CONFIRM_OVER = 200
 CONFIRM_COST = 200  # also ask for --yes when the new videos cost more than this (price_per_video's currency)
+PAIRWISE_CONFIRM_CALLS = 200  # pairwise: ask for --yes above this many judge calls
 
 
 def positive_int(v):
@@ -361,6 +366,46 @@ def cmd_compare(args):
     print(json.dumps(c, ensure_ascii=False, indent=1) if args.json else report.compare_markdown(c))
 
 
+def cmd_pairwise(args):
+    import judge
+    import pairwise
+    a, b = run_dir(args.run), run_dir(args.vs)
+    if not (judged_run(a) and judged_run(b)):
+        sys.exit("pairwise compares runs of the core prompt sets (judge-scored runs) only")
+    samples = [int(x) for x in args.pair_samples.split(",")] if args.pair_samples else None
+    prompts = set(args.only.split(",")) if args.only else None
+    dims = args.dims.split(",") if args.dims else None
+    cfg = judge.load_judge(args.judge)
+    try:
+        est = pairwise.estimate(a, b, cfg, samples, prompts, dims)
+    except ValueError as e:
+        sys.exit(str(e))
+    print(f"pairwise: {est['pairs']} pairs x {len(est['dims'])} dimensions x 2 orderings = up to {est['calls']} judge "
+          f"calls ({cfg['name']}, {cfg['model']})")
+    if args.estimate:
+        return 0
+    if est["calls"] > PAIRWISE_CONFIRM_CALLS and not args.yes:
+        print(f"more than {PAIRWISE_CONFIRM_CALLS} judge calls: add --yes to start", file=sys.stderr)
+        return 2
+    out = pairwise.out_dir(a, b)
+    os.makedirs(out, exist_ok=True)
+    print(f"to stop: touch {os.path.join(out, 'STOP')} (the pairs being judged finish first)")
+    rc = pairwise.evaluate(a, b, args.judge, samples, prompts, dims, logger(os.path.join(out, "pairwise.log")), out)
+    if rc in (0, 1):
+        import pairwise_report
+        pairwise_report.write(out)
+        print(f"report: {os.path.join(out, 'report.md')}")
+    return rc
+
+
+def cmd_pairwise_report(args):
+    import pairwise
+    import pairwise_report
+    out = pairwise.out_dir(run_dir(args.run), run_dir(args.vs))
+    pairwise_report.write(out)
+    print(os.path.join(out, "report.md"))
+
+
 def cmd_run(args):
     args.run = args.run or default_run(args)
     meta = _load_json(os.path.join(run_dir(args.run), "run.json"))
@@ -420,6 +465,19 @@ def main():
     p.add_argument("--run", required=True, help="run A")
     p.add_argument("--vs", required=True, help="run B; differences are B - A")
     p.add_argument("--json", action="store_true")
+    p = sub.add_parser("pairwise")
+    p.add_argument("--run", required=True, help="run A")
+    p.add_argument("--vs", required=True, help="run B (win rates are B's)")
+    p.add_argument("--judge", default=None, help="judge config name or .json path (default deepseek-flash)")
+    p.add_argument("--samples", dest="pair_samples", default=None,
+                   help="sample indices to pair, e.g. 0,1 (default: all both runs have)")
+    p.add_argument("--only", default=None, help="prompt ids, e.g. t01,t07 (default: all)")
+    p.add_argument("--dims", default=None, help="comma-separated subset of dimensions")
+    p.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
+    p.add_argument("--yes", action="store_true", help=f"needed above {PAIRWISE_CONFIRM_CALLS} judge calls")
+    p = sub.add_parser("pairwise-report")
+    p.add_argument("--run", required=True)
+    p.add_argument("--vs", required=True)
     sub.add_parser("list")
     args = ap.parse_args()
     if getattr(args, "prompts", None):
@@ -439,7 +497,7 @@ def main():
     if hasattr(args, "samples") and args.samples is None:
         args.samples = suites.SAMPLES_JUDGED if suites.is_judged(getattr(args, "full_info", None)) \
             else suites.SAMPLES_STANDARD
-    sys.exit(globals()[f"cmd_{args.cmd}"](args) or 0)
+    sys.exit(globals()[f"cmd_{args.cmd.replace('-', '_')}"](args) or 0)
 
 
 if __name__ == "__main__":
