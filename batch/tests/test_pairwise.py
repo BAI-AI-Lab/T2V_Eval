@@ -55,6 +55,24 @@ def check_replies():
     cnt = [i for i in e["items"] if i["kind"] == "count"][0]
     r = pairwise.check_reply(reply_for(e, "content", "1", obs(1, 2)), e, "content", 16)
     assert r["checks"][cnt["id"]]["1"] is True and r["checks"][cnt["id"]]["2"] is False
+    # malformed parts are tolerated or rejected (asked again), never a crash: a crash loses the paid reply
+    jid = [i for i in pairwise.dim_items(e, "visual") if i["kind"] == "judge"][0]["id"]
+    r = reply_for(e, "visual", "2", obs(1, 2))
+    r["checks"][0].update(frames_1="frame 3", frames_2=-1)  # a bare number for "nowhere", a string
+    assert pairwise.check_reply(r, e, "visual", 16)["checks"][jid]["frames_1"] == []
+    assert pairwise.check_reply(r, e, "visual", 16)["checks"][jid]["frames_2"] == []
+    r["checks"][0]["frames_2"] = 5
+    assert pairwise.check_reply(r, e, "visual", 16)["checks"][jid]["frames_2"] == [5]
+    for junk, dim in (({**reply_for(e, "visual", "2", obs(1, 2)), "checks": ["yes", "no"]}, "visual"),
+                      ({**reply_for(e, "action", "2", obs(1, 2)),
+                        "events": [{"id": ev, "first_frame_1": [1], "first_frame_2": {}}]}, "action"),
+                      ({**reply_for(e, "visual", "2", obs(1, 2)),
+                        "observations": [{"video": 1, "frames": 3, "note": "x"}]}, "visual")):
+        try:
+            pairwise.check_reply(junk, e, dim, 16)
+            raise AssertionError(f"accepted a malformed reply: {junk}")
+        except pairwise.Unsupported:
+            pass
 
 
 def check_combine():
@@ -65,8 +83,23 @@ def check_combine():
     assert pairwise.combine(B, T)["winner"] == "B" and not pairwise.combine(B, T)["consistent"]
     c = pairwise.combine(A, B)
     assert c["winner"] == "tie" and c["flip"] and c["score"] == 0.5
-    assert pairwise.combine(None, B)["winner"] == "B" and pairwise.combine(None, B)["orderings"] == 1
+    one = pairwise.combine(None, B)
+    assert one["winner"] is None and one["orderings"] == 1  # one ordering alone keeps the position bias
     assert pairwise.combine(None, None)["winner"] is None
+    style_failed = pairwise.combine(None, None)
+    assert pairwise.dim_items(ENTRIES["t09"], "camera_style")  # t09 asks for a style
+    assert pairwise.with_tool(style_failed, "B", None, ENTRIES["t09"])["winner"] is None
+    assert pairwise.with_tool(style_failed, None, None, ENTRIES["t09"])["winner"] is None
+    tool = pairwise.with_tool(None, "B", None, ENTRIES["t02"])
+    assert tool["winner"] == "B" and tool["tool_only"]
+    st = pairwise.with_tool(pairwise.combine(B, B), "A", None, ENTRIES["t09"])
+    assert st["winner"] == "tie" and not st["tool_only"]  # tool and style disagree
+    try:
+        pairwise.check_dims(["visul"], "t2v")
+        raise AssertionError("accepted an unknown dimension")
+    except ValueError as ex:
+        assert "visul" in str(ex)
+    assert pairwise.check_dims(None, "i2v") == pairwise.DIMS["i2v"]
     # positions back to A/B: B shown first and judged better -> B
     r = {"winner": "1", "strength": "clear", "reason": "", "observations": obs(1, 2),
          "checks": {"x": {"1": True, "2": False, "frames_1": [1], "frames_2": [2]}}}
@@ -93,17 +126,21 @@ class ScriptedPairJudge:
     """Answers like a judge that can see which video is B (the fake frames say so): prefers B on `b_dims`, A on
     `a_dims`, always says Video 1 on `biased` (position bias), cites only one side on `lazy`, else tie."""
 
-    def __init__(self, b_dims=(), a_dims=(), biased=(), lazy=()):
+    def __init__(self, b_dims=(), a_dims=(), biased=(), lazy=(), fail_o1=None):
         self.b_dims, self.a_dims, self.biased, self.lazy, self.calls = set(b_dims), set(a_dims), set(biased), set(lazy), []
+        self.fail_o1 = dict(fail_o1 or {})  # dim -> how many replies in ordering 1 are unusable before good ones
 
     def ask(self, messages, ledger, tag):
-        pid, dim, _ = tag.split()
+        pid, dim, o = tag.split()
         entry = ENTRIES[pid]
         content = json.dumps(messages[1]["content"])
         first = "B" if content.index("frameB") < content.index("frameA") else "A"
         num = {first: "1", ("B" if first == "A" else "A"): "2"}
         n = len(re.findall(r"\[Video 1, frame", content))
-        if dim in self.biased:
+        if o == "o1" and self.fail_o1.get(dim):
+            self.fail_o1[dim] -= 1
+            w, o = "1", obs(1)  # a verdict citing one side only: unusable
+        elif dim in self.biased:
             w, o = "1", obs(1, 2)
         elif dim in self.lazy:
             w, o = num["B"], obs(int(num["B"]))
@@ -133,24 +170,30 @@ def make_run(root, name, samples):
     return d
 
 
+def fake_aligned(pa, pb, n, side, bursts=False):
+    k = pairwise.BURSTS * pairwise.BURST_LEN if bursts else n
+    labels = [f"{i * 0.5:.1f} s" for i in range(k)]
+    meta = {"seconds": 9.9, "times": [i * 0.5 for i in range(k)], "fps": {"A": 24, "B": 25},
+            "frames_total": {"A": 241, "B": 250}, "durations": {"A": 10.0, "B": 9.96},
+            "indices": {"A": list(range(k)), "B": list(range(k))}}
+    return {"A": ["data:image/jpeg;base64,frameA"] * k, "B": ["data:image/jpeg;base64,frameB"] * k}, labels, meta
+
+
+def judge_cfg(root):
+    cfg = os.path.join(root, "judge.json")
+    json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 3,
+               "price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2}}, open(cfg, "w"))
+    return cfg
+
+
 def check_pipeline():
     root = tempfile.mkdtemp(prefix="t2v_pairwise_test_")
     os.environ["T2V_RUNS_DIR"] = root
     real_aligned, real_client = pairwise.aligned, judge.Client
-
-    def fake_aligned(pa, pb, n, side, bursts=False):
-        k = pairwise.BURSTS * pairwise.BURST_LEN if bursts else n
-        labels = [f"{i * 0.5:.1f} s" for i in range(k)]
-        meta = {"seconds": 9.9, "times": [i * 0.5 for i in range(k)], "fps": {"A": 24, "B": 25},
-                "frames_total": {"A": 241, "B": 250}, "indices": {"A": list(range(k)), "B": list(range(k))}}
-        return {"A": ["data:image/jpeg;base64,frameA"] * k, "B": ["data:image/jpeg;base64,frameB"] * k}, labels, meta
-
     try:
         pairwise.aligned = fake_aligned
         a, b = make_run(root, "A", 2), make_run(root, "B", 3)
-        cfg = os.path.join(root, "judge.json")
-        json.dump({"model": "fake", "base_url": "http://127.0.0.1:1", "concurrency": 3,
-                   "price_per_mtok": {"input": 0.3, "cache_hit": 0.006, "output": 1.2}}, open(cfg, "w"))
+        cfg = judge_cfg(root)
         sha = judge.file_hash(os.path.join(a, "videos", "t01-0.mp4"))
         shb = judge.file_hash(os.path.join(b, "videos", "t01-0.mp4"))
         for d, s, cam in ((a, sha, "static"), (b, shb, None)):  # B's videos all measured as the prompt's camera
@@ -212,13 +255,27 @@ def check_pipeline():
         assert rep["totals"] is None  # structure has no verdicts: no overall numbers
         # the camera evidence: what was asked and what the tool measured in each video
         assert f"要求 {ENTRIES['t02']['camera']}；A 测得 static ✗，B 测得 {ENTRIES['t02']['camera']} ✓" in md
-        # rerun: nothing asked again
+        # reruns: a reply already paid for is never asked again, for another dimension list...
+        ns = [d for d in dims if d != "structure"]
         client.calls.clear()
-        assert pairwise.evaluate(a, b, cfg, dims=[d for d in dims if d != "structure"], log=lambda m: None) == 0
-        assert len(client.calls) > 0  # a different dimension list is a new comparison key...
-        client.calls.clear()
-        assert pairwise.evaluate(a, b, cfg, dims=[d for d in dims if d != "structure"], log=lambda m: None) == 0
-        assert len(client.calls) == 0  # ...but the same one is not asked again
+        assert pairwise.evaluate(a, b, cfg, dims=ns, log=lambda m: None) == 0 and not client.calls
+        # ...or when the camera measurement changes: camera_style is recomputed from the saved replies
+        camb = os.path.join(b, "judge", "camera.json")
+        cam_text = open(camb).read()
+        os.remove(camb)
+        assert pairwise.evaluate(a, b, cfg, dims=ns, log=lambda m: None) == 0 and not client.calls
+        r = json.load(open(os.path.join(out, "pairs", "t02-0.json")))
+        assert "camera_style" not in r["dims"] and "structure" in r["dims"]  # B unmeasured, no style asked; kept
+        open(camb, "w").write(cam_text)
+        assert pairwise.evaluate(a, b, cfg, dims=ns, log=lambda m: None) == 0 and not client.calls
+        assert json.load(open(os.path.join(out, "pairs", "t02-0.json")))["dims"]["camera_style"]["winner"] == "B"
+        # the report shows this comparison's pairs only (--only), and no temporary files
+        assert pairwise.evaluate(a, b, cfg, prompts={"t01"}, dims=ns, log=lambda m: None) == 0 and not client.calls
+        shutil.copy(os.path.join(out, "pairs", "t02-0.json"), os.path.join(out, "pairs", "t02-0.json.tmp1.2"))
+        assert pairwise_report.build(out)["pairs"] == 2
+        os.remove(os.path.join(out, "pairs", "t02-0.json.tmp1.2"))
+        assert pairwise.evaluate(a, b, cfg, dims=ns, log=lambda m: None) == 0 and not client.calls
+        assert pairwise_report.build(out)["pairs"] == 40
         # human labels: agreement per dimension and no "未校准"
         json.dump({"t02-0": {"visual": "B", "physics": "B"}}, open(os.path.join(out, "human.json"), "w"))
         md = pairwise_report.write(out)
@@ -246,10 +303,40 @@ def check_pipeline():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_one_ordering():
+    root = tempfile.mkdtemp(prefix="t2v_pairwise_one_")
+    os.environ["T2V_RUNS_DIR"] = root
+    real_aligned, real_client = pairwise.aligned, judge.Client
+    try:
+        pairwise.aligned = fake_aligned
+        a, b = make_run(root, "A", 1), make_run(root, "B", 1)
+        os.makedirs(os.path.join(a, "judge"))
+        json.dump({"t01-0.mp4": ["static"]}, open(os.path.join(a, "judge", "camera.json"), "w"))  # 11-25 format
+        cfg = judge_cfg(root)
+        client = ScriptedPairJudge(b_dims={"visual"}, fail_o1={"visual": 2})
+        judge.Client = lambda c, log=print: client
+        assert pairwise.evaluate(a, b, cfg, prompts={"t01"}, dims=["visual", "camera_style"], log=lambda m: None) == 1
+        out = pairwise.out_dir(a, b)
+        r = json.load(open(os.path.join(out, "pairs", "t01-0.json")))
+        assert r["dims"]["visual"]["winner"] is None and r["errors"] == ["visual"]
+        assert [t for t, _ in client.calls] == ["t01 visual o0", "t01 visual o1", "t01 visual o1"]
+        client.calls.clear()
+        assert pairwise.evaluate(a, b, cfg, prompts={"t01"}, dims=["visual", "camera_style"], log=lambda m: None) == 0
+        assert [t for t, _ in client.calls] == ["t01 visual o1"]  # ordering 0 came from the saved replies
+        r = json.load(open(os.path.join(out, "pairs", "t01-0.json")))
+        assert r["dims"]["visual"]["winner"] == "B" and r["dims"]["visual"]["consistent"] and not r["errors"]
+    finally:
+        pairwise.aligned, judge.Client = real_aligned, real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_format_hash():
     # the instructions are part of the settings: changing them re-judges instead of mixing old and new replies
     s = pairwise.settings({"model": "m", "frames": 16, "side": 768})
     assert s["format"] == pairwise.FORMAT and len(pairwise.FORMAT) == 10
+    # the hash covers the question text: a changed template must not reuse old replies
+    q = pairwise.question(pairwise._SAMPLE, "visual", 16)
+    assert "Compare the two videos on" in q and pairwise.CRITERIA["visual"] in q
 
 
 def check_thumbnails():
@@ -273,7 +360,8 @@ def check_thumbnails():
             w.write(np.full((48, 64, 3), 5 * i, np.uint8))
         w.release()
         idx = [0, 10, 20, 30, 47]
-        r = {"pair": "t01-0", "video_a": "t01-0.mp4", "video_b": "t01-0.mp4", "sha1": {"A": "aa", "B": "bb"},
+        sha = judge.file_hash(path)
+        r = {"pair": "t01-0", "video_a": "t01-0.mp4", "video_b": "t01-0.mp4", "sha1": {"A": sha, "B": sha},
              "frames": {"even": {"indices": {"A": idx, "B": idx}}, "burst": None},
              "dims": {"visual": {"orderings": [{"observations": [{"video": "A", "frames": [1, 2, 4]},
                                                                  {"video": "B", "frames": [3]}]}, None],
@@ -281,8 +369,14 @@ def check_thumbnails():
         paths = pairwise_report.save_frames(root, r, {"a": {"dir": root}, "b": {"dir": root}})
         assert set(paths) == {("A", "e", 1), ("A", "e", 2), ("A", "e", 4), ("B", "e", 3)}, paths
         for (side, kind, k), rel in paths.items():
+            assert rel.endswith(f"_f{idx[k]}.jpg"), rel
             got = float(np.asarray(Image.open(os.path.join(root, rel)).convert("L")).mean())
             assert abs(got - 5 * idx[k]) < 6, (side, k, got, 5 * idx[k])
+        # a video that is not the file the judge saw gets no thumbnails
+        shutil.rmtree(os.path.join(root, "frames"))
+        r["sha1"]["A"] = "0" * 16
+        paths = pairwise_report.save_frames(root, r, {"a": {"dir": root}, "b": {"dir": root}})
+        assert set(paths) == {("B", "e", 3)}, paths
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -292,6 +386,7 @@ if __name__ == "__main__":
     check_combine()
     check_times()
     check_pipeline()
+    check_one_ordering()
     check_format_hash()
     check_thumbnails()
     print("pairwise: all checks passed")

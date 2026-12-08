@@ -145,11 +145,21 @@ def aligned(path_a, path_b, n, side, bursts=False):
         labels = [f"{t:.1f} s" for t in times]
     out = {}
     for key, vr, total, fps in (("A", va, na, fa), ("B", vb, nb, fb)):
-        out[key] = [judge.jpeg(Image.fromarray(vr[index_at(t, total, fps)].asnumpy()), side) for t in times]
+        out[key] = [judge.jpeg(same_side(Image.fromarray(vr[index_at(t, total, fps)].asnumpy()), side), side)
+                    for t in times]
     meta = {"seconds": round(dur, 3), "times": [round(t, 3) for t in times], "fps": {"A": fa, "B": fb},
             "frames_total": {"A": na, "B": nb},
+            "durations": {"A": round((na - 1) / fa, 3), "B": round((nb - 1) / fb, 3)},
             "indices": {"A": [index_at(t, na, fa) for t in times], "B": [index_at(t, nb, fb) for t in times]}}
     return out, labels, meta
+
+
+def same_side(im, side):
+    """Scale to a long side of exactly `side` (up or down): both videos are shown at the same size, so a lower output
+    resolution is not visible as a smaller picture."""
+    from PIL import Image
+    s = side / max(im.size)
+    return im if s == 1 else im.resize((round(im.width * s), round(im.height * s)), Image.BICUBIC)
 
 
 def prefix(frames, labels, first, second, image=None, bursts=False):
@@ -210,7 +220,7 @@ def camera_fact(entry, cams):
     return {"item": it["id"], "requested": it["camera"], "measured": labels, "pass": passes}, it
 
 
-def question(entry, dim, n_frames, camera=None, first="A"):
+def question(entry, dim, n_frames):
     items = dim_items(entry, dim)
     judged = [i for i in items if i["kind"] == "judge"]
     events = [i for i in items if i["kind"] == "event"]
@@ -251,9 +261,23 @@ def frames_ok(v, n):
     return isinstance(v, list) and len(v) > 0 and all(judge.is_int(x) and 0 <= judge.as_int(x) < n for x in v)
 
 
+def frame_list(v, n):
+    """In-range frame indices of a checklist answer: a list, or a single number (e.g. -1 for "nowhere")."""
+    v = [v] if judge.is_int(v) else v
+    return [f for f in (judge.as_int(x) for x in v if judge.is_int(x)) if 0 <= f < n] if isinstance(v, list) else []
+
+
 def check_reply(reply, entry, dim, n_frames):
     """The scored reply of one call, or raise Unsupported. Winner "1"/"2" is kept only with evidence from both
-    videos; checks/events/counts must cover every item."""
+    videos; checks/events/counts must cover every item. Any malformed part is Unsupported (asked again), never a
+    crash that would lose the paid reply."""
+    try:
+        return _check_reply(reply, entry, dim, n_frames)
+    except (TypeError, AttributeError, KeyError) as e:
+        raise Unsupported(f"malformed reply ({type(e).__name__}: {str(e)[:80]})")
+
+
+def _check_reply(reply, entry, dim, n_frames):
     if not isinstance(reply, dict):
         raise Unsupported("not a JSON object")
     w = str(reply.get("winner", "")).strip().lower().replace("video", "").strip()
@@ -279,10 +303,8 @@ def check_reply(reply, entry, dim, n_frames):
             v1, v2 = judge.yes_no(a.get("video_1")), judge.yes_no(a.get("video_2"))
             if v1 is None or v2 is None:
                 raise Unsupported(f"check {it['id']} not answered for both videos")
-            f1 = [judge.as_int(x) for x in a.get("frames_1") or [] if judge.is_int(x)]
-            f2 = [judge.as_int(x) for x in a.get("frames_2") or [] if judge.is_int(x)]
-            out["checks"][it["id"]] = {"1": v1, "2": v2, "frames_1": [f for f in f1 if 0 <= f < n_frames],
-                                       "frames_2": [f for f in f2 if 0 <= f < n_frames]}
+            out["checks"][it["id"]] = {"1": v1, "2": v2, "frames_1": frame_list(a.get("frames_1"), n_frames),
+                                       "frames_2": frame_list(a.get("frames_2"), n_frames)}
         elif it["kind"] == "event":
             a = judge.found(reply, "events", it["id"]) or {}
             e1 = judge.frame_of({"first_frame": a.get("first_frame_1")}, n_frames)
@@ -317,11 +339,13 @@ def to_ab(r, first):
 def combine(r0, r1):
     """Verdict of a dimension from the two orderings (each already in A/B terms, or None when unusable).
     B=+1, A=-1, tie=0, summed: > 0 -> B, < 0 -> A, 0 -> tie. 'consistent' when both orderings agree;
-    'flip' when one says A and the other B (the judge followed the position, not the videos)."""
+    'flip' when one says A and the other B (the judge followed the position, not the videos). No verdict unless both
+    orderings have a usable reply: one ordering alone keeps the position bias (the pair stays open, and a rerun asks
+    only the missing ordering)."""
     val = {"A": -1, "tie": 0, "B": 1}
     got = [r for r in (r0, r1) if r]
-    if not got:
-        return {"winner": None, "consistent": None, "flip": None, "score": None}
+    if len(got) < 2:
+        return {"winner": None, "consistent": None, "flip": None, "score": None, "orderings": len(got)}
     s = sum(val[r["winner"]] for r in got)
     w = "B" if s > 0 else "A" if s < 0 else "tie"
     both = len(got) == 2
@@ -335,6 +359,9 @@ def with_tool(style, tv, camera, entry):
     """camera_style = the tool's camera verdict and the judge's style verdict (when a style was requested), summed
     like the two orderings: one decides when the other is a tie or missing, opposite verdicts give a tie."""
     val = {"A": -1, "tie": 0, "B": 1}
+    if style is not None and style.get("winner") is None:  # a style was asked for, no verdict on it yet
+        return {**style, "winner": None, "score": None, "strength": None, "tool_winner": tv, "style_winner": None,
+                "tool_only": False}
     parts = [w for w in (tv, (style or {}).get("winner")) if w]
     s = sum(val[w] for w in parts)
     w = "B" if s > 0 else "A" if s < 0 else "tie"
@@ -363,8 +390,14 @@ def item_diff(entry, dim, r0, r1, camera):
     return out
 
 
-FORMAT = hashlib.sha1("\n".join([SYSTEM, ACK, json.dumps(BURST_AT), str((BURSTS, BURST_LEN, BURST_STEP)),
-                                 json.dumps(CRITERIA, sort_keys=True), json.dumps(sorted(PROMPT_DIMS))]).encode()
+_SAMPLE = {"id": "x", "prompt_en": "P", "items": [
+    {"id": f"{d}.{k}", "dim": d, "kind": k, "q": "Q", "expected": 2} for d in CRITERIA for k in ("judge", "event", "count")]}
+FORMAT = hashlib.sha1("\n".join([  # see settings(): instructions, questions, frame text, how frames are picked and sized
+    SYSTEM, ACK, json.dumps(sorted(PROMPT_DIMS)), json.dumps(sorted(BURST_DIMS)),
+    *[question(_SAMPLE, d, 16) for d in sorted(CRITERIA)],
+    json.dumps(prefix({"A": ["F"], "B": ["G"]}, ["L"], "A", "B", "I")),
+    json.dumps(prefix({"A": ["F"], "B": ["G"]}, ["L"], "B", "A", None, bursts=True)),
+    json.dumps(times_even(10.0, 16)), json.dumps(burst_times(10.0, 24.0)), "same_side: exact long side"]).encode()
                       ).hexdigest()[:10]
 
 
@@ -400,7 +433,7 @@ def judge_pair(client, entry, video_a, video_b, image, cams, cfg, ledger, dims, 
                 except ValueError:
                     parsed = None
             if parsed is None:
-                q = question(entry, dim, n, camera, first)
+                q = question(entry, dim, n)
                 pre = pre_b if dim in BURST_DIMS else pre_e
                 err = None
                 for attempt in range(2):
@@ -434,6 +467,19 @@ def judge_pair(client, entry, video_a, video_b, image, cams, cfg, ledger, dims, 
 
 
 # ---------------------------------------------------------------- run
+def verdict_dims(entry, dims, cams):
+    """The dimensions of `dims` that get a verdict for this prompt: the judge's (asked) and camera_style when the
+    tool measured both videos' camera or a style was requested."""
+    out = [d for d in dims if d != "camera_style" and asked(entry, d)]
+    if "camera_style" in dims and (asked(entry, "camera_style") or tool_verdict(camera_fact(entry, cams)[0]) is not None):
+        out.append("camera_style")
+    return out
+
+
+def pair_name(pid, video_a):
+    return f"{pid}-{video_a.rsplit('-', 1)[1][:-4]}"
+
+
 def out_dir(run_a, run_b):
     root = os.environ.get("T2V_RUNS_DIR", "/opt/t2v_runs")
     return os.path.join(root, "pairwise", f"{os.path.basename(run_a.rstrip('/'))}__vs__{os.path.basename(run_b.rstrip('/'))}")
@@ -468,8 +514,16 @@ def pairs_of(run_a, run_b, samples=None, prompts=None):
 
 def estimate(run_a, run_b, cfg, samples=None, prompts=None, dims=None):
     pairs, ma, _, entries = pairs_of(run_a, run_b, samples, prompts)
-    dims = dims or DIMS[ma["suite"]]
+    dims = check_dims(dims, ma["suite"])
     return {"pairs": len(pairs), "dims": dims, "calls": 2 * len(pairs) * len(dims)}
+
+
+def check_dims(dims, suite):
+    """The dimensions to compare (all of the suite's by default); ValueError on a name the suite does not have."""
+    unknown = [d for d in dims or [] if d not in DIMS[suite]]
+    if unknown:
+        raise ValueError(f"unknown dimensions for {suite}: {', '.join(unknown)} (known: {', '.join(DIMS[suite])})")
+    return list(dims) if dims else list(DIMS[suite])
 
 
 def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=None, log=print, out=None):
@@ -487,16 +541,13 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
         return 5
     cfg = judge.load_judge(judge_name)
     pairs, ma, mb, entries = pairs_of(run_a, run_b, samples, prompts)
-    dims = dims or DIMS[ma["suite"]]
-    unknown = [d for d in dims if d not in DIMS[ma["suite"]]]
-    if unknown:
-        raise ValueError(f"unknown dimensions for {ma['suite']}: {unknown}")
+    dims = check_dims(dims, ma["suite"])
     sett = settings(cfg)
     cams = {k: judge.read_json(os.path.join(r, "judge", "camera.json")) or {} for k, r in (("A", run_a), ("B", run_b))}
     meta = {"a": {"run": ma["run"], "model": ma["model"], "dir": os.path.abspath(run_a)},
             "b": {"run": mb["run"], "model": mb["model"], "dir": os.path.abspath(run_b)},
             "suite": ma["suite"], "prompts": suites.prompt_set_name(ma["full_info"]), "dims": dims,
-            "samples": samples, "settings": sett, "judge": cfg["name"]}
+            "samples": samples, "settings": sett, "judge": cfg["name"], "pairs": [pair_name(p, fa) for p, fa, _ in pairs]}
     judge.write_json(os.path.join(out, "meta.json"), meta)
     ledger_path = os.path.join(out, "usage.jsonl")
     state = {"judge": cfg["name"], "total": len(pairs), "done": 0, "errors": 0, "calls": 0, "cost": 0.0,
@@ -516,6 +567,7 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
 
     client = judge.Client(cfg, log)
     fatal, stopped = [], []
+    current = {}  # pair name -> key of this comparison (the report shows these pairs only)
     stop_file = os.path.join(out, "STOP")
 
     def one(p):
@@ -528,14 +580,23 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
         entry = entries[pid]
         va, vb = os.path.join(run_a, "videos", fa), os.path.join(run_b, "videos", fb)
         ha, hb = judge.file_hash(va), judge.file_hash(vb)
-        name = f"{pid}-{fa.rsplit('-', 1)[1][:-4]}"
-        cam = {"A": cams["A"].get(fa) if (cams["A"].get(fa) or {}).get("sha1") in (None, ha) else None,
-               "B": cams["B"].get(fb) if (cams["B"].get(fb) or {}).get("sha1") in (None, hb) else None}
-        key = hashlib.sha1(json.dumps([sett, judge.items_hash(entry), ha, hb, dims, bool(cam["A"] and cam["B"])],
-                                      sort_keys=True).encode()).hexdigest()[:16]
+        name = pair_name(pid, fa)
+
+        def measured(c, h):  # this video's camera measurement (None if missing, stale or in an old format)
+            return c if isinstance(c, dict) and c.get("sha1") in (None, h) else None
+        cam = {"A": measured(cams["A"].get(fa), ha), "B": measured(cams["B"].get(fb), hb)}
+        # what the judge saw (reused replies): settings, checklist, both videos. The verdict also depends on the
+        # camera measurement, which is recomputed from the saved replies when it changes.
+        key = hashlib.sha1(json.dumps([sett, judge.items_hash(entry), ha, hb], sort_keys=True).encode()).hexdigest()[:16]
+        cam_key = hashlib.sha1(json.dumps(cam, sort_keys=True).encode()).hexdigest()[:16]
         path = os.path.join(out, "pairs", name + ".json")
         old = judge.read_json(path)
-        if old and old.get("key") == key and not old.get("errors"):
+        if not (isinstance(old, dict) and old.get("key") == key and isinstance(old.get("dims"), dict)):
+            old = None
+        with lock:
+            current[name] = key
+        if old and old.get("cam_key") == cam_key and all((old["dims"].get(d) or {}).get("winner") is not None
+                                                         for d in verdict_dims(entry, dims, cam)):
             with lock:
                 state["done"] += 1
             return
@@ -548,8 +609,12 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
             fatal.append(str(e))
             return
         errors = sorted(d for d, v in r["dims"].items() if v["winner"] is None)
+        # dimensions judged earlier on the same videos and settings (another --dims) are kept
+        kept = {d: v for d, v in (old or {}).get("dims", {}).items()
+                if d not in dims and (d != "camera_style" or old.get("cam_key") == cam_key)}
         rec = {"pair": name, "prompt_id": pid, "video_a": fa, "video_b": fb, "sha1": {"A": ha, "B": hb}, "key": key,
-               "settings": sett, "items_hash": judge.items_hash(entry), "dims": r["dims"], "errors": errors,
+               "cam_key": cam_key, "settings": sett, "items_hash": judge.items_hash(entry),
+               "dims": {**kept, **r["dims"]}, "errors": errors,
                "frames": r["frames"], "camera": r["camera"], "calls": r["calls"],
                "judged": time.strftime("%Y-%m-%d %H:%M:%S")}
         judge.write_json(path, rec)
@@ -573,6 +638,7 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
         f"{cfg['frames']} frames + {BURSTS}x{BURST_LEN} burst frames per video, {cfg['concurrency']} pairs in parallel")
     with cf.ThreadPoolExecutor(cfg["concurrency"]) as ex:
         list(ex.map(safe, pairs))
+    judge.write_json(os.path.join(out, "meta.json"), {**meta, "keys": dict(sorted(current.items()))})
     if fatal:
         state.update(state="stopped", fatal=fatal[0])
         save_status()

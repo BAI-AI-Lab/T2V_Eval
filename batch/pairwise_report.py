@@ -38,10 +38,18 @@ def load(out):
         raise SystemExit(f"no comparison in {out} (run `t2v-batch pairwise` first)")
     pairs = []
     pdir = os.path.join(out, "pairs")
+    names, keys = meta.get("pairs"), meta.get("keys") or {}
     for f in sorted(os.listdir(pdir)) if os.path.isdir(pdir) else []:
+        if not f.endswith(".json"):  # e.g. a temporary file left by a kill during a write
+            continue
         r = judge.read_json(os.path.join(pdir, f))
-        if isinstance(r, dict) and r.get("settings") == meta["settings"]:
-            pairs.append(r)
+        if not isinstance(r, dict) or r.get("settings") != meta["settings"]:
+            continue
+        if names is not None and r.get("pair") not in names:  # outside this comparison's --samples / --only
+            continue
+        if r.get("pair") in keys and keys[r["pair"]] != r.get("key"):  # videos changed, not judged again yet
+            continue
+        pairs.append(r)
     return meta, pairs
 
 
@@ -121,7 +129,12 @@ def build(out):
             calls += 1
         except ValueError:
             continue
-    return {"meta": meta, "pairs": len(pairs), "dims": [per_dim[d] for d in dims], "totals": totals,
+    uneven = []
+    for p in pairs:
+        du = ((p.get("frames") or {}).get("even") or {}).get("durations")
+        if du and min(du.values()) < 0.9 * max(du.values()):
+            uneven.append((p["pair"], du))
+    return {"meta": meta, "pairs": len(pairs), "dims": [per_dim[d] for d in dims], "totals": totals, "uneven": uneven,
             "totals_ci": tot_ci if totals else None, "calibrated": bool(human),
             "calls": calls, "cost": round(cost, 4), "status": judge.read_json(os.path.join(out, "status.json")),
             "evidence": {p["pair"]: p for p in pairs}}
@@ -147,11 +160,11 @@ def pct_ci(x, ci):
 
 # ---------------------------------------------------------------- cited frames
 def save_frames(out, r, meta):
-    """Thumbnails of every frame an observation or a checklist answer cites, written once per pair and video file:
-    frames/<pair>/<A|B>_<sha1 prefix>_<e|b><k>.jpg (e = evenly spaced frames, b = burst frames). Decoded with decord,
-    the judge's decoder, at the judge's frame indices, so a thumbnail is the frame the judge saw (OpenCV's frame
-    seeking returns frames near the start on some H.264 files, e.g. Kling 4.0's). Returns {(video, kind, k): path};
-    empty without decord (the report then cites frames without thumbnails)."""
+    """Thumbnails of every frame an observation or a checklist answer cites: frames/<pair>/<A|B>_<sha1 prefix>_f<i>.jpg
+    is frame i of that video file, so a thumbnail never goes stale when the frame times change (other video's length,
+    frame count). Decoded with decord, the judge's decoder, at the judge's frame indices, and only from the file the
+    judge saw (same hash): OpenCV's frame seeking returns frames near the start on some H.264 files (Kling 4.0's).
+    Returns {(video, kind, k): path}; empty without decord (the report then cites frames without thumbnails)."""
     try:
         import decord
         from PIL import Image
@@ -170,23 +183,26 @@ def save_frames(out, r, meta):
     fdir = os.path.join(out, "frames", r["pair"])
     for side in ("A", "B"):
         video = os.path.join(meta["a" if side == "A" else "b"]["dir"], "videos", r[f"video_{side.lower()}"])
-        tag = (r.get("sha1") or {}).get(side, "")[:8] or "x"
-        vr = None
+        sha = (r.get("sha1") or {}).get(side) or ""
+        vr, checked = None, False
         for (s, kind, k) in sorted(x for x in want if x[0] == side):
             fm = r["frames"]["burst" if kind == "b" else "even"]
             if not fm or k >= len(fm["indices"][side]):
                 continue
-            rel = os.path.join("frames", r["pair"], f"{side}_{tag}_{kind}{k}.jpg")
+            i = fm["indices"][side][k]
+            rel = os.path.join("frames", r["pair"], f"{side}_{sha[:8]}_f{i}.jpg")
             path = os.path.join(out, rel)
             if not os.path.exists(path):
+                if not checked:  # the file must still be the one the judge saw
+                    checked = True
+                    if sha and os.path.exists(video) and judge.file_hash(video) == sha:
+                        try:
+                            vr = decord.VideoReader(video)
+                        except Exception:  # unreadable file: no thumbnails for this video
+                            vr = None
                 if vr is None:
-                    if not os.path.exists(video):
-                        break
-                    try:
-                        vr = decord.VideoReader(video)
-                    except Exception:  # unreadable file: no thumbnails for this video
-                        break
-                img = Image.fromarray(vr[fm["indices"][side][k]].asnumpy())
+                    continue
+                img = Image.fromarray(vr[i].asnumpy())
                 img = img.resize((320, round(320 * img.height / img.width)))
                 os.makedirs(fdir, exist_ok=True)
                 tmp = path + ".tmp"
@@ -224,7 +240,8 @@ def evidence_md(r, dim, paths):
                 f"B 测得 {cam['measured']['B']} {mark.get(cam['pass']['B'], '—')}）") if cam.get("measured") else ""
         lines.append(f"- 镜头运动（跟踪工具测量，不问 judge）：{tw[v['tool_winner']]}{meas}"
                      + ("；没有要求特定风格，本维度只看镜头" if v.get("tool_only") else
-                        f"；风格（judge）：{tw.get(v.get('style_winner'), '没有可用的回答')}，两者合并"))
+                        "；风格（judge）：" + {"A": "A", "B": "B", "tie": "平"}.get(v.get("style_winner"), "没有可用的回答")
+                        + "，两者合并"))
     for o, ordv in enumerate(v.get("orderings") or []):
         if v.get("tool_only"):
             break
@@ -265,6 +282,10 @@ def markdown(rep, out):
              f"- judge：{m['judge']}（{m['settings'].get('model')}，每段视频 {m['settings'].get('frames')} 帧 + "
              f"{pairwise.BURSTS}×{pairwise.BURST_LEN} 连续帧，推理强度 {m['settings'].get('reasoning_effort')}）；"
              f"{rep['calls']} 次调用，花费 {rep['cost']:.4f}（按配置单价估算）"]
+    if rep.get("uneven"):
+        ex = "、".join(f"{n}（A {d['A']:.1f} s，B {d['B']:.1f} s）" for n, d in rep["uneven"][:5])
+        lines.append(f"- **时长不同**：{len(rep['uneven'])} 对视频长短相差超过 10%，只比较了两者共同的前一段（短的那段的长度），"
+                     f"长视频后面的部分 judge 没有看到：{ex}" + ("等" if len(rep["uneven"]) > 5 else ""))
     if not rep["calibrated"]:
         lines.append("- **未校准**：judge 的结论还没有和人工判断对照（需要人工标注若干对，写进 human.json），"
                      "在校准之前不宣布总体胜者，下表只说明 judge 的倾向")
