@@ -72,8 +72,9 @@ assert len(MODELS) == 1, "add v2-only comparison views before a second model"
 K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
 KN = K["N"]
 
-# Models whose videos are on the site but not scored yet (no judge run, so no report directory): the prompt pages show
-# their videos under the scored model's, the overview, the prompt list (pill + filter), the method page's settings
+# Models whose videos are on the site but not scored yet (no report directory): the prompt pages show their videos
+# under the scored model's, the overview, the prompt list (pill; a filter while only some prompts have its videos), the
+# method page's settings
 # table and data/results.json list them; scores, checklists and the results page do not. Their videos are whatever
 # files <prompt>-<sample>.mp4 are in <shared root>/v/<id>/<suite>/ (made with site_media.sh like the scored ones).
 VIDEO_ONLY = [{
