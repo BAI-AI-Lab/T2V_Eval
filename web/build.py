@@ -41,7 +41,7 @@ ARGS = _ap.parse_args()
 OUT = os.path.abspath(ARGS.out)
 THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
 assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
-DATE = "2026-12-04"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-04, China time)
+DATE = "2026-12-08"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08, China time)
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
 # One entry per evaluated model, in the order of evaluation.
@@ -83,8 +83,8 @@ VIDEO_ONLY = [{
     "api": "magi-2",
     "cls": "m2",
     "settings": "1080p，10 秒，25 fps，画幅 16:9（T2V 与 I2V 都在请求中给出）；接口默认同时生成音频",
-    "generated": "2026-12-03 至 12-04",
-    "sampling": "第 1 轮只生成每题的样本 0（v2 提示词），Sand 账户余额用完后停止；本站收录已下载的视频",
+    "generated": "2026-12-03 至 12-08",
+    "sampling": "每题 3 个视频（样本 0、1、2），都用 v2 提示词",
     "prompt_version": "v2",
     "short": "1080p · 10 秒",
 }]
@@ -255,6 +255,8 @@ for m in VIDEO_ONLY:
     m["n"] = {s_: sum(len(v) for k, v in mine.items() if k[1] == s_) for s_ in ("t2v", "i2v")}  # videos
     m["np"] = {s_: sum(1 for k in mine if k[1] == s_) for s_ in ("t2v", "i2v")}  # prompts with a video
     m["per"] = max((len(v) for v in mine.values()), default=0)
+    m["per_min"] = min((len(v) for v in mine.values()), default=0)
+    m["all"] = sum(m["np"].values()) == len(E2["t2v"]) + len(E2["i2v"])  # every prompt has its videos
     if not sum(m["n"].values()):
         MISSING.append(f"v/{m['id']}/")
 
@@ -458,7 +460,7 @@ def index():
         n = m["n"]
         cards.append(f"""<div class="mcard">
 <div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 生成于 {esc(m["generated"])}</div></div>
-<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{"每题 1 个" if m["per"] == 1 else f"每题最多 {m['per']} 个"}。judge 尚未运行，没有得分，下面的结论只针对 {esc(K["name"])}。</p>
+<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{f"每题 {m['per']} 个" if m["per_min"] == m["per"] else f"每题最多 {m['per']} 个"}。评分尚未完成，本站没有它的得分，下面的结论只针对 {esc(K["name"])}。</p>
 {specs([(f'{m["np"]["t2v"]} / {len(E2["t2v"])}', "有视频的 T2V 题"), (f'{m["np"]["i2v"]} / {len(E2["i2v"])}', "有视频的 I2V 题"), (esc(m["short"]), "生成设置"), (esc(m["prompt_version"]), "提示词版本")])}
 <p class="mlinks"><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
 </div>""")
@@ -557,7 +559,8 @@ def prompts():
     filters = (seg("suite", [("all", "全部"), ("t2v", "T2V"), ("i2v", "I2V")])
                + seg("cam", [("all", "全部镜头")] + CAMF)
                + seg("motion", [("all", "全部幅度")] + [(k, f"幅度{n}") for k, n in MOT])
-               + "".join(seg(m["id"].replace("-", ""), [("all", "全部视频"), ("yes", f"有 {m['name']} 视频")]) for m in VIDEO_ONLY))
+               + "".join(seg(m["id"].replace("-", ""), [("all", "全部视频"), ("yes", f"有 {m['name']} 视频")])
+                         for m in VIDEO_ONLY if not m["all"]))  # no filter once every prompt has its videos
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Prompts · 题目")}<h1>题目</h1>
 <p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
@@ -606,7 +609,7 @@ def prompt_page(i, s, pid):
 <p class="vcap"><b>样本 {k}</b> · {m["prompt_version"]} 提示词<span class="vscore na">未评分</span></p></div>""" for k in smp]
         blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">未评分</span></h2>
 <div class="vgrid">{''.join(cards)}</div>
-<p class="note">{esc(m['name'])} 的视频还没有评分（judge 尚未运行），下方的检查表只有 {esc(K['name'])} 的判定。{esc(m['sampling'])}。</p>""")
+<p class="note">{esc(m['name'])} 的视频评分尚未完成，下方的检查表只有 {esc(K['name'])} 的判定。{esc(m['sampling'])}。</p>""")
     rows = []
     items = e["items"]
     for d in DIMS[s]:
