@@ -172,7 +172,7 @@ def save_frames(out, r, meta):
         return {}
     want = set()
     for dim, v in r["dims"].items():
-        kind = "b" if dim in pairwise.BURST_DIMS else "e"
+        kind = pairwise.frame_kind(dim)
         for o in v.get("orderings") or []:
             for ob in (o or {}).get("observations", []):
                 want |= {(ob["video"], kind, k) for k in ob["frames"]}
@@ -186,10 +186,10 @@ def save_frames(out, r, meta):
         sha = (r.get("sha1") or {}).get(side) or ""
         vr, checked = None, False
         for (s, kind, k) in sorted(x for x in want if x[0] == side):
-            fm = r["frames"]["burst" if kind == "b" else "even"]
-            if not fm or k >= len(fm["indices"][side]):
+            shown = pairwise.frames_of(r["frames"], kind)[0][side]
+            if k >= len(shown):
                 continue
-            i = fm["indices"][side][k]
+            i = shown[k]
             rel = os.path.join("frames", r["pair"], f"{side}_{sha[:8]}_f{i}.jpg")
             path = os.path.join(out, rel)
             if not os.path.exists(path):
@@ -213,8 +213,7 @@ def save_frames(out, r, meta):
 
 
 def frame_ref(r, dim, side, k):
-    fm = r["frames"]["burst" if dim in pairwise.BURST_DIMS else "even"] or {}
-    labels = r["frames"]["labels_burst" if dim in pairwise.BURST_DIMS else "labels_even"] or []
+    labels = pairwise.frames_of(r["frames"], pairwise.frame_kind(dim))[1]
     return f"帧 {k}（{labels[k]}）" if k < len(labels) else f"帧 {k}"
 
 
@@ -252,9 +251,9 @@ def evidence_md(r, dim, paths):
                      f"（{'明显' if ordv['strength'] == 'clear' else '略'}）。理由：{ordv['reason']}")
         for ob in ordv["observations"]:
             refs = "、".join(frame_ref(r, dim, ob["video"], k) for k in ob["frames"])
-            imgs = " ".join(f"![{ob['video']}{k}]({paths[(ob['video'], 'b' if dim in pairwise.BURST_DIMS else 'e', k)]})"
-                            for k in ob["frames"][:3]
-                            if (ob["video"], "b" if dim in pairwise.BURST_DIMS else "e", k) in paths)
+            kind = pairwise.frame_kind(dim)
+            imgs = " ".join(f"![{ob['video']}{k}]({paths[(ob['video'], kind, k)]})"
+                            for k in ob["frames"][:3] if (ob["video"], kind, k) in paths)
             lines.append(f"  - 证据 {ob['video']} {refs}：{ob['note']}" + (f"<br>{imgs}" if imgs else ""))
     diffs = [(i, it) for i, it in (v.get("items") or {}).items() if it.get("A") != it.get("B")]
     if diffs:
