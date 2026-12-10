@@ -50,8 +50,8 @@ def groups_of(pairs, n_groups, seed=0):
     for i, g in enumerate(groups):
         both = [key for key, n in collections.Counter((p["suite"], p["prompt_id"]) for p in g).items() if n > 1]
         if both:
-            raise SystemExit(f"group {i + 1} would hold two samples of {both[0]}: the number of prompts per suite "
-                             f"must not be a multiple of the number of groups ({n_groups}); pick another --groups")
+            raise SystemExit(f"group {i + 1} would hold two samples of prompt {'/'.join(both[0])}; "
+                             f"pick another --groups than {n_groups}")
     return groups
 
 
@@ -71,17 +71,39 @@ def site_data(mapping, n_groups, seed=0, rng=None):
     return {"version": 1, "build": secrets.token_hex(4), "groups": out}
 
 
+def same_deal(old, new):
+    """Whether two pairs.json hold the same pairs in the same groups and order (which clip is left aside)."""
+    def key(d):
+        return [[sorted(it["clips"]) for it in g] for g in d["groups"]]
+    return key(old) == key(new)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--groups", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--new-deal", action="store_true",
+                    help="draw new sides and a new build id even when the groups are those already in --out")
     a = ap.parse_args(argv)
     mapping = json.load(open(os.path.join(a.data, "private", "mapping.json"), encoding="utf-8"))
     if len(mapping["pairs"]) % a.groups:
         print(f"note: {len(mapping['pairs'])} pairs do not split evenly into {a.groups} groups", file=sys.stderr)
     data = site_data(mapping, a.groups, a.seed)
+    old_path = os.path.join(a.out, "pairs.json")
+    if not a.new_deal and os.path.exists(old_path):
+        old = json.load(open(old_path, encoding="utf-8"))
+        if same_deal(old, data):
+            # the same groups as the site already built: keep its sides and build id, so that progress saved in
+            # browsers still resumes (a text fix need not send raters back to the start)
+            for g_new, g_old in zip(data["groups"], old["groups"]):
+                for it_new, it_old in zip(g_new, g_old):
+                    it_new["clips"] = it_old["clips"]
+            del data["build"]
+            if old.get("build"):
+                data["build"] = old["build"]
+            print("kept the sides and build id of the pairs.json already there (--new-deal to draw new ones)")
     os.makedirs(os.path.join(a.out, "c"), exist_ok=True)
     used = {os.path.basename(x) for g in data["groups"] for it in g for x in it["clips"] + [it["image"] or ""] if x}
     for name in sorted(used):

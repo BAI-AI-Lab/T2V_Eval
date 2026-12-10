@@ -38,15 +38,21 @@ def decode(code):
     raw = code[4:]
     try:
         body = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError) as e:
+    except (ValueError, UnicodeDecodeError, RecursionError) as e:
         raise Bad(f"not readable ({e.__class__.__name__}); cut off when copied?") from None
     if not isinstance(body, dict) or body.get("v") != 1:
         raise Bad("unknown format")
     for k in ("sid", "name", "g", "s", "t0", "votes", "skips"):
         if k not in body:
             raise Bad(f"missing {k}")
-    if not re.fullmatch(r"[0-9a-f]{12}", str(body["sid"])):
+    if not isinstance(body["sid"], str) or not re.fullmatch(r"[0-9a-f]{12}", body["sid"]):
         raise Bad("bad session id")
+    if type(body["t0"]) not in (int, float) or not 1e12 <= body["t0"] <= 1e14:  # ms since 1970: 2001 .. 5138
+        raise Bad("bad start time")
+    if any(type(body[k]) is not int or not 1 <= body[k] <= 99 for k in ("g", "s")):
+        raise Bad("bad group or seat")
+    if not isinstance(body["votes"], list) or not isinstance(body["skips"], list):
+        raise Bad("bad entries")
     return body
 
 
@@ -74,8 +80,8 @@ def parse(code, by_clip):
             sec = v.get("sec") if type(v.get("sec")) in (int, float) and 0 <= v.get("sec") < 86400 else 0
             row.update(zip(tally.ASPECTS, a), created=t, finished=t + sec,
                        reason="".join(c for c in str(v.get("why") or "") if c.isprintable()).strip()[:300],
-                       viewport_w=v.get("vw") if type(v.get("vw")) is int else None,
-                       viewport_h=v.get("vh") if type(v.get("vh")) is int else None)
+                       viewport_w=v.get("vw") if type(v.get("vw")) is int and 0 < v.get("vw") < 100000 else None,
+                       viewport_h=v.get("vh") if type(v.get("vh")) is int and 0 < v.get("vh") < 100000 else None)
             t += sec
         else:
             if v.get("why") not in SKIPS:
@@ -90,8 +96,6 @@ def parse(code, by_clip):
     for r in rows:
         if r["rep"]:
             r["repeat_of"] = first.get(r["pair_id"])
-    if type(b["g"]) is not int or type(b["s"]) is not int:
-        raise Bad("bad group or seat")
     name = "".join(c for c in str(b["name"]) if c.isprintable()).strip()[:20]
     return {"sid": b["sid"], "name": name, "g": b["g"], "s": b["s"], "t0": t0, "n": b.get("n")}, rows
 
@@ -113,7 +117,8 @@ def main(argv=None):
             except Bad as e:
                 bad.append((f, code[:24] + "…", str(e)))
                 continue
-            except (TypeError, KeyError, AttributeError, ValueError) as e:  # a hand-edited code of the right shape
+            except (TypeError, KeyError, AttributeError, ValueError, OverflowError, RecursionError) as e:
+                # a hand-edited code of the right shape
                 bad.append((f, code[:24] + "…", f"malformed ({e.__class__.__name__})"))
                 continue
             old = sessions.get(info["sid"])

@@ -9,6 +9,7 @@ import collections
 import json
 import os
 import random
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -89,6 +90,15 @@ def check_site(root):
     for f in ("index.html", "app.js", "plan.js", "pairs.json", "README.md"):
         text = open(os.path.join(out, f), encoding="utf-8").read()
         assert "model-a" not in text and "model-b" not in text, f
+    first = json.load(open(os.path.join(out, "pairs.json")))
+    assert re.fullmatch(r"[0-9a-f]{8}", first["build"])
+    pages.main(["--data", root, "--out", out, "--groups", "4"])  # e.g. after a text fix: saved progress still fits
+    assert json.load(open(os.path.join(out, "pairs.json"))) == first
+    pages.main(["--data", root, "--out", out, "--groups", "4", "--new-deal"])
+    again = json.load(open(os.path.join(out, "pairs.json")))
+    assert again["build"] != first["build"] and pages.same_deal(again, first) and again != first
+    pages.main(["--data", root, "--out", out, "--groups", "4"])
+    assert json.load(open(os.path.join(out, "pairs.json"))) == again
     return out
 
 
@@ -206,12 +216,14 @@ def check_two_runs(root):
         return {"v": 1, "sid": "0123456789ab", "name": "跨天", "g": 1, "s": 1, "t0": 1.7e12, "n": 10,
                 "votes": votes, "skips": skips}
 
-    ans = [2, 1, -1, -2]  # as seen: overall, quality, motion, prompt
+    def ans(i):  # as seen: overall, quality, motion, prompt; different for every pair and aspect
+        return [(i + j) % 5 - 2 for j in range(4)]
     # part 1: votes p0 p1 p3, skips p2 (finished early)
-    v1 = [ent(P[0], "A", ans), ent(P[1], "B", ans), ent(P[3], "A", ans)]
+    v1 = [ent(P[0], "A", ans(0)), ent(P[1], "B", ans(1)), ent(P[3], "A", ans(3))]
     s1 = [ent(P[2], "B", why="play")]
     # part 2 (went back): votes p4 p5, the repeat of p3 (sides swapped), skips p6 and the repeat of p2 is voted
-    v2 = v1 + [ent(P[4], "B", ans), ent(P[5], "A", ans), ent(P[3], "B", ans, rep=True), ent(P[2], "A", ans, rep=True)]
+    v2 = v1 + [ent(P[4], "B", ans(4)), ent(P[5], "A", ans(5)), ent(P[3], "B", ans(7), rep=True),
+               ent(P[2], "A", ans(8), rep=True)]
     s2 = s1 + [ent(P[6], "A", why="unclear")]
     day1, day2 = os.path.join(root, "day1.txt"), os.path.join(root, "day2.txt")
     open(day1, "w", encoding="utf-8").write(_code(body(v1, s1)) + "\n")
@@ -228,22 +240,46 @@ def check_two_runs(root):
     for i, left in ((0, "A"), (1, "B"), (3, "A"), (4, "B"), (5, "A")):
         r = by[(pid[i], False)]
         assert r["status"] == "voted" and r["repeat_of"] is None and r["left_model"] == left, dict(r)
-        assert [r[k] for k in tally.ASPECTS] == ans, dict(r)
+        assert [r[k] for k in tally.ASPECTS] == ans(i), dict(r)
     for i in (2, 6):
         assert by[(pid[i], False)]["status"] == "skipped"
     rep3 = by[(pid[3], True)]
     assert rep3["repeat_of"] == by[(pid[3], False)]["id"] and rep3["left_model"] == "B", dict(rep3)
+    assert [rep3[k] for k in tally.ASPECTS] == ans(7)
     rep2 = by[(pid[2], True)]  # its original was skipped: a first vote
-    assert rep2["status"] == "voted" and rep2["repeat_of"] is None, dict(rep2)
+    assert rep2["status"] == "voted" and rep2["repeat_of"] is None and [rep2[k] for k in tally.ASPECTS] == ans(8)
     first = [r for r in tally.first_votes([dict(r) for r in rows])]
     assert len(first) == 6, len(first)
     assert tally.consistency([dict(r) for r in rows])["repeats"] == 1
-    # hand-edited codes: wrong types where numbers or objects belong
-    for change in ({"t0": [1]}, {"g": [1]}, {"votes": ["x"]}, {"votes": None}):
+    # a skipped repeat points at its voted original and is not a vote
+    other = {**body([ent(P[0], "B", ans(0))], [ent(P[0], "A", why="other", rep=True)]), "sid": "0123456789ac"}
+    f = os.path.join(root, "skiprep.txt")
+    open(f, "w").write(_code(other) + "\n")
+    assert import_codes.main(["--data", root, f]) == 0
+    rows = db.execute("SELECT a.* FROM assignments a JOIN raters r ON r.id = a.rater WHERE r.token = ?",
+                      ("static-0123456789ac",)).fetchall()
+    orig = next(r for r in rows if not r["id"].endswith("-r"))
+    srep = next(r for r in rows if r["id"].endswith("-r"))
+    assert len(rows) == 2 and srep["status"] == "skipped" and srep["repeat_of"] == orig["id"], [dict(r) for r in rows]
+    # refused, and the good code in the same file still goes in: a pair twice, wrong types, out-of-range numbers
+    deep = "[" * 100000 + "]" * 100000
+    edits = [{"votes": v1 + [ent(P[1], "A", ans(1))]}, {"skips": s1 + [ent(P[2], "A", why="play")]},
+             {"t0": [1]}, {"t0": 10 ** 30}, {"g": [1]}, {"s": 0}, {"votes": ["x"]}, {"votes": None},
+             {"sid": 123456789012}]
+    good = {**body(v1, s1), "sid": "00000000beef"}
+    for i, change in enumerate(edits):
         f = os.path.join(root, "edited.txt")
-        open(f, "w").write(_code({**body(v1, s1), **change, "sid": "fedcba987654"}) + "\n")
+        sid = f"fedcba98{i:04d}"
+        open(f, "w").write(_code({**body(v1, s1), **change, "sid": change.get("sid", sid)}) + "\n" + _code(good) + "\n")
         assert import_codes.main(["--data", root, f]) == 1, change
-        assert not db.execute("SELECT 1 FROM raters WHERE token = ?", ("static-fedcba987654",)).fetchone(), change
+        assert not db.execute("SELECT 1 FROM raters WHERE token = ?", ("static-" + sid,)).fetchone(), change
+        assert db.execute("SELECT 1 FROM raters WHERE token = ?", ("static-00000000beef",)).fetchone(), change
+    huge = {**body([{**ent(P[0], "A", ans(0)), "vw": 10 ** 30, "vh": -5}], []), "sid": "0123456789ad"}
+    open(f, "w").write(_code(huge) + "\n" + "BV1-" + base64.urlsafe_b64encode(deep.encode()).decode() + "\n")
+    assert import_codes.main(["--data", root, f]) == 1  # the nested one is refused, the huge viewport dropped
+    r = db.execute("SELECT a.viewport_w, a.viewport_h FROM assignments a JOIN raters r ON r.id = a.rater "
+                   "WHERE r.token = ?", ("static-0123456789ad",)).fetchone()
+    assert tuple(r) == (None, None), tuple(r)
 
 
 def main():

@@ -92,8 +92,10 @@ venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <di
   with the same name, are both kept and listed for a check by hand. Re-importing the same file adds nothing, and a
   longer code of a session imported later adds only what is new (a row's id is its session, pair and whether it is
   the repeat).
-- Build and push once, before handing out groups. A rebuild deals new groups and sides; a page holding progress from
-  an earlier build then offers only that progress's result code and a fresh start, never a resume on other pairs.
+- Build into the same `--out` each time. When the groups come out the same (same data, `--groups`, `--seed`), a
+  rebuild keeps the sides and build id already in `pairs.json`, so a text fix leaves saved progress valid. New groups,
+  or `--new-deal`, give a new build id: a page holding progress from the earlier build then offers only that
+  progress's result code and a fresh start, never a resume on other pairs. Don't re-deal once groups are handed out.
 - Nothing stops a rater from using someone else's seat or sending made-up codes: the codes arrive from people you know.
 
 Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,

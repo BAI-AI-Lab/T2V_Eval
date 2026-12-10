@@ -128,7 +128,7 @@ function go() {
   const { it, left, right } = sides(steps[S.pos]);
   seen = { l: false, r: false };
   $("voteForm").reset();
-  $("skipBox").open = false;
+  if ($("skipBox")) $("skipBox").open = false; // (an index.html cached from before has none)
   $("voteErr").textContent = "";
   for (const c of [$("sl"), $("sr")]) {
     c.textContent = "还没看完";
@@ -159,15 +159,16 @@ function go() {
 }
 
 
-function finish(early, title) {
+function finish(early, stale) {
   setProgress();
   const left = steps.length - S.pos;
-  $("doneTitle").textContent = title || (left > 0 ? "结果码（还没评完）" : "评完了，谢谢！");
-  $("code").value = resultCode(S, steps.length);
+  $("doneTitle").textContent = stale ? "上次的结果码" : left > 0 ? "结果码（还没评完）" : "评完了，谢谢！";
+  $("code").value = resultCode(S, S.n || steps.length);
   $("copied").textContent = "";
   $("doneSummary").textContent = `${S.name} · 第 ${S.g} 组 ${S.s} 号 · 已评 ${S.votes.length} 对` +
     (S.skips.length ? `，跳过 ${S.skips.length} 对` : "") + (left > 0 ? `，还剩 ${left} 对` : "");
   $("backBox").hidden = !(early && left > 0);
+  if ($("freshBox")) $("freshBox").hidden = !stale;
   show("done");
   window.scrollTo(0, 0);
 }
@@ -178,6 +179,7 @@ function start(name, g, s) {
   S = { v: 1, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), name, g, s, t0: Date.now(),
     build: DATA.build, pos: 0, votes: [], skips: [] };
   steps = plan(DATA.groups[g - 1].length, g, s);
+  S.n = steps.length;
   save();
   go();
 }
@@ -194,7 +196,7 @@ async function main() {
     return;
   }
   for (let g = 1; g <= DATA.groups.length; g++) $("group").append(new Option(`第 ${g} 组`, String(g)));
-  $("perGroup").textContent = String(plan(DATA.groups[0].length, 1, 1).length);
+  if ($("perGroup")) $("perGroup").textContent = String(plan(DATA.groups[0].length, 1, 1).length);
   for (let s = 1; s <= SEATS; s++) $("seat").append(new Option(`${s} 号`, String(s)));
 
   for (const [side, v] of [["l", $("vl")], ["r", $("vr")]]) {
@@ -236,6 +238,11 @@ async function main() {
   });
 
   $("finishEarly").addEventListener("click", () => finish(true));
+  if ($("fresh")) $("fresh").addEventListener("click", () => {
+    if (!confirm("结果码已经发出去了吗？清掉以后就找不回来了。")) return;
+    clearSaved();
+    location.reload();
+  });
   $("back").addEventListener("click", go);
   $("copy").addEventListener("click", async () => {
     const code = $("code").value;
@@ -258,9 +265,9 @@ async function main() {
       // the site was rebuilt since: the saved progress belongs to other groups or sides, so it is sent as it is
       steps = new Array(S.pos);
       $("resumeText").textContent = `题目已经更新。上次的进度（${S.name}，第 ${S.g} 组 ${S.s} 号，已评 ${S.pos} 对）` +
-        "请先生成结果码发给负责人，然后点“清掉重新开始”。";
+        "请先生成结果码发给负责人，再清掉重新开始。";
       $("resumeGo").textContent = "生成上次的结果码";
-      $("resumeGo").addEventListener("click", () => finish(false, "上次的结果码"));
+      $("resumeGo").addEventListener("click", () => finish(false, true));
     } else {
       steps = plan(DATA.groups[S.g - 1].length, S.g, S.s);
       $("resumeText").textContent = `上次的进度：${S.name}，第 ${S.g} 组 ${S.s} 号，已评 ${S.votes.length + S.skips.length}/${steps.length} 对。`;
