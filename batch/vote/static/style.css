@@ -22,7 +22,7 @@ body {
 .top .wrap { min-height: 48px; justify-content: space-between; }
 .brand { font-size: 16px; letter-spacing: .04em; }
 .prog { font-size: 13px; opacity: .85; }
-main { padding: 16px 0 48px; }
+main.wrap { padding-top: 16px; padding-bottom: 48px; }
 h1 { font-size: 22px; margin: 0 0 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 0 0 16px; }
 .note { background: #fff7e0; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
@@ -62,7 +62,10 @@ input[type=text], input:not([type]), select {
 
 .q { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0; }
 .q:first-child { border-top: 0; padding-top: 0; }
-.q legend { padding: 0; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+/* a legend sits on the fieldset's border; floated, it becomes an ordinary block above the options */
+.q legend { float: left; width: 100%; padding: 0; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline;
+  flex-wrap: wrap; }
+.q legend + * { clear: both; }
 .q legend b { font-size: 16px; }
 .opts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 760px; }
 .opts input { position: absolute; opacity: 0; pointer-events: none; }
