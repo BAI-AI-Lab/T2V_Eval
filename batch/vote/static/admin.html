@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>盲评进度</title>
+<link rel="stylesheet" href="static/style.css">
+<script src="static/admin.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap row"><b class="brand">盲评进度（管理）</b><span id="time" class="prog"></span></div></header>
+<main class="wrap">
+  <p class="err" id="err" role="alert"></p>
+  <section class="card" id="overview"></section>
+  <section class="card"><h1>结果（实时，未含区间）</h1><div class="scroll" id="summary"></div>
+    <p class="hint">B 胜率：B 更好记 1，差不多记 0.5，A 更好记 0；↑ 越高越说明 B 更好。区间和结论看 export.py 的报告。</p></section>
+  <section class="card"><h1>评分质量</h1><div class="scroll" id="quality"></div></section>
+  <section class="card"><h1>评分人</h1><div class="scroll" id="raters"></div></section>
+  <section class="card"><h1>最近的理由</h1><div class="scroll" id="reasons"></div></section>
+</main>
+</body>
+</html>
