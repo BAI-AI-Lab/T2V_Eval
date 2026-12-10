@@ -32,20 +32,29 @@ chown -R root:root "$DIR/app" "$DIR/venv"
 chmod -R go-w "$DIR/app" "$DIR/venv"
 chmod 755 "$DIR"
 
-for d in "$DIR/data" "$DIR/data/clips" "$DIR/data/private" "$DIR/data/db"; do
-  if [ -L "$d" ]; then echo "refused: $d is a symbolic link" >&2; exit 1; fi
+# The service may hold data/ open and, before 2026-12-10, owned it: stop it and take data/ back before any check, so
+# nothing can be swapped in between a check and the change it guards.
+systemctl stop pairvote 2>/dev/null || true
+if [ -L "$DIR/data" ]; then echo "refused: $DIR/data is a symbolic link" >&2; exit 1; fi
+chown -h root:pairvote "$DIR/data" && chmod 750 "$DIR/data"
+if [ -e "$DIR/data/votes.sqlite" ]; then
+  echo "refused: $DIR/data/votes.sqlite is the old layout; the database now lives in $DIR/data/db/ (move it there" \
+       "only if it was created by this version, else keep it aside)" >&2
+  exit 1
+fi
+for d in clips private db; do
+  if [ -L "$DIR/data/$d" ]; then echo "refused: $DIR/data/$d is a symbolic link" >&2; exit 1; fi
+done
+for d in clips private; do
+  [ -d "$DIR/data/$d" ] || continue
+  chown -h root:pairvote "$DIR/data/$d" && chmod 750 "$DIR/data/$d"
+  # prepare.py writes only regular files with one link; anything else was not made by it
+  odd=$(find "$DIR/data/$d" -mindepth 1 \( \! -type f -o -links +1 \) -print -quit)
+  if [ -n "$odd" ]; then echo "refused: $odd is not a plain file written by prepare.py" >&2; exit 1; fi
+  find "$DIR/data/$d" -mindepth 1 -type f -exec chown -h root:pairvote {} + -exec chmod 640 {} +
 done
 mkdir -p "$DIR/data/db"
-chown root:pairvote "$DIR/data" && chmod 750 "$DIR/data"
-for d in clips private; do
-  if [ -d "$DIR/data/$d" ]; then
-    chown -R -h root:pairvote "$DIR/data/$d"
-    find "$DIR/data/$d" -xdev \( -type l -o \! -type d \! -type f \) -print -delete
-    chmod 750 "$DIR/data/$d"
-    find "$DIR/data/$d" -type f -exec chmod 640 {} +
-  fi
-done
-chown -R -h pairvote:pairvote "$DIR/data/db" && chmod 700 "$DIR/data/db"
+chown -h pairvote:pairvote "$DIR/data/db" && chmod 700 "$DIR/data/db"  # its files are the service's own
 
 sed -e "s#@DIR@#$DIR#g" -e "s#@PORT@#$PORT#g" "$HERE/pairvote.service" > /etc/systemd/system/pairvote.service
 systemctl daemon-reload

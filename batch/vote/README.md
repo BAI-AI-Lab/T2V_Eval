@@ -57,9 +57,11 @@ batch/vote/install.sh /data/hx/pairvote 18080      # again: fixes ownership, sta
   (per aspect: votes, wins, B's win rate with a 95% interval, verdict; rater consistency, position preference,
   agreement between raters), `summary.json` and `human_<suite>.json`. The interval resamples prompts and raters
   together (two-way bootstrap), so a few raters who vote on everything widen it.
-- `--human-into t2v=<pairwise out>` also writes the labels as `<pairwise out>/human.json`, after checking (its
-  `meta.json`) that it compares the same two runs in the same order; rerun `pairwise_report.py` for the judge's
-  agreement with people. It never replaces an existing `human.json` without `--overwrite`.
+- `--human-into t2v=<pairwise out>` also writes the labels as `<pairwise out>/human.json`, after checking that it
+  compares the same two runs in the same order (`meta.json`) and that every pair it judged has the same two videos
+  the raters saw (`pairs/<pair>.json` hashes); rerun `pairwise_report.py` for the judge's agreement with people. It
+  never replaces an existing `human.json` without `--overwrite`, never writes through a symbolic link, and writes
+  nothing unless every target passes.
 - `human.json` labels a pair once at least 3 raters voted on it; the label is the middle rater's answer.
 
 Layout on the server: `app/` and `venv/` root-owned; `data/clips/` and `data/private/` root-owned and only readable

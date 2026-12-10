@@ -142,26 +142,48 @@ def report(r):
     return "\n".join(lines)
 
 
-def human_into(data, suite, out, labels, overwrite=False):
-    """Write labels as <out>/human.json, only if <out> compares the same runs as the vote, in the same order."""
+def check_into(data, suite, out, labels):
+    """Why <out> must not get these labels as human.json, or None: it must be a side-by-side comparison of the same
+    runs in the same order (meta.json), and every labelled pair it judged must have the same two videos (pairs/<pair>
+    .json sha1), so a reversed comparison or a run regenerated in the same folder is refused."""
     mapping = json.load(open(os.path.join(data, "private", "mapping.json"), encoding="utf-8"))
     m = mapping["suites"].get(suite)
     if not m:
-        sys.exit(f"--human-into {suite}: the vote has no {suite} pairs")
+        return f"the vote has no {suite} pairs"
     try:
         meta = json.load(open(os.path.join(out, "meta.json"), encoding="utf-8"))
     except (OSError, ValueError):
-        sys.exit(f"--human-into {suite}: {out}/meta.json not readable; is it a pairwise.py output directory?")
+        return f"{out}/meta.json not readable; is it a pairwise.py output directory?"
     same = lambda x, y: os.path.realpath(x) == os.path.realpath(y)  # noqa: E731
     ok = same((meta.get("a") or {}).get("dir") or "?", m["A"]["run"]) and \
         same((meta.get("b") or {}).get("dir") or "?", m["B"]["run"])
     if meta.get("suite") != suite or not ok:
-        sys.exit(f"--human-into {suite}: {out} compares {meta.get('a', {}).get('dir')} (A) vs "
-                 f"{meta.get('b', {}).get('dir')} (B), the vote {m['A']['run']} (A) vs {m['B']['run']} (B)")
+        return (f"{out} compares {(meta.get('a') or {}).get('dir')} (A) vs {(meta.get('b') or {}).get('dir')} (B), "
+                f"the vote {m['A']['run']} (A) vs {m['B']['run']} (B)")
+    sha = {p["pair"]: p.get("sha1") for p in mapping["pairs"] if p["suite"] == suite}
+    for pair in labels:
+        try:
+            rec = json.load(open(os.path.join(out, "pairs", pair + ".json"), encoding="utf-8"))
+        except FileNotFoundError:
+            continue  # the judge has not judged this pair: the report will not use its label
+        except (OSError, ValueError) as e:
+            return f"{out}/pairs/{pair}.json not readable: {e}"
+        if rec.get("sha1") != sha.get(pair):
+            return f"{pair}: the judge saw other videos than the raters ({rec.get('sha1')} vs {sha.get(pair)})"
+    return None
+
+
+def write_human(out, labels, overwrite=False):
+    """<out>/human.json, never through a symbolic link, and never over an existing file unless overwrite."""
     path = os.path.join(out, "human.json")
-    if os.path.exists(path) and not overwrite:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | (os.O_TRUNC if overwrite else os.O_EXCL)
+    try:
+        fd = os.open(path, flags, 0o644)
+    except FileExistsError:
         sys.exit(f"{path} exists (pass --overwrite to replace it)")
-    with open(path, "w", encoding="utf-8") as f:
+    except OSError as e:
+        sys.exit(f"{path}: {e.strerror} (a symbolic link?)")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(labels, f, ensure_ascii=False, indent=1, sort_keys=True)
     return path
 
@@ -192,8 +214,12 @@ def main(argv=None):
             json.dump(r["labels"].get(suite, {}), f, ensure_ascii=False, indent=1, sort_keys=True)
     print(f"{r['votes']} votes -> {a.out}/report.md, summary.json, " +
           ", ".join(f"human_{s}.json ({len(r['labels'].get(s, {}))} pairs)" for s in r["models"]))
+    for suite, d in into:  # every target is checked before any is written
+        why = check_into(a.data, suite, d, r["labels"].get(suite, {}))
+        if why:
+            sys.exit(f"--human-into {suite}: {why}")
     for suite, d in into:
-        print("  ->", human_into(a.data, suite, d, r["labels"].get(suite, {}), a.overwrite))
+        print("  ->", write_human(d, r["labels"].get(suite, {}), a.overwrite))
     return r
 
 

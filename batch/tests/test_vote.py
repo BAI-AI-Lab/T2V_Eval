@@ -56,7 +56,7 @@ def make_data(root, prompts=PROMPTS):
                     open(os.path.join(clips, c[side]), "wb").write(side.encode() * 4000)
                 pairs.append({"pair_id": f"{suite}/{pid}-{s}", "suite": suite, "pair": f"{pid}-{s}", "prompt_id": pid,
                               "sample": s, "prompt_zh": f"提示词 {pid}", "prompt_en": f"prompt {pid}", "image": image,
-                              "clips": c})
+                              "clips": c, "sha1": {"A": f"a{pid}{s}", "B": f"b{pid}{s}"}})
     models = {s: {"A": {"model": "model-a", "run": os.path.join(root, f"runs/a_{s}")},
                   "B": {"model": "model-b", "run": os.path.join(root, f"runs/b_{s}")}} for s in ("t2v", "i2v")}
     json.dump({"suites": models, "pairs": pairs}, open(os.path.join(private, "mapping.json"), "w"))
@@ -153,7 +153,9 @@ def check_blinding_and_checks(root):
         x = store.next(rid)
         assert store.q1("SELECT pair_id FROM assignments WHERE id = ?", x["id"])[0] not in seen
         clock.t += 10
-        store.vote(rid, {"id": x["id"], **answer_for(store, x, "A"), "ended_left": True, "ended_right": True})
+        store.vote(rid, {"id": x["id"], **answer_for(store, x, "A"), "ended_left": True, "ended_right": True,
+                         "viewport_w": 10 ** 400, "viewport_h": -5})
+    assert tuple(store.q1("SELECT viewport_w, viewport_h FROM assignments WHERE id = ?", x["id"])) == (100000, 0)
     store.db.close()
 
 
@@ -218,23 +220,40 @@ def check_oracle(root, prefer):
     h = json.load(open(os.path.join(out, "human_t2v.json"), encoding="utf-8"))
     assert h["t01-0"]["physics"] == prefer and h["t01-0"]["overall"] == prefer
 
-    # --human-into: only into a comparison of the same runs in the same order, never over an existing file
-    good, swapped = os.path.join(root, "pw_good"), os.path.join(root, "pw_swapped")
-    for d, a, b in ((good, "a", "b"), (swapped, "b", "a")):
-        os.makedirs(d)
+    # --human-into: only into a comparison of the same runs in the same order whose judged pairs have the same videos,
+    # never over an existing file or through a link, and nothing written unless every target passes
+    dirs = {k: os.path.join(root, "pw_" + k) for k in ("good", "good2", "swapped", "stale")}
+    for k, d in dirs.items():
+        a, b = ("b", "a") if k == "swapped" else ("a", "b")
+        os.makedirs(os.path.join(d, "pairs"))
         json.dump({"suite": "t2v", "a": {"dir": os.path.join(root, f"runs/{a}_t2v")},
                    "b": {"dir": os.path.join(root, f"runs/{b}_t2v")}}, open(os.path.join(d, "meta.json"), "w"))
+        sha = {"A": "at010", "B": "bt010" if k != "stale" else "regenerated"}
+        json.dump({"pair": "t01-0", "sha1": sha}, open(os.path.join(d, "pairs", "t01-0.json"), "w"))
+    good = dirs["good"]
     export.main(["--data", root, "--out", out, "--human-into", f"t2v={good}"])
     assert json.load(open(os.path.join(good, "human.json")))["t01-0"]["overall"] == prefer
-    for args in (["--human-into", f"t2v={good}"], ["--human-into", f"t2v={swapped}"],
-                 ["--human-into", f"i2v={good}", "--overwrite"], ["--human-into", "t2v"]):
+    for args in (["--human-into", f"t2v={good}"], ["--human-into", f"t2v={dirs['swapped']}"],
+                 ["--human-into", f"t2v={dirs['stale']}"], ["--human-into", f"i2v={good}", "--overwrite"],
+                 ["--human-into", "t2v"], ["--human-into", f"t2v={dirs['good2']}", "--human-into", f"t2v={dirs['stale']}"]):
         try:
             export.main(["--data", root, "--out", out, *args])
             raise AssertionError(f"accepted {args}")
         except SystemExit as e:
             assert e.code not in (0, None), args
-    assert not os.path.exists(os.path.join(swapped, "human.json"))
+    for k in ("swapped", "stale", "good2"):
+        assert not os.path.exists(os.path.join(dirs[k], "human.json")), k
     export.main(["--data", root, "--out", out, "--human-into", f"t2v={good}", "--overwrite"])
+    victim = os.path.join(root, "victim.txt")
+    open(victim, "w").write("keep")
+    os.remove(os.path.join(good, "human.json"))
+    os.symlink(victim, os.path.join(good, "human.json"))
+    try:
+        export.main(["--data", root, "--out", out, "--human-into", f"t2v={good}", "--overwrite"])
+        raise AssertionError("wrote through a symbolic link")
+    except SystemExit as e:
+        assert e.code not in (0, None)
+    assert open(victim).read() == "keep"
 
 
 def check_labels():

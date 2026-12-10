@@ -183,15 +183,15 @@ class Store:
             if not free:
                 return None
             # load: votes plus assignments opened in the last STALE seconds (a rater who left without answering
-            # stops holding the pair after that)
+            # stops holding the pair after that); the sides are balanced over the same assignments
+            live = ("repeat_of IS NULL AND (status = 'voted' OR (status = 'open' AND created > ?))",
+                    self.clock() - STALE)
             load = collections.Counter(r["pair_id"] for r in self.q(
-                "SELECT pair_id FROM assignments WHERE repeat_of IS NULL AND "
-                "(status = 'voted' OR (status = 'open' AND created > ?))", self.clock() - STALE))
+                f"SELECT pair_id FROM assignments WHERE {live[0]}", live[1]))
             low = min(load[p] for p in free)
             pair_id = self.rng.choice([p for p in free if load[p] == low])
             sides = collections.Counter(r["left_model"] for r in self.q(
-                "SELECT left_model FROM assignments WHERE pair_id = ? AND repeat_of IS NULL AND status != 'skipped'",
-                pair_id))
+                f"SELECT left_model FROM assignments WHERE pair_id = ? AND {live[0]}", pair_id, live[1]))
             left = "A" if sides["A"] < sides["B"] else "B" if sides["B"] < sides["A"] else self.rng.choice("AB")
         aid = secrets.token_hex(8)
         self.db.execute("INSERT INTO assignments (id, rater, pair_id, left_model, repeat_of, created) "
@@ -222,8 +222,9 @@ class Store:
         size = []
         for k in ("viewport_w", "viewport_h"):
             v = body.get(k)
-            ok = type(v) in (int, float) and math.isfinite(v)
-            size.append(min(max(int(v), 0), 100000) if ok else None)
+            if type(v) is float:
+                v = int(v) if math.isfinite(v) else None
+            size.append(min(max(v, 0), 100000) if type(v) is int else None)
         reason = "".join(c for c in str(body.get("reason") or "") if c.isprintable()).strip()[:300]
         self.db.execute("UPDATE assignments SET status = 'voted', finished = ?, overall = ?, quality = ?, motion = ?, "
                         "prompt = ?, reason = ?, ended_left = 1, ended_right = 1, viewport_w = ?, viewport_h = ?, "
@@ -308,10 +309,12 @@ def make_app(store):
         fails[request.remote].append(time.monotonic())
 
     def blocked(request):
-        q = fails[request.remote]
+        q = fails.get(request.remote)
         while q and q[0] < time.monotonic() - FAILS[1]:
             q.popleft()
-        return len(q) >= FAILS[0]
+        if q is not None and not q:
+            del fails[request.remote]
+        return bool(q) and len(q) >= FAILS[0]
 
     def err(status, message):
         return web.json_response({"error": message}, status=status)
