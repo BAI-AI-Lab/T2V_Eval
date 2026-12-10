@@ -97,7 +97,7 @@ def labels(votes, min_raters=MIN_RATERS):
 
 
 def consistency(rows, aspect="overall"):
-    """Repeats against the rater's first vote on the same pair (the sides drawn again): how often the winner is the
+    """Repeats against the rater's first vote on the same pair (sides swapped): how often the winner is the
     same, and how often it is the other model."""
     by_id = {r["id"]: r for r in rows}
     same = other = n = 0

@@ -3,23 +3,30 @@
 and on three aspects (picture quality, motion and physics, prompt following), on a 5-point scale.
 
 What a rater sees: the prompt (and the input image for image-to-video), two clips labelled left and right, nothing
-else. The server draws the sides for every assignment and keeps them; the page never learns which run is where, and
-the clips are copies with random names, no audio and no metadata (prepare.py). Each pair goes to the raters with the
-fewest votes on it first. After every REPEAT_EVERY votes a rater gets one of their earlier pairs again with the sides
-drawn again, to measure how consistent they are (repeats are not counted as votes).
+else. The server picks the sides for every assignment and keeps them; the page never learns which run is where, and
+the clips are copies with random names, no audio and no metadata (prepare.py). Each new pair goes to a rater from
+the pairs with the fewest votes, and the run shown on the left alternates between the raters of a pair, so position
+preference cancels out within each pair. After every REPEAT_EVERY votes a rater gets one of their earlier pairs again
+with the sides swapped, to measure how consistent they are (repeats are not counted as votes).
 
-Data directory (prepare.py writes it):
+Raters join with the shared invite code and get a personal resume code: typed in place of the invite code on another
+device (or after clearing the browser), it continues as the same rater instead of starting a new one. Each vote also
+records a keyed hash of the address and browser, so likely duplicates show on the admin page.
+
+Data directory (prepare.py writes clips/ and private/; the service only reads them):
   clips/                blinded clips and input images, served to raters who joined (session cookie)
   private/mapping.json  pair -> prompt, which clip is A's and which is B's; never served
   private/invite.txt    the code raters type to join; private/admin.txt the key of the admin page (/admin#k=KEY)
-  votes.sqlite          raters and answers (created here); export.py turns it into results
+  db/votes.sqlite       raters and answers (created here; the only place the service writes); export.py reads it
 
 Run: python batch/vote/server.py --data DIR [--host 0.0.0.0] [--port 18080]
 """
 import argparse
 import collections
+import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -35,19 +42,21 @@ import tally  # noqa: E402
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 STATIC_FILES = {"app.js": "application/javascript", "admin.js": "application/javascript", "style.css": "text/css"}
 COOKIE = "pv"
-CLIP_NAME = re.compile(r"^[0-9a-f]{16}\.(mp4|jpg)$")
+CLIP_NAME = re.compile(r"[0-9a-f]{16}\.(mp4|jpg)")
+CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 REPEAT_EVERY = 10  # after every 10th vote one earlier pair comes back
 REPEAT_GAP = 3     # ... chosen among the pairs voted at least 3 votes before
 STALE = 20 * 60    # an unanswered assignment stops counting towards its pair's load after 20 minutes
 MIN_SECONDS = 8    # a vote sent sooner after the pair was shown is refused (the clips are ~10 s and play together)
-FAILS = (30, 600)  # at most 30 wrong invite codes / admin keys per address in 10 minutes
+FAILS = (30, 600)  # at most 30 wrong codes / admin keys per address in 10 minutes
 SKIP_REASONS = {"play": "视频放不出来", "unclear": "看不清 / 无法判断", "other": "其他"}
 CSP = ("default-src 'self'; img-src 'self'; media-src 'self'; style-src 'self'; script-src 'self'; "
        "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS raters (
-  id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, name TEXT, created REAL NOT NULL);
+  id INTEGER PRIMARY KEY, token TEXT UNIQUE NOT NULL, resume TEXT UNIQUE NOT NULL, name TEXT, created REAL NOT NULL,
+  device TEXT);                        -- keyed hash of address and browser at join
 CREATE TABLE IF NOT EXISTS assignments (
   id TEXT PRIMARY KEY, rater INTEGER NOT NULL REFERENCES raters(id), pair_id TEXT NOT NULL,
   left_model TEXT NOT NULL CHECK (left_model IN ('A', 'B')),
@@ -55,7 +64,8 @@ CREATE TABLE IF NOT EXISTS assignments (
   created REAL NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'voted', 'skipped')),
   finished REAL,
   overall INTEGER, quality INTEGER, motion INTEGER, prompt INTEGER,   -- as seen: -2 left much better .. 2 right
-  reason TEXT, skip_reason TEXT, ended_left INTEGER, ended_right INTEGER, viewport_w INTEGER, viewport_h INTEGER);
+  reason TEXT, skip_reason TEXT, ended_left INTEGER, ended_right INTEGER, viewport_w INTEGER, viewport_h INTEGER,
+  device TEXT);                        -- keyed hash of address and browser at the vote
 CREATE INDEX IF NOT EXISTS assignments_rater ON assignments(rater);
 CREATE INDEX IF NOT EXISTS assignments_pair ON assignments(pair_id);
 """
@@ -76,6 +86,14 @@ def same_secret(given, expected):
     return bool(expected) and hmac.compare_digest(str(given).encode("utf-8"), expected.encode("utf-8"))
 
 
+def norm_code(code):
+    return re.sub(r"[\s-]", "", str(code)).upper()
+
+
+def show_code(code):
+    return f"{code[:4]}-{code[4:]}"
+
+
 class Store:
     """Raters, assignments and answers in SQLite. Every method runs without awaiting, so on the server's single event
     loop each one is atomic."""
@@ -89,7 +107,8 @@ class Store:
         self.pairs = {p["pair_id"]: p for p in mapping["pairs"]}
         self.invite = read_text(os.path.join(data, "private", "invite.txt"))
         self.admin_key = read_text(os.path.join(data, "private", "admin.txt"))
-        self.db = sqlite3.connect(os.path.join(data, "votes.sqlite"), isolation_level=None)
+        os.makedirs(os.path.join(data, "db"), exist_ok=True)
+        self.db = sqlite3.connect(os.path.join(data, "db", "votes.sqlite"), isolation_level=None)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
@@ -100,14 +119,28 @@ class Store:
     def q1(self, sql, *args):
         return self.db.execute(sql, args).fetchone()
 
+    def device(self, address, agent):
+        """Keyed hash of address and browser: equal for one device, meaningless without the admin key."""
+        msg = f"{address}|{agent}".encode("utf-8", "replace")
+        return hmac.new(self.admin_key.encode("utf-8"), msg, hashlib.sha256).hexdigest()[:12]
+
     # ------------------------------------------------------------------ raters
-    def join(self, code, name=""):
-        if not same_secret(code.strip().upper(), self.invite.upper()):
-            raise Refused(403, "邀请码不对")
-        name = "".join(c for c in str(name) if c.isprintable()).strip()[:20]
-        token = secrets.token_urlsafe(24)
-        self.db.execute("INSERT INTO raters (token, name, created) VALUES (?, ?, ?)", (token, name, self.clock()))
-        return token
+    def join(self, code, name="", device=None):
+        """The invite code makes a new rater; a rater's resume code continues that rater. Returns the rater row."""
+        code = norm_code(code)
+        if code and same_secret(code, norm_code(self.invite)):
+            name = "".join(c for c in str(name) if c.isprintable()).strip()[:20]
+            while True:
+                resume = "".join(secrets.choice(CODE_CHARS) for _ in range(8))
+                if not self.q1("SELECT 1 FROM raters WHERE resume = ?", resume):
+                    break
+            self.db.execute("INSERT INTO raters (token, resume, name, created, device) VALUES (?, ?, ?, ?, ?)",
+                            (secrets.token_urlsafe(24), resume, name, self.clock(), device))
+            return self.q1("SELECT * FROM raters WHERE resume = ?", resume)
+        r = self.q1("SELECT * FROM raters WHERE resume = ?", code) if len(code) == 8 else None
+        if not r:
+            raise Refused(403, "邀请码或续评码不对")
+        return r
 
     def rater(self, token):
         return self.q1("SELECT * FROM raters WHERE token = ?", token) if token else None
@@ -132,31 +165,37 @@ class Store:
         a = self.q1("SELECT * FROM assignments WHERE rater = ? AND status = 'open' ORDER BY created DESC LIMIT 1", rid)
         if a:
             return self.view(a)
-        now = self.clock()
         mine = self.q("SELECT * FROM assignments WHERE rater = ? ORDER BY created, rowid", rid)
         first = [r for r in mine if r["repeat_of"] is None]
         voted = [r for r in first if r["status"] == "voted"]
         repeats = [r for r in mine if r["repeat_of"] is not None]
-        pair_id = repeat_of = None
+        pair_id = repeat_of = left = None
         if len(voted) // REPEAT_EVERY > len(repeats):
             done = {r["repeat_of"] for r in repeats}
             cands = [r for r in voted[:-REPEAT_GAP] if r["id"] not in done]
             if cands:
                 r = self.rng.choice(cands)
                 pair_id, repeat_of = r["pair_id"], r["id"]
+                left = "B" if r["left_model"] == "A" else "A"  # sides swapped
         if pair_id is None:
             seen = {r["pair_id"] for r in first}
             free = sorted(p for p in self.pairs if p not in seen)
             if not free:
                 return None
+            # load: votes plus assignments opened in the last STALE seconds (a rater who left without answering
+            # stops holding the pair after that)
             load = collections.Counter(r["pair_id"] for r in self.q(
                 "SELECT pair_id FROM assignments WHERE repeat_of IS NULL AND "
-                "(status = 'voted' OR (status = 'open' AND created > ?))", now - STALE))
+                "(status = 'voted' OR (status = 'open' AND created > ?))", self.clock() - STALE))
             low = min(load[p] for p in free)
             pair_id = self.rng.choice([p for p in free if load[p] == low])
+            sides = collections.Counter(r["left_model"] for r in self.q(
+                "SELECT left_model FROM assignments WHERE pair_id = ? AND repeat_of IS NULL AND status != 'skipped'",
+                pair_id))
+            left = "A" if sides["A"] < sides["B"] else "B" if sides["B"] < sides["A"] else self.rng.choice("AB")
         aid = secrets.token_hex(8)
         self.db.execute("INSERT INTO assignments (id, rater, pair_id, left_model, repeat_of, created) "
-                        "VALUES (?, ?, ?, ?, ?, ?)", (aid, rid, pair_id, self.rng.choice("AB"), repeat_of, now))
+                        "VALUES (?, ?, ?, ?, ?, ?)", (aid, rid, pair_id, left, repeat_of, self.clock()))
         return self.view(self.q1("SELECT * FROM assignments WHERE id = ?", aid))
 
     def _open(self, rid, aid):
@@ -167,7 +206,7 @@ class Store:
             raise Refused(409, "这一对已经提交过了，请刷新页面")
         return a
 
-    def vote(self, rid, body):
+    def vote(self, rid, body, device=None):
         a = self._open(rid, body.get("id"))
         ans = []
         for k in tally.ASPECTS:
@@ -180,12 +219,15 @@ class Store:
         now = self.clock()
         if now - a["created"] < self.min_seconds:
             raise Refused(400, "提交太快了，请先看完两个视频")
-        size = [min(max(int(body.get(k) or 0), 0), 100000) if type(body.get(k)) in (int, float) else None
-                for k in ("viewport_w", "viewport_h")]
+        size = []
+        for k in ("viewport_w", "viewport_h"):
+            v = body.get(k)
+            ok = type(v) in (int, float) and math.isfinite(v)
+            size.append(min(max(int(v), 0), 100000) if ok else None)
         reason = "".join(c for c in str(body.get("reason") or "") if c.isprintable()).strip()[:300]
         self.db.execute("UPDATE assignments SET status = 'voted', finished = ?, overall = ?, quality = ?, motion = ?, "
-                        "prompt = ?, reason = ?, ended_left = 1, ended_right = 1, viewport_w = ?, viewport_h = ? "
-                        "WHERE id = ? AND status = 'open'", (now, *ans, reason, *size, a["id"]))
+                        "prompt = ?, reason = ?, ended_left = 1, ended_right = 1, viewport_w = ?, viewport_h = ?, "
+                        "device = ? WHERE id = ? AND status = 'open'", (now, *ans, reason, *size, device, a["id"]))
 
     def skip(self, rid, body):
         a = self._open(rid, body.get("id"))
@@ -200,10 +242,12 @@ class Store:
         return tally.load_rows(self.db, self.pairs)
 
     def progress(self, rid=None):
-        votes = tally.first_votes(self.rows())
-        per = collections.Counter(v["pair_id"] for v in votes)
-        out = {"pairs": len(self.pairs), "votes": len(votes), "raters": len({v["rater"] for v in votes}),
-               "full": sum(c >= tally.MIN_RATERS for c in per.values()), "min_raters": tally.MIN_RATERS}
+        counted = "FROM assignments WHERE status = 'voted' AND repeat_of IS NULL"
+        out = {"pairs": len(self.pairs), "votes": self.q1(f"SELECT COUNT(*) {counted}")[0],
+               "raters": self.q1(f"SELECT COUNT(DISTINCT rater) {counted}")[0],
+               "full": self.q1(f"SELECT COUNT(*) FROM (SELECT pair_id {counted} GROUP BY pair_id "
+                               "HAVING COUNT(DISTINCT rater) >= ?)", tally.MIN_RATERS)[0],
+               "min_raters": tally.MIN_RATERS}
         if rid is not None:
             out["mine"] = self.n_voted(rid)
         return out
@@ -211,10 +255,25 @@ class Store:
     def admin(self):
         rows = self.rows()
         votes = tally.first_votes(rows)
+        raters = tally.per_rater(rows)
+        everyone = self.q("SELECT id, name, device FROM raters ORDER BY id")
+        listed = {x["rater"] for x in raters}
+        raters += [{"rater": r["id"], "name": r["name"] or "", "votes": 0, "skips": 0,
+                    "consistency": tally.consistency([]), "left": tally.left_share([]), "median_seconds": None}
+                   for r in everyone if r["id"] not in listed]  # joined, no pair yet
+        joined = {r["id"]: r["device"] for r in everyone}
+        devices = collections.defaultdict(set)  # device -> raters seen on it (at join or at a vote)
+        for rid, d in joined.items():
+            if d:
+                devices[d].add(rid)
+        for r in rows:
+            if r["device"]:
+                devices[r["device"]].add(r["rater"])
+        for x in raters:
+            x["same_device"] = sorted({o for ids in devices.values() if x["rater"] in ids for o in ids} - {x["rater"]})
         return {"progress": self.progress(), "models": self.models, "summary": tally.summary(votes),
                 "coverage": tally.coverage(votes, len(self.pairs)), "consistency": tally.consistency(rows),
-                "left": tally.left_share(votes), "agreement": tally.agreement(votes),
-                "raters": tally.per_rater(rows),
+                "left": tally.left_share(votes), "agreement": tally.agreement(votes), "raters": raters,
                 "skips": dict(collections.Counter(SKIP_REASONS.get(r["skip_reason"], r["skip_reason"])
                                                   for r in rows if r["status"] == "skipped")),
                 "reasons": [{"pair": r["pair_id"], "rater": r["rater_name"] or str(r["rater"]),
@@ -246,8 +305,7 @@ def make_app(store):
     fails = collections.defaultdict(collections.deque)
 
     def failed(request):
-        q = fails[request.remote]
-        q.append(time.monotonic())
+        fails[request.remote].append(time.monotonic())
 
     def blocked(request):
         q = fails[request.remote]
@@ -260,6 +318,9 @@ def make_app(store):
 
     def rater_of(request):
         return store.rater(request.cookies.get(COOKIE))
+
+    def device_of(request):
+        return store.device(request.remote, request.headers.get("User-Agent", ""))
 
     async def body_of(request):
         if request.content_type != "application/json":
@@ -290,7 +351,7 @@ def make_app(store):
             raise web.HTTPForbidden()
         name = request.match_info["name"]
         path = os.path.join(store.clips, name)
-        if not CLIP_NAME.match(name) or not os.path.isfile(path):
+        if not CLIP_NAME.fullmatch(name) or not os.path.isfile(path):
             raise web.HTTPNotFound()
         return web.FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
@@ -299,20 +360,20 @@ def make_app(store):
             return err(429, "输错次数太多，请 10 分钟后再试")
         try:
             b = await body_of(request)
-            token = store.join(str(b.get("code") or ""), b.get("name") or "")
+            r = store.join(str(b.get("code") or ""), b.get("name") or "", device_of(request))
         except Refused as e:
             if e.status == 403:
                 failed(request)
             return err(e.status, e.message)
-        resp = web.json_response({"ok": True})
-        resp.set_cookie(COOKIE, token, max_age=180 * 86400, httponly=True, samesite="Lax", path="/")
-        r = store.rater(token)
+        resp = web.json_response({"ok": True, "resume": show_code(r["resume"])})
+        resp.set_cookie(COOKIE, r["token"], max_age=180 * 86400, httponly=True, samesite="Lax", path="/")
         print(f"joined: rater {r['id']}", flush=True)
         return resp
 
     async def me(request):
         r = rater_of(request)
-        return web.json_response({"joined": bool(r), "name": r["name"] if r else None})
+        return web.json_response({"joined": bool(r), "name": r["name"] if r else None,
+                                  "resume": show_code(r["resume"]) if r else None})
 
     def with_rater(fn):
         async def h(request):
@@ -329,7 +390,7 @@ def make_app(store):
         return {"task": store.next(r["id"]), "progress": store.progress(r["id"])}
 
     async def vote(request, r):
-        store.vote(r["id"], await body_of(request))
+        store.vote(r["id"], await body_of(request), device_of(request))
         return {"ok": True}
 
     async def skip(request, r):

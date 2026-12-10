@@ -1,2 +1,3 @@
-aiohttp>=3.9
-numpy  # export.py only (stats.py)
+# pinned: install.sh installs these as root
+aiohttp==3.14.5
+numpy==2.5.5  # export.py only (stats.py)

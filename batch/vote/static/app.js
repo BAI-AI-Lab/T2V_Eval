@@ -30,8 +30,12 @@ async function api(path, body) {
   return data;
 }
 
+let resume = null;
+
 function show(id) {
   for (const s of ["join", "task", "done"]) $(s).hidden = s !== id;
+  $("resumeBox").hidden = id === "join" || !resume;
+  if (resume) $("resume").textContent = resume;
 }
 
 function setProgress(p) {
@@ -174,7 +178,8 @@ async function start() {
     ev.preventDefault();
     $("joinErr").textContent = "";
     try {
-      await api("api/join", { code: $("code").value, name: $("name").value });
+      const r = await api("api/join", { code: $("code").value, name: $("name").value });
+      resume = r.resume;
       next();
     } catch (e) {
       $("joinErr").textContent = e.message;
@@ -210,6 +215,7 @@ async function start() {
 
   try {
     const me = await api("api/me");
+    resume = me.resume;
     if (me.joined) next();
     else show("join");
   } catch (e) {

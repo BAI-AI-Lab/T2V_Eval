@@ -3,7 +3,8 @@
 #   batch/vote/install.sh DIR PORT [PIP_INDEX_URL]
 # DIR/app    copy of this repo's batch/ (root-owned, read-only to the service)
 # DIR/venv   Python environment with aiohttp and numpy (root-owned)
-# DIR/data   prepare.py's output plus votes.sqlite, owned by the service user; private/ is 0700
+# DIR/data   prepare.py's output, root-owned and read-only to the service (clips/, private/), plus db/, the only
+#            directory the service user owns and the only one it can write (votes.sqlite)
 # The service starts once DIR/data/private/mapping.json exists (run prepare.py first, then this script again).
 # The firewall is left alone: open PORT yourself.
 set -euo pipefail
@@ -31,9 +32,20 @@ chown -R root:root "$DIR/app" "$DIR/venv"
 chmod -R go-w "$DIR/app" "$DIR/venv"
 chmod 755 "$DIR"
 
-chown -R pairvote:pairvote "$DIR/data"
-chmod 750 "$DIR/data"
-[ -d "$DIR/data/private" ] && chmod 700 "$DIR/data/private" && find "$DIR/data/private" -type f -exec chmod 600 {} +
+for d in "$DIR/data" "$DIR/data/clips" "$DIR/data/private" "$DIR/data/db"; do
+  if [ -L "$d" ]; then echo "refused: $d is a symbolic link" >&2; exit 1; fi
+done
+mkdir -p "$DIR/data/db"
+chown root:pairvote "$DIR/data" && chmod 750 "$DIR/data"
+for d in clips private; do
+  if [ -d "$DIR/data/$d" ]; then
+    chown -R -h root:pairvote "$DIR/data/$d"
+    find "$DIR/data/$d" -xdev \( -type l -o \! -type d \! -type f \) -print -delete
+    chmod 750 "$DIR/data/$d"
+    find "$DIR/data/$d" -type f -exec chmod 640 {} +
+  fi
+done
+chown -R -h pairvote:pairvote "$DIR/data/db" && chmod 700 "$DIR/data/db"
 
 sed -e "s#@DIR@#$DIR#g" -e "s#@PORT@#$PORT#g" "$HERE/pairvote.service" > /etc/systemd/system/pairvote.service
 systemctl daemon-reload

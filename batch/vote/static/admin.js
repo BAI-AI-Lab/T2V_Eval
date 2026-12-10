@@ -67,11 +67,12 @@ function render(d) {
     ["评分人之间一致率 ↑", `${pct(a.rate)}（${a.same}/${a.comparisons}）`, "同一对任意两人整体结论相同"],
   ]));
 
-  $("raters").replaceChildren(table(["#", "昵称", "票数", "跳过", "重复题一致", "选左边", "中位用时"],
+  $("raters").replaceChildren(table(["#", "昵称", "票数", "跳过", "重复题一致", "选左边", "中位用时", "同一设备的其他人"],
     d.raters.map((r) => [r.rater, r.name || "—", r.votes, r.skips,
       r.consistency.repeats ? `${r.consistency.same}/${r.consistency.repeats}` : "—",
-      pct(r.left.rate), r.median_seconds === null ? "—" : `${Math.round(r.median_seconds)} 秒`]),
-    [1, 0, 1, 1, 1, 1, 1]));
+      pct(r.left.rate), r.median_seconds === null ? "—" : `${Math.round(r.median_seconds)} 秒`,
+      r.same_device.length ? r.same_device.map((x) => `#${x}`).join(" ") : ""]),
+    [1, 0, 1, 1, 1, 1, 1, 0]));
 
   $("reasons").replaceChildren(table(["对", "评分人", "整体（B 方向）", "理由"],
     d.reasons.slice().reverse().map((r) => [r.pair, r.rater, r.overall_b, r.reason])));

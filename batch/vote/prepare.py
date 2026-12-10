@@ -5,12 +5,15 @@ The pairs are the side-by-side judge's (pairwise.pairs_of: same prompt, same sam
 so the votes can be set against the judge's verdicts pair by pair. Every clip is re-encoded with the same command:
 1280x720, H.264, no audio, no metadata, a random file name, and one fixed modification time (Last-Modified would
 otherwise give the order the clips were made in, i.e. which run). Image-to-video pairs also get their input image,
-re-encoded the same way. The check at the end refuses the result unless every clip has one video stream of the same
-size and codec, no audio, and the same container and stream tags. What stays visible to a determined rater: frame
-rate, length, file size and the picture itself.
+re-encoded the same way. Refused before encoding: sources that are not 16:9 (scaling would stretch them, marking that
+run), and run pairs whose models differ between suites (the pooled results would mix directions). Refused after:
+any clip without exactly one video stream of the same size and codec and no audio, clips whose container and stream
+tags differ, and runs whose clips differ in length by more than MAX_LENGTH_DIFF seconds (the player shows the length,
+so raters could tell the runs apart; --allow-length-diff to accept). What stays visible to a determined rater: frame
+rate and file size (developer tools) and the picture itself.
 
 Writes <data>/clips/ and <data>/private/mapping.json (which clip is whose), and creates private/invite.txt and
-private/admin.txt when missing. Refuses to run when <data>/votes.sqlite exists: new names would orphan the votes.
+private/admin.txt when missing. Refuses to run when <data>/db/votes.sqlite exists: new names would orphan the votes.
 
 Run on the server as the user who can read the runs, A first (A is "A" in human.json):
   python batch/vote/prepare.py --runs RUN_A RUN_B [--runs RUN_A2 RUN_B2 ...] --samples 0 1 --data DIR [--ffmpeg PATH]
@@ -24,6 +27,7 @@ import random
 import re
 import secrets
 import shutil
+import statistics
 import subprocess
 import sys
 
@@ -34,6 +38,7 @@ import pairwise  # noqa: E402
 import suites  # noqa: E402
 
 W, H = 1280, 720
+MAX_LENGTH_DIFF = 0.5  # seconds, between the two runs' median clip lengths
 MTIME = 1767225600  # 2026-01-01 00:00 UTC, for every file
 VIDEO = ["-map", "0:v:0", "-vf", f"scale={W}:{H}:flags=lanczos,setsar=1,format=yuv420p",
          "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-maxrate", "4M", "-bufsize", "8M", "-profile:v", "high",
@@ -71,6 +76,14 @@ def encode(ffmpeg, src, dst, args):
     return dst
 
 
+def check_models(models):
+    """None, or why the suites' run pairs cannot be pooled (A or B is a different model in another suite)."""
+    names = {s: (m["A"]["model"], m["B"]["model"]) for s, m in models.items()}
+    if len(set(names.values())) > 1:
+        return "the run pairs compare different models (or the same in another order) per suite: " + str(names)
+    return None
+
+
 def code(n=6):
     return "".join(secrets.choice(CODE_CHARS) for _ in range(n))
 
@@ -88,9 +101,11 @@ def main(argv=None):
     ap.add_argument("--data", required=True)
     ap.add_argument("--ffmpeg", default=shutil.which("ffmpeg") or "ffmpeg")
     ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--allow-length-diff", action="store_true", help="accept runs whose clips differ in length")
     a = ap.parse_args(argv)
-    if os.path.exists(os.path.join(a.data, "votes.sqlite")):
-        sys.exit(f"{a.data}/votes.sqlite exists: preparing again would orphan the votes (move it away first)")
+    for db in (os.path.join(a.data, "db", "votes.sqlite"), os.path.join(a.data, "votes.sqlite")):
+        if os.path.exists(db):
+            sys.exit(f"{db} exists: preparing again would orphan the votes (move it away first)")
     clips, private = os.path.join(a.data, "clips"), os.path.join(a.data, "private")
     if os.path.isdir(clips) and os.listdir(clips):
         sys.exit(f"{clips} is not empty")
@@ -138,6 +153,18 @@ def main(argv=None):
             pairs.append(entry)
     if not pairs:
         sys.exit("no pairs")
+    why = check_models(models)
+    if why:
+        sys.exit("refused: " + why)
+    with cf.ThreadPoolExecutor(a.jobs) as ex:
+        src = {p["source"][side]: ex.submit(probe, a.ffmpeg, p["source"][side]) for p in pairs for side in "AB"}
+    bad = []
+    for path, f in src.items():
+        size = f.result()["size"]
+        if not size or abs(size[0] / size[1] - W / H) > 0.01 * W / H:
+            bad.append(f"{path}: {size}")
+    if bad:
+        sys.exit("refused: not 16:9 (scaling to 1280x720 would stretch them):\n  " + "\n  ".join(bad[:20]))
     random.SystemRandom().shuffle(jobs)  # the order of encoding shows nowhere, but do not rely on that
     print(f"{len(pairs)} pairs, {len(jobs)} files to encode", flush=True)
     with cf.ThreadPoolExecutor(a.jobs) as ex:
@@ -159,13 +186,19 @@ def main(argv=None):
     tags = {tuple(i["tags"]) for _, _, i in info.values()}
     if len(tags) != 1:
         problems.append(f"container / stream tags differ between clips: {sorted(tags)[:3]}")
-    if problems:
-        sys.exit("refused:\n  " + "\n  ".join(problems[:20]))
-    fps = {}
+    fps, length = {}, {}
     for p, side, i in info.values():
         p.setdefault("fps", {})[side] = i["fps"]
         p.setdefault("duration", {})[side] = i["duration"]
         fps.setdefault((p["suite"], side), set()).add(i["fps"])
+        length.setdefault(p["suite"], {}).setdefault(side, []).append(i["duration"] or 0.0)
+    for s, by in length.items():
+        la, lb = statistics.median(by["A"]), statistics.median(by["B"])
+        if abs(la - lb) > MAX_LENGTH_DIFF and not a.allow_length_diff:
+            problems.append(f"{s}: median clip length A {la:.2f} s vs B {lb:.2f} s (the player shows it; "
+                            "--allow-length-diff to accept)")
+    if problems:
+        sys.exit("refused:\n  " + "\n  ".join(problems[:20]))
     sizes = [os.path.getsize(os.path.join(clips, n)) for n in info]
 
     mapping = {"created": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -179,6 +212,8 @@ def main(argv=None):
     print(f"clips: {len(sizes)}, total {sum(sizes) / 1e6:.0f} MB, largest {max(sizes) / 1e6:.1f} MB, "
           f"mean {sum(sizes) / len(sizes) / 1e6:.1f} MB")
     print("frame rates: " + ", ".join(f"{s} {side} {sorted(v)}" for (s, side), v in sorted(fps.items())))
+    print("lengths (median s): " + ", ".join(f"{s} A {statistics.median(by['A']):.2f} B {statistics.median(by['B']):.2f}"
+                                             for s, by in sorted(length.items())))
 
 
 if __name__ == "__main__":

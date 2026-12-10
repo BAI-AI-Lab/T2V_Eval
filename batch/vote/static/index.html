@@ -17,7 +17,7 @@
 </header>
 
 <main class="wrap">
-  <p id="narrow" class="note" hidden>屏幕比较窄，建议用电脑打开：视频更大，细节更容易看清。</p>
+  <p id="narrow" class="note" hidden>屏幕比较窄，建议用电脑打开：视频更大，细节更容易看清。换到电脑上时，输入页面最下面的续评码就能接着评。</p>
 
   <section id="join" class="card" hidden>
     <h1>视频盲评</h1>
@@ -31,7 +31,7 @@
     <form id="joinForm" class="form">
       <label>昵称（可选，只用来统计每人评了多少）
         <input id="name" maxlength="20" autocomplete="nickname"></label>
-      <label>邀请码
+      <label>邀请码（评过的人换了设备，这里输入自己的续评码）
         <input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
       <button type="submit" class="primary">开始</button>
       <p class="err" id="joinErr" role="alert"></p>
@@ -92,6 +92,9 @@
     <h1>全部评完了</h1>
     <p>你已经评完了所有视频对，谢谢！</p>
   </section>
+
+  <p id="resumeBox" class="note" hidden>你的续评码：<b id="resume"></b>。换设备或清了浏览器后，在「邀请码」一栏输入它就能接着评，
+    不会重复评同一对。请记下来，不要发给别人。</p>
 
   <details class="card guide">
     <summary>评分说明</summary>

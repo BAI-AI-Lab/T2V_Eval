@@ -16,18 +16,25 @@ judge (`pairwise.py`) the human labels it needs for calibration (`human.json`).
 
 - The pairs are the judge's (`pairwise.pairs_of`): same prompt, same sample index.
 - `prepare.py` re-encodes every clip with one command: 1280×720 H.264, no audio, no metadata, a random file name, the
-  same modification time. It refuses the result unless all clips have the same stream layout and tags.
-- The server draws left/right for every assignment and keeps it; the page only ever knows "left" and "right".
-- Not hidden: frame rate, length and file size (visible with developer tools), and the picture itself. Do not show
-  raters the public results site, where the same videos carry model names.
+  same modification time. It refuses sources that are not 16:9 (they would be stretched), runs whose clips differ in
+  length by more than 0.5 s (the player shows the length), and any result where the clips' stream layout or tags
+  differ.
+- The server picks left/right for every assignment and keeps it; the page only ever knows "left" and "right".
+- Not hidden: frame rate (Kling 4.0 24 fps, MAGI-2 25 fps) and file size, visible with developer tools, and the
+  picture itself. Do not show raters the public results site, where the same videos carry model names.
 
 ## How votes are collected
 
-- Raters join with a shared invite code (optional nickname) and get a session cookie.
-- Each new pair goes to the rater from the pairs with the fewest votes; a reload gives the same pair back.
+- Raters join with a shared invite code (optional nickname) and get a session cookie and a personal resume code
+  (`XXXX-XXXX`, shown at the bottom of the page). Typed in place of the invite code on another device or after
+  clearing the browser, it continues as the same rater, so nobody votes twice on a pair as two people. Each join and
+  vote also stores a keyed hash of address and browser; the admin page lists raters seen on the same device.
+- Each new pair goes to the rater from the pairs with the fewest votes; a reload gives the same pair back. The run on
+  the left alternates between a pair's raters (with 4 raters, each run is on the left twice), so position preference
+  cancels out within each pair.
 - Submitting needs both clips played (85% of each) and all four aspects answered; votes sooner than 8 s are refused.
   A pair can be skipped (won't play / can't tell / other).
-- After every 10th vote, one of the rater's earlier pairs comes back with the sides drawn again: the share of repeats
+- After every 10th vote, one of the rater's earlier pairs comes back with the sides swapped: the share of repeats
   with the same overall winner is each rater's consistency. Repeats are not counted as votes.
 - Everything is stored as seen (-2 left much better .. 2 right much better, with the side of each run) in SQLite.
 
@@ -47,14 +54,21 @@ batch/vote/install.sh /data/hx/pairvote 18080      # again: fixes ownership, sta
 - Invite code: `data/private/invite.txt`. Admin page: `http://<host>:<port>/admin#k=<data/private/admin.txt>`
   (live counts, per-rater numbers, recent reasons; the key stays in the URL fragment).
 - Results: `venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <dir>` writes `report.md`
-  (per aspect: votes, wins, B's win rate with a 95% interval clustered over prompts, verdict; rater consistency,
-  position preference, agreement between raters), `summary.json` and `human_<suite>.json`. Copy
-  `human_<suite>.json` to `<pairwise out>/human.json` and rerun `pairwise_report.py` for the judge's agreement.
+  (per aspect: votes, wins, B's win rate with a 95% interval, verdict; rater consistency, position preference,
+  agreement between raters), `summary.json` and `human_<suite>.json`. The interval resamples prompts and raters
+  together (two-way bootstrap), so a few raters who vote on everything widen it.
+- `--human-into t2v=<pairwise out>` also writes the labels as `<pairwise out>/human.json`, after checking (its
+  `meta.json`) that it compares the same two runs in the same order; rerun `pairwise_report.py` for the judge's
+  agreement with people. It never replaces an existing `human.json` without `--overwrite`.
 - `human.json` labels a pair once at least 3 raters voted on it; the label is the middle rater's answer.
 
-Files that must never leave the server or enter this repo: `data/private/` (which clip is whose, invite code, admin
-key) and `data/votes.sqlite`.
+Layout on the server: `app/` and `venv/` root-owned; `data/clips/` and `data/private/` root-owned and only readable
+by the service; `data/db/` (votes.sqlite) the only directory the service user owns and can write. Files that must
+never leave the server or enter this repo: `data/private/` (which clip is whose, invite code, admin key) and
+`data/db/`.
 
 Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,
-assignment balance and repeats, the HTTP layer (session cookie, clip ranges, paths, admin key, rate limit), and raters
-who always prefer one known run, for which the export must name that run on every aspect and in every label.
+resume codes, assignment balance, left/right balance per pair, swapped repeats, the HTTP layer (session cookie, clip
+ranges, paths, admin key, rate limit, same-device flag), the two-way interval, `--human-into` refusing a reversed
+comparison, and raters who always prefer one known run, for which the export must name that run on every aspect and
+in every label.

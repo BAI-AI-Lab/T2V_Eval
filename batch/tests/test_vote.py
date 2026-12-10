@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import random
+import re
 import shutil
 import sqlite3
 import sys
@@ -16,6 +17,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "vote"))
 import export  # noqa: E402
 import pairwise  # noqa: E402
+import prepare  # noqa: E402
 import server  # noqa: E402
 import tally  # noqa: E402
 
@@ -55,7 +57,8 @@ def make_data(root, prompts=PROMPTS):
                 pairs.append({"pair_id": f"{suite}/{pid}-{s}", "suite": suite, "pair": f"{pid}-{s}", "prompt_id": pid,
                               "sample": s, "prompt_zh": f"提示词 {pid}", "prompt_en": f"prompt {pid}", "image": image,
                               "clips": c})
-    models = {s: {"A": {"model": "model-a"}, "B": {"model": "model-b"}} for s in ("t2v", "i2v")}
+    models = {s: {"A": {"model": "model-a", "run": os.path.join(root, f"runs/a_{s}")},
+                  "B": {"model": "model-b", "run": os.path.join(root, f"runs/b_{s}")}} for s in ("t2v", "i2v")}
     json.dump({"suites": models, "pairs": pairs}, open(os.path.join(private, "mapping.json"), "w"))
     open(os.path.join(private, "invite.txt"), "w").write("K7M4QX\n")
     open(os.path.join(private, "admin.txt"), "w").write("admin-key-123\n")
@@ -94,10 +97,19 @@ def check_blinding_and_checks(root):
         raise AssertionError("wrong invite accepted")
     except server.Refused as e:
         assert e.status == 403
-    tok = store.join("k7m4qx ", "小王\n")  # case and spaces do not matter; control characters dropped from the name
-    r = store.rater(tok)
+    r = store.join("k7m4qx ", "小王\n", device="d1")  # case and spaces do not matter; control characters dropped
     rid = r["id"]
-    assert r["name"] == "小王", r["name"]
+    assert r["name"] == "小王" and store.rater(r["token"])["id"] == rid, r["name"]
+    # the resume code continues the same rater (any case, with or without the dash); a wrong one is refused
+    for code in (r["resume"], r["resume"].lower(), server.show_code(r["resume"])):
+        assert store.join(code)["id"] == rid
+    for bad in ("ABCD-EFGH", "", r["resume"][:7]):
+        try:
+            store.join(bad)
+            raise AssertionError(f"accepted {bad!r}")
+        except server.Refused as e:
+            assert e.status == 403
+    assert store.q1("SELECT COUNT(*) FROM raters")[0] == 1
     t = store.next(rid)
     assert set(t) == {"id", "suite", "prompt", "image", "left", "right", "done", "total"}, t
     blob = json.dumps(t)
@@ -130,7 +142,7 @@ def check_blinding_and_checks(root):
         assert e.status == 400
     store.skip(rid, {"id": t2["id"], "reason": "play"})
     seen = {store.q1("SELECT pair_id FROM assignments WHERE id = ?", x)[0] for x in (t["id"], t2["id"])}
-    other = store.rater(store.join("K7M4QX"))["id"]
+    other = store.join("K7M4QX")["id"]
     try:
         store.vote(other, {**base, "id": store.next(rid)["id"]})
         raise AssertionError("voted on another rater's pair")
@@ -149,7 +161,7 @@ def check_balance(root):
     """Pairs go to the least-voted first: 30 votes from 3 raters over 40 pairs put at most one vote on any pair."""
     clock = Clock()
     store = server.Store(root, min_seconds=0, clock=clock, rng=random.Random(3))
-    raters = [store.rater(store.join("K7M4QX"))["id"] for _ in range(3)]
+    raters = [store.join("K7M4QX")["id"] for _ in range(3)]
     for _ in range(10):
         for rid in raters:
             t = store.next(rid)
@@ -164,7 +176,7 @@ def check_oracle(root, prefer):
     """Four raters who always prefer `prefer`, whichever side it is on: every aspect goes to it, every label too."""
     clock = Clock()
     store = server.Store(root, min_seconds=0, clock=clock, rng=random.Random(4))
-    raters = [store.rater(store.join("K7M4QX", f"r{i}"))["id"] for i in range(4)]
+    raters = [store.join("K7M4QX", f"r{i}")["id"] for i in range(4)]
     for rid in raters:
         n = vote_all(store, clock, rid, prefer)
         assert n == 2 * 2 * PROMPTS + (2 * 2 * PROMPTS) // server.REPEAT_EVERY, n  # every pair, plus the repeats
@@ -173,8 +185,13 @@ def check_oracle(root, prefer):
     assert len(reps) == 4 * (40 // server.REPEAT_EVERY), len(reps)
     by_id = {r["id"]: r for r in rows}
     assert all(by_id[r["repeat_of"]]["pair_id"] == r["pair_id"] for r in reps)
-    lefts = [r["left_model"] for r in rows]
-    assert 0.35 < lefts.count("A") / len(lefts) < 0.65, "sides must be drawn at random"
+    assert all(by_id[r["repeat_of"]]["left_model"] != r["left_model"] for r in reps), "repeats swap the sides"
+    per_pair = {}
+    for r in rows:
+        if r["repeat_of"] is None:
+            per_pair.setdefault(r["pair_id"], []).append(r["left_model"])
+    assert all(sorted(v) == ["A", "A", "B", "B"] for v in per_pair.values()), "each run on the left for half the raters"
+    assert store.progress() == {"pairs": 40, "votes": 160, "raters": 4, "full": 40, "min_raters": 3}
     store.db.close()
 
     r = export.build(root)
@@ -201,6 +218,24 @@ def check_oracle(root, prefer):
     h = json.load(open(os.path.join(out, "human_t2v.json"), encoding="utf-8"))
     assert h["t01-0"]["physics"] == prefer and h["t01-0"]["overall"] == prefer
 
+    # --human-into: only into a comparison of the same runs in the same order, never over an existing file
+    good, swapped = os.path.join(root, "pw_good"), os.path.join(root, "pw_swapped")
+    for d, a, b in ((good, "a", "b"), (swapped, "b", "a")):
+        os.makedirs(d)
+        json.dump({"suite": "t2v", "a": {"dir": os.path.join(root, f"runs/{a}_t2v")},
+                   "b": {"dir": os.path.join(root, f"runs/{b}_t2v")}}, open(os.path.join(d, "meta.json"), "w"))
+    export.main(["--data", root, "--out", out, "--human-into", f"t2v={good}"])
+    assert json.load(open(os.path.join(good, "human.json")))["t01-0"]["overall"] == prefer
+    for args in (["--human-into", f"t2v={good}"], ["--human-into", f"t2v={swapped}"],
+                 ["--human-into", f"i2v={good}", "--overwrite"], ["--human-into", "t2v"]):
+        try:
+            export.main(["--data", root, "--out", out, *args])
+            raise AssertionError(f"accepted {args}")
+        except SystemExit as e:
+            assert e.code not in (0, None), args
+    assert not os.path.exists(os.path.join(swapped, "human.json"))
+    export.main(["--data", root, "--out", out, "--human-into", f"t2v={good}", "--overwrite"])
+
 
 def check_labels():
     """Median of the raters' sides: strength does not count; one 'A' and one 'B' among three makes the middle one."""
@@ -212,6 +247,23 @@ def check_labels():
     lab = tally.labels(votes, 3)["t2v"]
     assert lab["t01-0"]["overall"] == "B" and lab["t02-0"]["overall"] == "tie" and lab["t03-0"]["overall"] == "A"
     assert "t04-0" not in lab, "two raters are not enough"
+
+
+def check_rater_interval():
+    """Two raters who always disagree: every prompt averages 50%, so resampling prompts alone gives a zero-width
+    interval; resampling raters as well must show how much the result hangs on who voted."""
+    votes = [{"suite": "t2v", "prompt_id": f"t{k:02d}", "rater": r, "b": {"overall": 1 if r == 1 else -1}}
+             for k in range(20) for r in (1, 2)]
+    ci = export.two_way(votes, "overall")
+    assert ci and ci[1] - ci[0] > 0.3, ci
+    assert export.two_way(votes[:10], "overall") is None, "fewer than 10 prompts: no interval"
+
+
+def check_models():
+    same = {s: {"A": {"model": "kling"}, "B": {"model": "magi"}} for s in ("t2v", "i2v")}
+    assert prepare.check_models(same) is None
+    flipped = {"t2v": same["t2v"], "i2v": {"A": {"model": "magi"}, "B": {"model": "kling"}}}
+    assert prepare.check_models(flipped), "the pooled rows would mix directions"
 
 
 def check_dims_cover_judge():
@@ -240,6 +292,9 @@ async def check_http(root):
         assert r.status == 403
         r = await c.post("/api/join", json={"code": "K7M4QX", "name": "tester"})
         assert r.status == 200
+        resume = (await r.json())["resume"]
+        assert re.fullmatch(r"[A-Z2-9]{4}-[A-Z2-9]{4}", resume), resume
+        assert (await (await c.get("/api/me")).json())["resume"] == resume
         cookie = r.cookies[server.COOKIE]
         assert cookie["httponly"] and cookie["samesite"] == "Lax"
         r = await c.get("/api/next")
@@ -255,18 +310,22 @@ async def check_http(root):
         assert (await c.get("/clip/0123456789abcdef.mp4")).status == 404
         assert (await c.get("/private/mapping.json")).status == 404
         assert (await c.get("/votes.sqlite")).status == 404
-        r = await c.post("/api/vote", json={"id": t["id"], **answer_for(store, t, "A"), "ended_left": True,
-                                            "ended_right": True, "viewport_w": 1280.5, "viewport_h": "x"})
+        body = json.dumps({"id": t["id"], **answer_for(store, t, "A"), "ended_left": True, "ended_right": True,
+                           "viewport_w": 1280.5, "viewport_h": float("nan")})  # NaN: Python's JSON accepts it
+        r = await c.post("/api/vote", data=body, headers={"Content-Type": "application/json"})
         assert r.status == 200, await r.text()
-        row = store.q1("SELECT viewport_w, viewport_h FROM assignments WHERE id = ?", t["id"])
-        assert tuple(row) == (1280, None)
+        row = store.q1("SELECT viewport_w, viewport_h, device FROM assignments WHERE id = ?", t["id"])
+        assert tuple(row)[:2] == (1280, None) and len(row["device"]) == 12
         r = await c.get("/api/progress")
         p = await r.json()
         assert p["votes"] == 1 and p["mine"] == 1 and p["pairs"] == 40
         assert (await c.get("/api/admin")).status == 403
+        # the same browser joining again with the invite code is a new rater, flagged as the same device
+        assert (await c.post("/api/join", json={"code": "K7M4QX"})).status == 200
         r = await c.get("/api/admin", headers={"X-Admin-Key": "admin-key-123"})
         d = await r.json()
         assert r.status == 200 and d["models"]["t2v"]["A"]["model"] == "model-a" and d["progress"]["votes"] == 1
+        assert sorted(x["same_device"] for x in d["raters"]) == [[1], [2]], d["raters"]
         for _ in range(server.FAILS[0]):
             await anon.post("/api/join", json={"code": "nope"})
         r = await anon.post("/api/join", json={"code": "K7M4QX"})
@@ -279,6 +338,8 @@ def main():
     try:
         check_dims_cover_judge()
         check_labels()
+        check_models()
+        check_rater_interval()
         for name, fn in (("blind", check_blinding_and_checks), ("balance", check_balance)):
             d = os.path.join(tmp, name)
             make_data(d)
@@ -290,8 +351,8 @@ def main():
         d = os.path.join(tmp, "http")
         make_data(d)
         asyncio.run(check_http(d))
-        db = sqlite3.connect(os.path.join(tmp, "http", "votes.sqlite"))
-        assert db.execute("SELECT COUNT(*) FROM raters").fetchone()[0] == 1
+        db = sqlite3.connect(os.path.join(tmp, "http", "db", "votes.sqlite"))
+        assert db.execute("SELECT COUNT(*) FROM raters").fetchone()[0] == 2
     finally:
         shutil.rmtree(tmp)
     print("vote: all checks passed")
