@@ -19,6 +19,7 @@ the left for seats where i + seat is odd, so a pair's raters alternate sides.
 Run on the server: python batch/vote/pages.py --data DIR --out SITE_DIR [--groups 8] [--seed 0]
 """
 import argparse
+import collections
 import json
 import os
 import random
@@ -46,6 +47,11 @@ def groups_of(pairs, n_groups, seed=0):
         for p in sorted(mine, key=lambda p: (p["sample"], order[p["prompt_id"]])):
             groups[k % n_groups].append(p)
             k += 1
+    for i, g in enumerate(groups):
+        both = [key for key, n in collections.Counter((p["suite"], p["prompt_id"]) for p in g).items() if n > 1]
+        if both:
+            raise SystemExit(f"group {i + 1} would hold two samples of {both[0]}: the number of prompts per suite "
+                             f"must not be a multiple of the number of groups ({n_groups}); pick another --groups")
     return groups
 
 
@@ -61,7 +67,8 @@ def site_data(mapping, n_groups, seed=0, rng=None):
             items.append({"prompt": p["prompt_zh"], "suite": SUITE_ZH[p["suite"]],
                           "image": "c/" + p["image"] if p.get("image") else None, "clips": ["c/" + c for c in clips]})
         out.append(items)
-    return {"version": 1, "groups": out}
+    # a new id per build: progress saved under another build is sent as it is, not resumed on other pairs
+    return {"version": 1, "build": secrets.token_hex(4), "groups": out}
 
 
 def main(argv=None):

@@ -89,7 +89,11 @@ venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <di
   Which clip is whose stays in `private/mapping.json`, so the site can be public.
 - `import_codes.py` finds every code in pasted chat text and refuses codes that are cut off or whose two clips do not
   belong to one pair. A session sent twice counts once (the longer code). Two sessions on the same group and seat, or
-  with the same name, are both kept and listed for a check by hand. Re-importing the same file adds nothing.
+  with the same name, are both kept and listed for a check by hand. Re-importing the same file adds nothing, and a
+  longer code of a session imported later adds only what is new (a row's id is its session, pair and whether it is
+  the repeat).
+- Build and push once, before handing out groups. A rebuild deals new groups and sides; a page holding progress from
+  an earlier build then offers only that progress's result code and a fresh start, never a resume on other pairs.
 - Nothing stops a rater from using someone else's seat or sending made-up codes: the codes arrive from people you know.
 
 Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,
@@ -99,4 +103,5 @@ comparison, and raters who always prefer one known run, for which the export mus
 in every label. `python batch/tests/test_vote_pages.py`: the published site holds nothing that says which clip is
 whose, groups are balanced, every seat's plan (run with node, from the page's own plan.js) has each pair once plus one
 swapped repeat and alternates sides across seats, and codes made by that code come back through import and export as
-the run the simulated raters preferred; cut-off, tampered and twice-sent codes.
+the run the simulated raters preferred; cut-off, tampered and twice-sent codes, and a session with skips and a repeat
+imported part-way and then in full, in two runs.

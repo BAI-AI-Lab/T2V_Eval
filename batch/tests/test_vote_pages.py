@@ -182,12 +182,79 @@ def check_bad_codes(root, codes):
     assert db.execute("SELECT COUNT(*) FROM assignments WHERE rater = ?", (rid,)).fetchone()[0] == 11
 
 
+def _code(body):
+    return "BV1-" + base64.urlsafe_b64encode(json.dumps(body, ensure_ascii=False).encode()).decode().rstrip("=")
+
+
+def check_two_runs(root):
+    """A session with skips and repeats, sent part-way and then in full, imported in two runs: nothing is lost or
+    doubled, repeats point at their own pair, the four answers land in their own columns. Hand-edited codes of the
+    right shape but wrong types are refused, not fatal."""
+    m = json.load(open(os.path.join(root, "private", "mapping.json")))
+    P = m["pairs"][:8]
+
+    def ent(p, left, a=None, why=None, rep=False):
+        lc, rc = (p["clips"]["A"], p["clips"]["B"]) if left == "A" else (p["clips"]["B"], p["clips"]["A"])
+        e = {"l": lc[:-4], "r": rc[:-4], "rep": rep}
+        if a is not None:
+            e.update(a=a, sec=20, why="", vw=1440, vh=900)
+        else:
+            e["why"] = why
+        return e
+
+    def body(votes, skips):
+        return {"v": 1, "sid": "0123456789ab", "name": "跨天", "g": 1, "s": 1, "t0": 1.7e12, "n": 10,
+                "votes": votes, "skips": skips}
+
+    ans = [2, 1, -1, -2]  # as seen: overall, quality, motion, prompt
+    # part 1: votes p0 p1 p3, skips p2 (finished early)
+    v1 = [ent(P[0], "A", ans), ent(P[1], "B", ans), ent(P[3], "A", ans)]
+    s1 = [ent(P[2], "B", why="play")]
+    # part 2 (went back): votes p4 p5, the repeat of p3 (sides swapped), skips p6 and the repeat of p2 is voted
+    v2 = v1 + [ent(P[4], "B", ans), ent(P[5], "A", ans), ent(P[3], "B", ans, rep=True), ent(P[2], "A", ans, rep=True)]
+    s2 = s1 + [ent(P[6], "A", why="unclear")]
+    day1, day2 = os.path.join(root, "day1.txt"), os.path.join(root, "day2.txt")
+    open(day1, "w", encoding="utf-8").write(_code(body(v1, s1)) + "\n")
+    open(day2, "w", encoding="utf-8").write(_code(body(v1, s1)) + "\n" + _code(body(v2, s2)) + "\n")
+    assert import_codes.main(["--data", root, day1]) == 0
+    assert import_codes.main(["--data", root, day2]) == 0
+    db = sqlite3.connect(os.path.join(root, "db", "votes.sqlite"))
+    db.row_factory = sqlite3.Row
+    rid = db.execute("SELECT id FROM raters WHERE token = ?", ("static-0123456789ab",)).fetchone()[0]
+    rows = db.execute("SELECT * FROM assignments WHERE rater = ?", (rid,)).fetchall()
+    by = {(r["pair_id"], r["id"].endswith("-r")): r for r in rows}
+    pid = [p["pair_id"] for p in P]
+    assert len(rows) == 9 == len(by), [(r["id"], r["status"]) for r in rows]
+    for i, left in ((0, "A"), (1, "B"), (3, "A"), (4, "B"), (5, "A")):
+        r = by[(pid[i], False)]
+        assert r["status"] == "voted" and r["repeat_of"] is None and r["left_model"] == left, dict(r)
+        assert [r[k] for k in tally.ASPECTS] == ans, dict(r)
+    for i in (2, 6):
+        assert by[(pid[i], False)]["status"] == "skipped"
+    rep3 = by[(pid[3], True)]
+    assert rep3["repeat_of"] == by[(pid[3], False)]["id"] and rep3["left_model"] == "B", dict(rep3)
+    rep2 = by[(pid[2], True)]  # its original was skipped: a first vote
+    assert rep2["status"] == "voted" and rep2["repeat_of"] is None, dict(rep2)
+    first = [r for r in tally.first_votes([dict(r) for r in rows])]
+    assert len(first) == 6, len(first)
+    assert tally.consistency([dict(r) for r in rows])["repeats"] == 1
+    # hand-edited codes: wrong types where numbers or objects belong
+    for change in ({"t0": [1]}, {"g": [1]}, {"votes": ["x"]}, {"votes": None}):
+        f = os.path.join(root, "edited.txt")
+        open(f, "w").write(_code({**body(v1, s1), **change, "sid": "fedcba987654"}) + "\n")
+        assert import_codes.main(["--data", root, f]) == 1, change
+        assert not db.execute("SELECT 1 FROM raters WHERE token = ?", ("static-fedcba987654",)).fetchone(), change
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vote_pages_test_")
     try:
         root = os.path.join(tmp, "data")
         make_data(root)
         site = check_site(root)
+        root_runs = os.path.join(tmp, "data_runs")
+        make_data(root_runs)
+        check_two_runs(root_runs)
         if not NODE:
             print("vote pages: node not installed, skipped the page-code checks")
         else:

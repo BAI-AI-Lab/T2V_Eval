@@ -27,7 +27,7 @@
     <h1>视频盲评</h1>
     <p>每次给你看两段视频：两个不同的模型根据<b>同一条提示词</b>生成。左右顺序随机，页面上不显示是哪个模型。看完两段视频后，从四个方面选出哪一边更好。</p>
     <ul>
-      <li>每组 11 对，大约 10–15 分钟。评完会得到一段<b>结果码</b>，请复制后用微信发给负责人。</li>
+      <li>每组 <span id="perGroup">11</span> 对，大约 10–15 分钟。评完会得到一段<b>结果码</b>，请复制后用微信发给负责人。</li>
       <li>组号和编号请用负责人发给你的，不要自己换。</li>
       <li>请独立判断，不要和别人讨论，也不要去查是哪个模型。视频没有声音，只看画面。</li>
     </ul>
@@ -86,7 +86,7 @@
         <span id="need" class="hint"></span>
       </div>
       <p class="err" id="voteErr" role="alert"></p>
-      <details class="skip">
+      <details class="skip" id="skipBox">
         <summary>这一对没法评？</summary>
         <div class="row">
           <select id="skipWhy">

@@ -54,7 +54,7 @@ def parse(code, by_clip):
     """(rater info, [assignment rows]) for one code; raises Bad on anything inconsistent."""
     b = decode(code)
     t0 = float(b["t0"]) / 1000
-    rows, first = [], {}
+    rows = []
     t = t0
     entries = [("voted", v) for v in b["votes"]] + [("skipped", v) for v in b["skips"]]
     for k, (status, v) in enumerate(entries):
@@ -62,8 +62,11 @@ def parse(code, by_clip):
         if not left or not right or left[0]["pair_id"] != right[0]["pair_id"] or left[1] == right[1]:
             raise Bad(f"entry {k}: clips {v.get('l')} / {v.get('r')} are not the two clips of one pair")
         pair, side = left
-        row = {"id": f"{b['sid']}-{k:03d}", "pair_id": pair["pair_id"], "left_model": side, "status": status,
-               "repeat_of": None, "rep": bool(v.get("rep"))}
+        rep = bool(v.get("rep"))
+        # the id depends on the session, the pair and whether it is the repeat, not on the position in the code: a
+        # longer code of the same session, imported later, holds the same rows under the same ids
+        row = {"id": f"{b['sid']}-{pair['pair_id']}" + ("-r" if rep else ""), "pair_id": pair["pair_id"],
+               "left_model": side, "status": status, "repeat_of": None, "rep": rep}
         if status == "voted":
             a = v.get("a")
             if not isinstance(a, list) or len(a) != 4 or any(type(x) is not int or not -2 <= x <= 2 for x in a):
@@ -79,17 +82,16 @@ def parse(code, by_clip):
                 raise Bad(f"entry {k}: skip reason {v.get('why')!r}")
             row.update(created=t, finished=t, skip_reason=v["why"])
         rows.append(row)
-    # votes in the order given; a repeat points at the first non-repeat vote on the same pair in this session
-    for row in rows:
-        if row["rep"]:
-            row["repeat_of"] = first.get(row["pair_id"])
-            if row["repeat_of"] is None:
-                row["rep"] = False  # its original was skipped: count it as a first vote
-        elif row["pair_id"] not in first:
-            first[row["pair_id"]] = row["id"]
-        else:
-            raise Bad(f"pair {row['pair_id']} answered twice outside a repeat")
-    rows = [r for r in rows if not (r["rep"] and r["repeat_of"] is None)]
+    twice = [p for p, n in collections.Counter((r["pair_id"], r["rep"]) for r in rows).items() if n > 1]
+    if twice:
+        raise Bad(f"pair {twice[0][0]} answered twice" + (" as the repeat" if twice[0][1] else ""))
+    # a repeat points at the first vote on its pair; when that pair was skipped it has none and counts as a first vote
+    first = {r["pair_id"]: r["id"] for r in rows if not r["rep"] and r["status"] == "voted"}
+    for r in rows:
+        if r["rep"]:
+            r["repeat_of"] = first.get(r["pair_id"])
+    if type(b["g"]) is not int or type(b["s"]) is not int:
+        raise Bad("bad group or seat")
     name = "".join(c for c in str(b["name"]) if c.isprintable()).strip()[:20]
     return {"sid": b["sid"], "name": name, "g": b["g"], "s": b["s"], "t0": t0, "n": b.get("n")}, rows
 
@@ -111,6 +113,9 @@ def main(argv=None):
             except Bad as e:
                 bad.append((f, code[:24] + "…", str(e)))
                 continue
+            except (TypeError, KeyError, AttributeError, ValueError) as e:  # a hand-edited code of the right shape
+                bad.append((f, code[:24] + "…", f"malformed ({e.__class__.__name__})"))
+                continue
             old = sessions.get(info["sid"])
             if not old or len(rows) > len(old[1]):
                 sessions[info["sid"]] = (info, rows)
@@ -119,7 +124,7 @@ def main(argv=None):
     seats = collections.Counter((i["g"], i["s"]) for i, _ in sessions.values())
     names = collections.Counter(i["name"] for i, _ in sessions.values())
     for info, rows in sorted(sessions.values(), key=lambda x: (x[0]["g"], x[0]["s"], x[0]["name"])):
-        voted = sum(r["status"] == "voted" and r["repeat_of"] is None for r in rows)
+        voted = sum(r["status"] == "voted" and not r["repeat_of"] for r in rows)
         flags = []
         if seats[(info["g"], info["s"])] > 1:
             flags.append("same group and seat as another session")
