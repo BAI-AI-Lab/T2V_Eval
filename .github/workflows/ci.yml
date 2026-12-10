@@ -55,7 +55,7 @@ jobs:
         with:
           python-version: "3.10"
       - name: Install test dependencies
-        run: pip install requests numpy opencv-python-headless
+        run: pip install requests numpy opencv-python-headless aiohttp
       - name: Batch generation against the mock API (resume, failures, rate limits, request formats)
         run: python batch/tests/test_generate_mock.py
       - name: Report intervals and run comparison (coverage on simulated benchmarks)
@@ -66,6 +66,8 @@ jobs:
         run: python batch/tests/test_judge.py
       - name: Side-by-side judge (scripted judge; combine, evidence checks, report, resume)
         run: python batch/tests/test_pairwise.py
+      - name: Blind vote (blinding, assignment, HTTP layer, export with raters of known preference)
+        run: python batch/tests/test_vote.py
       - name: Kling adapter (offline)
         run: python batch/tests/test_kling_adapter.py
       - name: Web UI batch API (run names, judge phase and keys; offline)

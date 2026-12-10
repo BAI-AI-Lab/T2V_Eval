@@ -1,0 +1,60 @@
+# Blind vote (人工盲评)
+
+Many people compare two runs' videos side by side, without knowing which model made which, and say which is better:
+overall and on three aspects, each on a 5-point scale (左明显好 / 左略好 / 差不多 / 右略好 / 右明显好), plus an
+optional one-line reason. The result answers "which model is better" from people's eyes, and gives the side-by-side
+judge (`pairwise.py`) the human labels it needs for calibration (`human.json`).
+
+| Aspect | What raters look at | Judge dimensions it stands for in human.json |
+|---|---|---|
+| 整体 overall | if you could keep only one | `overall` |
+| 画面质量 quality | sharpness, look, realism, structure (hands, faces, text) | visual, aesthetics, realism, structure |
+| 运动与物理 motion | natural motion, no flicker or jumps, physics | temporal, motion, physics |
+| 提示词遵循 prompt | content, action, camera as asked; I2V: faithful to the input image | T2V: content, attribute, spatial, action, camera_style; I2V: subject_fidelity, background_fidelity, text_change, action, camera_style |
+
+## How it is blind
+
+- The pairs are the judge's (`pairwise.pairs_of`): same prompt, same sample index.
+- `prepare.py` re-encodes every clip with one command: 1280×720 H.264, no audio, no metadata, a random file name, the
+  same modification time. It refuses the result unless all clips have the same stream layout and tags.
+- The server draws left/right for every assignment and keeps it; the page only ever knows "left" and "right".
+- Not hidden: frame rate, length and file size (visible with developer tools), and the picture itself. Do not show
+  raters the public results site, where the same videos carry model names.
+
+## How votes are collected
+
+- Raters join with a shared invite code (optional nickname) and get a session cookie.
+- Each new pair goes to the rater from the pairs with the fewest votes; a reload gives the same pair back.
+- Submitting needs both clips played (85% of each) and all four aspects answered; votes sooner than 8 s are refused.
+  A pair can be skipped (won't play / can't tell / other).
+- After every 10th vote, one of the rater's earlier pairs comes back with the sides drawn again: the share of repeats
+  with the same overall winner is each rater's consistency. Repeats are not counted as votes.
+- Everything is stored as seen (-2 left much better .. 2 right much better, with the side of each run) in SQLite.
+
+## Run it
+
+On the server, as root (A first: A is "A" in human.json):
+
+```bash
+batch/vote/install.sh /data/hx/pairvote 18080 https://mirrors.bfsu.edu.cn/pypi/web/simple   # user, venv, unit
+/data/hx/pairvote/venv/bin/python /data/hx/pairvote/app/batch/vote/prepare.py \
+  --runs <A t2v run> <B t2v run> --runs <A i2v run> <B i2v run> --samples 0 1 \
+  --data /data/hx/pairvote/data --ffmpeg <ffmpeg>
+batch/vote/install.sh /data/hx/pairvote 18080      # again: fixes ownership, starts the service
+```
+
+- The port must be open in the firewall and reachable from outside (NAT mapping); `install.sh` does not touch either.
+- Invite code: `data/private/invite.txt`. Admin page: `http://<host>:<port>/admin#k=<data/private/admin.txt>`
+  (live counts, per-rater numbers, recent reasons; the key stays in the URL fragment).
+- Results: `venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <dir>` writes `report.md`
+  (per aspect: votes, wins, B's win rate with a 95% interval clustered over prompts, verdict; rater consistency,
+  position preference, agreement between raters), `summary.json` and `human_<suite>.json`. Copy
+  `human_<suite>.json` to `<pairwise out>/human.json` and rerun `pairwise_report.py` for the judge's agreement.
+- `human.json` labels a pair once at least 3 raters voted on it; the label is the middle rater's answer.
+
+Files that must never leave the server or enter this repo: `data/private/` (which clip is whose, invite code, admin
+key) and `data/votes.sqlite`.
+
+Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,
+assignment balance and repeats, the HTTP layer (session cookie, clip ranges, paths, admin key, rate limit), and raters
+who always prefer one known run, for which the export must name that run on every aspect and in every label.

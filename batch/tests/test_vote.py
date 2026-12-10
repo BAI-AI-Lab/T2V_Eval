@@ -1,0 +1,301 @@
+"""Checks for the blind vote (batch/vote): blinding of what the page gets, pair assignment and repeats, answer checks,
+the HTTP layer (cookies, clip ranges, paths, admin key) and the export, with raters who always prefer one known run:
+the export must name that run the winner on every aspect and label every pair for it in human.json.
+No videos, no network. Run: python batch/tests/test_vote.py"""
+import asyncio
+import json
+import os
+import random
+import shutil
+import sqlite3
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "..", "vote"))
+import export  # noqa: E402
+import pairwise  # noqa: E402
+import server  # noqa: E402
+import tally  # noqa: E402
+
+PROMPTS = 10  # per suite: enough for the bootstrap to give intervals (stats.MIN_PROMPTS)
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_000_000.0
+
+    def __call__(self):
+        return self.t
+
+
+def make_data(root, prompts=PROMPTS):
+    clips, private = os.path.join(root, "clips"), os.path.join(root, "private")
+    os.makedirs(clips)
+    os.makedirs(private)
+    rng = random.Random(1)
+    pairs, n = [], 0
+
+    def name(ext):
+        nonlocal n
+        n += 1
+        return f"{rng.getrandbits(64):016x}{ext}"
+
+    for suite, letter in (("t2v", "t"), ("i2v", "i")):
+        for k in range(1, prompts + 1):
+            pid = f"{letter}{k:02d}"
+            image = name(".jpg") if suite == "i2v" else None
+            if image:
+                open(os.path.join(clips, image), "wb").write(b"\xff\xd8" + bytes(500))
+            for s in (0, 1):
+                c = {"A": name(".mp4"), "B": name(".mp4")}
+                for side in "AB":
+                    open(os.path.join(clips, c[side]), "wb").write(side.encode() * 4000)
+                pairs.append({"pair_id": f"{suite}/{pid}-{s}", "suite": suite, "pair": f"{pid}-{s}", "prompt_id": pid,
+                              "sample": s, "prompt_zh": f"提示词 {pid}", "prompt_en": f"prompt {pid}", "image": image,
+                              "clips": c})
+    models = {s: {"A": {"model": "model-a"}, "B": {"model": "model-b"}} for s in ("t2v", "i2v")}
+    json.dump({"suites": models, "pairs": pairs}, open(os.path.join(private, "mapping.json"), "w"))
+    open(os.path.join(private, "invite.txt"), "w").write("K7M4QX\n")
+    open(os.path.join(private, "admin.txt"), "w").write("admin-key-123\n")
+    return pairs
+
+
+def side_of(store, task, side):
+    """Which run the clip on that side of the page is (what a rater cannot know; the test looks it up)."""
+    p = next(p for p in store.pairs.values() if "clip/" + p["clips"]["A"] in (task["left"], task["right"]))
+    return "A" if task[side] == "clip/" + p["clips"]["A"] else "B"
+
+
+def answer_for(store, task, prefer, strength=2):
+    """-2..2 as the page sends it, for a rater who prefers run `prefer` by `strength` on every aspect."""
+    v = -strength if side_of(store, task, "left") == prefer else strength
+    return {k: v for k in tally.ASPECTS}
+
+
+def vote_all(store, clock, rid, prefer):
+    n = 0
+    while True:
+        t = store.next(rid)
+        if t is None:
+            return n
+        clock.t += 30
+        store.vote(rid, {"id": t["id"], **answer_for(store, t, prefer), "ended_left": True, "ended_right": True,
+                         "viewport_w": 1440, "viewport_h": 900})
+        n += 1
+
+
+def check_blinding_and_checks(root):
+    clock = Clock()
+    store = server.Store(root, min_seconds=8, clock=clock, rng=random.Random(2))
+    try:
+        store.join("WRONG")
+        raise AssertionError("wrong invite accepted")
+    except server.Refused as e:
+        assert e.status == 403
+    tok = store.join("k7m4qx ", "小王\n")  # case and spaces do not matter; control characters dropped from the name
+    r = store.rater(tok)
+    rid = r["id"]
+    assert r["name"] == "小王", r["name"]
+    t = store.next(rid)
+    assert set(t) == {"id", "suite", "prompt", "image", "left", "right", "done", "total"}, t
+    blob = json.dumps(t)
+    assert "model-a" not in blob and "model-b" not in blob and '"A"' not in blob and '"B"' not in blob
+    assert store.next(rid)["id"] == t["id"], "a reload must give the same open pair"
+    base = {"id": t["id"], **answer_for(store, t, "A"), "ended_left": True, "ended_right": True}
+    for bad, msg in (({**base, "motion": None}, "运动与物理"), ({**base, "overall": 3}, "整体"),
+                     ({**base, "quality": True}, "画面质量"), ({**base, "ended_right": False}, "完整看一遍"),
+                     (base, "太快")):
+        try:
+            store.vote(rid, bad)
+            raise AssertionError(f"accepted: {bad}")
+        except server.Refused as e:
+            assert e.status == 400 and msg in e.message, (e.message, msg)
+    clock.t += 9
+    store.vote(rid, {**base, "reason": "左边手变形\x00了" + "x" * 400})
+    try:
+        store.vote(rid, base)
+        raise AssertionError("voted twice")
+    except server.Refused as e:
+        assert e.status == 409
+    row = store.q1("SELECT * FROM assignments WHERE id = ?", t["id"])
+    assert row["status"] == "voted" and len(row["reason"]) == 300 and "\x00" not in row["reason"]
+    t2 = store.next(rid)
+    assert t2["id"] != t["id"] and t2["done"] == 1
+    try:
+        store.skip(rid, {"id": t2["id"], "reason": "nope"})
+        raise AssertionError("bad skip reason accepted")
+    except server.Refused as e:
+        assert e.status == 400
+    store.skip(rid, {"id": t2["id"], "reason": "play"})
+    seen = {store.q1("SELECT pair_id FROM assignments WHERE id = ?", x)[0] for x in (t["id"], t2["id"])}
+    other = store.rater(store.join("K7M4QX"))["id"]
+    try:
+        store.vote(other, {**base, "id": store.next(rid)["id"]})
+        raise AssertionError("voted on another rater's pair")
+    except server.Refused as e:
+        assert e.status == 404
+    # a rater is never given a pair they voted on or skipped, except as a repeat
+    for _ in range(5):
+        x = store.next(rid)
+        assert store.q1("SELECT pair_id FROM assignments WHERE id = ?", x["id"])[0] not in seen
+        clock.t += 10
+        store.vote(rid, {"id": x["id"], **answer_for(store, x, "A"), "ended_left": True, "ended_right": True})
+    store.db.close()
+
+
+def check_balance(root):
+    """Pairs go to the least-voted first: 30 votes from 3 raters over 40 pairs put at most one vote on any pair."""
+    clock = Clock()
+    store = server.Store(root, min_seconds=0, clock=clock, rng=random.Random(3))
+    raters = [store.rater(store.join("K7M4QX"))["id"] for _ in range(3)]
+    for _ in range(10):
+        for rid in raters:
+            t = store.next(rid)
+            clock.t += 1
+            store.vote(rid, {"id": t["id"], **answer_for(store, t, "B"), "ended_left": True, "ended_right": True})
+    per = store.q("SELECT pair_id, COUNT(*) FROM assignments WHERE status = 'voted' GROUP BY pair_id")
+    assert len(per) == 30 and max(c for _, c in per) == 1, per
+    store.db.close()
+
+
+def check_oracle(root, prefer):
+    """Four raters who always prefer `prefer`, whichever side it is on: every aspect goes to it, every label too."""
+    clock = Clock()
+    store = server.Store(root, min_seconds=0, clock=clock, rng=random.Random(4))
+    raters = [store.rater(store.join("K7M4QX", f"r{i}"))["id"] for i in range(4)]
+    for rid in raters:
+        n = vote_all(store, clock, rid, prefer)
+        assert n == 2 * 2 * PROMPTS + (2 * 2 * PROMPTS) // server.REPEAT_EVERY, n  # every pair, plus the repeats
+    rows = store.rows()
+    reps = [r for r in rows if r["repeat_of"] is not None]
+    assert len(reps) == 4 * (40 // server.REPEAT_EVERY), len(reps)
+    by_id = {r["id"]: r for r in rows}
+    assert all(by_id[r["repeat_of"]]["pair_id"] == r["pair_id"] for r in reps)
+    lefts = [r["left_model"] for r in rows]
+    assert 0.35 < lefts.count("A") / len(lefts) < 0.65, "sides must be drawn at random"
+    store.db.close()
+
+    r = export.build(root)
+    want = 0.0 if prefer == "A" else 1.0
+    for suite in ("t2v", "i2v", "all"):
+        for k in tally.ASPECTS:
+            x = r["summary"][suite][k]
+            assert x["win_rate_b"] == want and x["votes"] == (160 if suite == "all" else 80), (suite, k, x)
+            ci = x["ci"]
+            assert ci and (ci[1] < 0.5 if prefer == "A" else ci[0] > 0.5), (suite, k, ci)
+            assert export.verdict(ci, x["prompts"], "model-a", "model-b") == f"model-{prefer.lower()} 更好"
+    assert r["consistency"]["rate"] == 1.0 and r["consistency"]["repeats"] == 16
+    assert r["agreement"]["rate"] == 1.0
+    for suite in ("t2v", "i2v"):
+        lab = r["labels"][suite]
+        assert len(lab) == 2 * PROMPTS
+        for pair, dims in lab.items():
+            assert set(dims) == set(pairwise.DIMS[suite]) | {"overall"}, (pair, dims)
+            assert set(dims.values()) == {prefer}, (pair, dims)
+    out = os.path.join(root, "out")
+    export.main(["--data", root, "--out", out])
+    rep = open(os.path.join(out, "report.md"), encoding="utf-8").read()
+    assert f"model-{prefer.lower()} 更好" in rep and "↑" in rep
+    h = json.load(open(os.path.join(out, "human_t2v.json"), encoding="utf-8"))
+    assert h["t01-0"]["physics"] == prefer and h["t01-0"]["overall"] == prefer
+
+
+def check_labels():
+    """Median of the raters' sides: strength does not count; one 'A' and one 'B' among three makes the middle one."""
+    def v(pair, rater, x):
+        return {"suite": "t2v", "pair": pair, "pair_id": "t2v/" + pair, "prompt_id": pair[:3], "rater": rater,
+                "b": {k: x for k in tally.ASPECTS}}
+    votes = ([v("t01-0", i, x) for i, x in enumerate([-2, 1, 1])] + [v("t02-0", i, x) for i, x in enumerate([-1, 0, 2])]
+             + [v("t03-0", i, x) for i, x in enumerate([-1, -1, 0, 0])] + [v("t04-0", i, x) for i, x in enumerate([1, 2])])
+    lab = tally.labels(votes, 3)["t2v"]
+    assert lab["t01-0"]["overall"] == "B" and lab["t02-0"]["overall"] == "tie" and lab["t03-0"]["overall"] == "A"
+    assert "t04-0" not in lab, "two raters are not enough"
+
+
+def check_dims_cover_judge():
+    for suite in ("t2v", "i2v"):
+        ds = [d for v in tally.DIMS[suite].values() for d in v]
+        assert sorted(ds) == sorted(pairwise.DIMS[suite]), (suite, ds)
+
+
+async def check_http(root):
+    from aiohttp.test_utils import TestClient, TestServer
+
+    clock = Clock()
+    store = server.Store(root, min_seconds=0, clock=clock, rng=random.Random(5))
+    app = server.make_app(store)
+    async with TestClient(TestServer(app)) as c, TestClient(TestServer(server.make_app(store))) as anon:
+        r = await c.get("/")
+        assert r.status == 200 and "视频盲评" in await r.text()
+        assert "default-src 'self'" in r.headers["Content-Security-Policy"]
+        assert (await c.get("/static/app.js")).status == 200
+        assert (await c.get("/static/../server.py")).status == 404
+        assert (await c.get("/static/server.py")).status == 404
+        assert (await c.get("/api/next")).status == 401
+        r = await c.post("/api/join", data="code=K7M4QX")
+        assert r.status == 415
+        r = await c.post("/api/join", json={"code": "nope"})
+        assert r.status == 403
+        r = await c.post("/api/join", json={"code": "K7M4QX", "name": "tester"})
+        assert r.status == 200
+        cookie = r.cookies[server.COOKIE]
+        assert cookie["httponly"] and cookie["samesite"] == "Lax"
+        r = await c.get("/api/next")
+        d = await r.json()
+        assert r.status == 200 and r.headers["Cache-Control"] == "no-store"
+        t = d["task"]
+        r = await c.get("/" + t["left"], headers={"Range": "bytes=0-99"})
+        assert r.status == 206 and len(await r.read()) == 100
+        r = await c.get("/" + t["right"])
+        assert r.status == 200 and len(await r.read()) == 4000
+        assert (await anon.get("/" + t["left"])).status == 403, "clips need a session"
+        assert (await c.get("/clip/..%2Fprivate%2Fmapping.json")).status == 404
+        assert (await c.get("/clip/0123456789abcdef.mp4")).status == 404
+        assert (await c.get("/private/mapping.json")).status == 404
+        assert (await c.get("/votes.sqlite")).status == 404
+        r = await c.post("/api/vote", json={"id": t["id"], **answer_for(store, t, "A"), "ended_left": True,
+                                            "ended_right": True, "viewport_w": 1280.5, "viewport_h": "x"})
+        assert r.status == 200, await r.text()
+        row = store.q1("SELECT viewport_w, viewport_h FROM assignments WHERE id = ?", t["id"])
+        assert tuple(row) == (1280, None)
+        r = await c.get("/api/progress")
+        p = await r.json()
+        assert p["votes"] == 1 and p["mine"] == 1 and p["pairs"] == 40
+        assert (await c.get("/api/admin")).status == 403
+        r = await c.get("/api/admin", headers={"X-Admin-Key": "admin-key-123"})
+        d = await r.json()
+        assert r.status == 200 and d["models"]["t2v"]["A"]["model"] == "model-a" and d["progress"]["votes"] == 1
+        for _ in range(server.FAILS[0]):
+            await anon.post("/api/join", json={"code": "nope"})
+        r = await anon.post("/api/join", json={"code": "K7M4QX"})
+        assert r.status == 429, "wrong codes must be rate-limited"
+    store.db.close()
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="vote_test_")
+    try:
+        check_dims_cover_judge()
+        check_labels()
+        for name, fn in (("blind", check_blinding_and_checks), ("balance", check_balance)):
+            d = os.path.join(tmp, name)
+            make_data(d)
+            fn(d)
+        for prefer in "AB":
+            d = os.path.join(tmp, "oracle_" + prefer)
+            make_data(d)
+            check_oracle(d, prefer)
+        d = os.path.join(tmp, "http")
+        make_data(d)
+        asyncio.run(check_http(d))
+        db = sqlite3.connect(os.path.join(tmp, "http", "votes.sqlite"))
+        assert db.execute("SELECT COUNT(*) FROM raters").fetchone()[0] == 1
+    finally:
+        shutil.rmtree(tmp)
+    print("vote: all checks passed")
+
+
+if __name__ == "__main__":
+    main()

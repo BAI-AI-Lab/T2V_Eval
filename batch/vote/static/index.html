@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>视频盲评</title>
+<link rel="stylesheet" href="static/style.css">
+<script src="static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap row">
+    <b class="brand">视频盲评</b>
+    <span id="prog" class="prog"></span>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="narrow" class="note" hidden>屏幕比较窄，建议用电脑打开：视频更大，细节更容易看清。</p>
+
+  <section id="join" class="card" hidden>
+    <h1>视频盲评</h1>
+    <p>每次给你看两段视频：两个不同的模型根据<b>同一条提示词</b>生成。左右顺序随机，页面上不显示是哪个模型。
+      看完两段视频后，从四个方面选出哪一边更好。</p>
+    <ul>
+      <li>请独立判断，不要和别人讨论，也不要去查是哪个模型。</li>
+      <li>每一对大约一分钟。评多少对都可以，随时可以停，下次打开会接着来。</li>
+      <li>视频没有声音，只看画面。</li>
+    </ul>
+    <form id="joinForm" class="form">
+      <label>昵称（可选，只用来统计每人评了多少）
+        <input id="name" maxlength="20" autocomplete="nickname"></label>
+      <label>邀请码
+        <input id="code" required autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+      <button type="submit" class="primary">开始</button>
+      <p class="err" id="joinErr" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="task" hidden>
+    <div class="card prompt">
+      <span class="tag" id="suite"></span>
+      <p id="promptText"></p>
+      <figure id="imgBox" class="input" hidden>
+        <img id="img" alt="输入图片">
+        <figcaption>输入图片：图生视频要从这张图开始</figcaption>
+      </figure>
+    </div>
+
+    <div class="vids">
+      <figure>
+        <div class="side">左</div>
+        <video id="vl" muted playsinline preload="auto" controls disablepictureinpicture></video>
+        <figcaption id="sl" class="watch">还没看完</figcaption>
+      </figure>
+      <figure>
+        <div class="side">右</div>
+        <video id="vr" muted playsinline preload="auto" controls disablepictureinpicture></video>
+        <figcaption id="sr" class="watch">还没看完</figcaption>
+      </figure>
+    </div>
+    <div class="row bar">
+      <button type="button" id="replay">两个一起从头播放</button>
+      <span class="hint">两个视频都完整看一遍后才能提交；可以反复看、拖动进度条。</span>
+    </div>
+
+    <form id="voteForm" class="card">
+      <div id="questions"></div>
+      <label class="reason">理由（可选，一句话，比如「右边的手变形了」）
+        <input id="reason" maxlength="300"></label>
+      <div class="row actions">
+        <button type="submit" id="submit" class="primary" disabled>提交，下一对</button>
+        <span id="need" class="hint"></span>
+      </div>
+      <p class="err" id="voteErr" role="alert"></p>
+      <details class="skip">
+        <summary>这一对没法评？</summary>
+        <div class="row">
+          <select id="skipWhy">
+            <option value="play">视频放不出来</option>
+            <option value="unclear">看不清 / 无法判断</option>
+            <option value="other">其他</option>
+          </select>
+          <button type="button" id="skip">跳过这一对</button>
+        </div>
+      </details>
+    </form>
+  </section>
+
+  <section id="done" class="card" hidden>
+    <h1>全部评完了</h1>
+    <p>你已经评完了所有视频对，谢谢！</p>
+  </section>
+
+  <details class="card guide">
+    <summary>评分说明</summary>
+    <dl>
+      <dt>整体</dt><dd>综合来看哪一边更好：如果只能留一个，你留哪个。</dd>
+      <dt>画面质量</dt><dd>清晰度、美感、真实感；人和物体的结构是否正常（手指、五官、肢体、文字有没有变形）。</dd>
+      <dt>运动与物理</dt><dd>动作是否自然流畅；有没有闪烁、跳变、东西突然出现或消失；是否符合物理（穿模、漂浮、不合理的形变）。</dd>
+      <dt>提示词遵循</dt><dd>有没有做到提示词里的内容、动作和镜头运动；图生视频还要看是否忠于输入图片（人物、物体、背景）。</dd>
+    </dl>
+    <p>「略好」和「明显好」：差别要仔细找才看得出来选「略好」，一眼就能看出来选「明显好」，分不出高低选「差不多」。
+      两个都不好时，选没那么差的一边。</p>
+  </details>
+</main>
+</body>
+</html>

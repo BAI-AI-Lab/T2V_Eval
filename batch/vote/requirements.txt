@@ -1,0 +1,2 @@
+aiohttp>=3.9
+numpy  # export.py only (stats.py)

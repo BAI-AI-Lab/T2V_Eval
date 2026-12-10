@@ -1,0 +1,38 @@
+# Template: install.sh fills in @DIR@ and @PORT@ and installs it as /etc/systemd/system/pairvote.service.
+[Unit]
+Description=Blind side-by-side video vote (T2V_Eval batch/vote)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pairvote
+Group=pairvote
+WorkingDirectory=@DIR@/data
+ExecStart=@DIR@/venv/bin/python @DIR@/app/batch/vote/server.py --data @DIR@/data --host 0.0.0.0 --port @PORT@
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@DIR@/data
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target
