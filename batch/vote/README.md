@@ -69,8 +69,41 @@ by the service; `data/db/` (votes.sqlite) the only directory the service user ow
 never leave the server or enter this repo: `data/private/` (which clip is whose, invite code, admin key) and
 `data/db/`.
 
+## Static version (GitHub Pages)
+
+When the server's port cannot be reached from outside, `pages.py` builds the same page as a static site. Without a
+server the pairs are fixed in advance: they are split into groups (default 8 groups of 10, half text-to-video and half
+image-to-video, the two samples of a prompt in different groups), and each rater is given a group and a seat number
+(1–6). Each seat sees its group's pairs in its own order, a pair's raters alternate sides, and one pair comes back at
+the end with the sides swapped. At the end, or early, the page shows a result code (`BV1-…`) that the rater sends by
+chat. Progress is kept in the browser, so a reload continues.
+
+```bash
+venv/bin/python app/batch/vote/pages.py --data /data/hx/pairvote/data --out /data/hx/pairvote/pages   # then push it
+sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data chat.txt --dry-run
+sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data chat.txt
+venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <dir>
+```
+
+- The site holds the blinded clips, the prompts and, per pair, its two clip names in an order drawn at random.
+  Which clip is whose stays in `private/mapping.json`, so the site can be public.
+- `import_codes.py` finds every code in pasted chat text and refuses codes that are cut off or whose two clips do not
+  belong to one pair. A session sent twice counts once (the longer code). Two sessions on the same group and seat, or
+  with the same name, are both kept and listed for a check by hand. Re-importing the same file adds nothing, and a
+  longer code of a session imported later adds only what is new (a row's id is its session, pair and whether it is
+  the repeat).
+- Build into the same `--out` each time. When the groups come out the same (same data, `--groups`, `--seed`), a
+  rebuild keeps the sides and build id already in `pairs.json`, so a text fix leaves saved progress valid. New groups,
+  or `--new-deal`, give a new build id: a page holding progress from the earlier build then offers only that
+  progress's result code and a fresh start, never a resume on other pairs. Don't re-deal once groups are handed out.
+- Nothing stops a rater from using someone else's seat or sending made-up codes: the codes arrive from people you know.
+
 Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,
 resume codes, assignment balance, left/right balance per pair, swapped repeats, the HTTP layer (session cookie, clip
 ranges, paths, admin key, rate limit, same-device flag), the two-way interval, `--human-into` refusing a reversed
 comparison, and raters who always prefer one known run, for which the export must name that run on every aspect and
-in every label.
+in every label. `python batch/tests/test_vote_pages.py`: the published site holds nothing that says which clip is
+whose, groups are balanced, every seat's plan (run with node, from the page's own plan.js) has each pair once plus one
+swapped repeat and alternates sides across seats, and codes made by that code come back through import and export as
+the run the simulated raters preferred; cut-off, tampered and twice-sent codes, and a session with skips and a repeat
+imported part-way and then in full, in two runs.
