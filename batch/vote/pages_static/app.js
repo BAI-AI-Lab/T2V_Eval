@@ -179,6 +179,8 @@ function record(extra) {
   go();
 }
 
+const totalOf = () => Math.max(PLAN.length, S.entries.length);
+
 function fileName() {
   const name = S.name.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 20);
   return `盲评结果_${S.p}号_${name}_${S.entries.length}对.txt`;
@@ -186,7 +188,7 @@ function fileName() {
 
 // The result file, as a download; its text also sits in a box (closed) for browsers that cannot save files.
 function download() {
-  const text = resultText(S, PLAN.length);
+  const text = resultText(S, totalOf());
   $("resultText").value = text;
   const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
@@ -196,7 +198,8 @@ function download() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  $("saved").textContent = `已下载「${a.download}」（在浏览器的下载文件夹里）。把这个文件用微信发给负责人。`;
+  $("saved").textContent = `已下载「${a.download}」（在浏览器的下载文件夹里），把这个文件用微信发给负责人。` +
+    "没看到文件的话，点下面「下载不了？」复制文字发送。";
 }
 
 // All pairs done, or the rater stopped for now: the result file of everything so far.
@@ -208,9 +211,37 @@ function finished() {
     `已评 ${S.entries.length} / ${PLAN.length} 对。进度保存在这个浏览器里，以后用同一个链接打开可以接着评，评完再下载一次完整的。`;
   $("back").hidden = all;
   $("saved").textContent = "";
-  $("resultText").value = resultText(S, PLAN.length);
-  $("fallback").open = false;
+  $("resultText").value = resultText(S, totalOf());
+  $("fallback").open = /MicroMessenger/i.test(navigator.userAgent); // (no downloads there)
   show("done");
+}
+
+// Whether the saved answers are the steps of the plan (same pairs, step by step).
+function fits() {
+  return S.entries.every((e, k) => {
+    const it = PLAN[k] && DATA.items[PLAN[k].i];
+    return it && keyOf(short(it.clips[0]), short(it.clips[1])) === keyOf(e.l, e.r);
+  });
+}
+
+// Answers left by the earlier page (rounds, codes) under this link number: offered as a result file of their own.
+function oldVersion() {
+  let v2 = null;
+  try { v2 = JSON.parse(localStorage.getItem(`blind-vote-v2:${P}`) || "null"); } catch (e) { return; }
+  if (!v2 || !Array.isArray(v2.entries) || !v2.entries.length || !v2.sid) return;
+  $("oldBox").hidden = false;
+  $("oldText").textContent = `这个浏览器里还有旧版页面评的 ${v2.entries.length} 对。`;
+  $("oldGo").addEventListener("click", () => {
+    const text = resultText(v2, v2.entries.length);
+    const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `盲评结果_${P}号_旧版_${v2.entries.length}对.txt`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  });
 }
 
 function start(name) {
@@ -297,10 +328,20 @@ async function main() {
     if (ev.key === KEY) location.reload(); // the page is open in another tab too: follow the newest state
   });
 
+  oldVersion();
   const old = loadSaved();
   if (old && old.v === 3 && old.p === P && Array.isArray(old.entries)) {
     S = old;
     PLAN = planOf(DATA.groups, P, S.sid); // (the same steps again: drawn from the session id)
+    if (!fits()) {
+      // the site's pairs changed under the saved progress: what was done goes out as it is, nothing more on top
+      PLAN = [];
+      finished();
+      $("prog").textContent = `${S.name}（${S.p} 号）`;
+      $("doneTitle").textContent = "题目有更新";
+      $("doneSummary").textContent = `已评 ${S.entries.length} 对：请下载结果发给负责人，再问一下怎么继续。`;
+      return;
+    }
     $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${Math.min(S.entries.length, PLAN.length)} / ${PLAN.length} 对。`;
     $("resumeBox").hidden = false;
     $("joinForm").hidden = true;

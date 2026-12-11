@@ -52,10 +52,11 @@ function sequence(groups, p, sid) {
     idx.push(mixed);
     at += g.length;
   }
-  if (!(p >= 1)) return { items, seq: shuffle(idx.flat(), mulberry32(seedOf(sid))) };
+  if (!(p >= 1)) return { items, seq: shuffle(idx.flat(), mulberry32(seedOf(sid))), half: Math.ceil(items.length / 2) };
   const h = Math.floor(groups.length / 2);
   const a = idx.slice(0, h).flat(), b = idx.slice(h).flat();
-  return { items, seq: Math.floor((p - 1) / 3) % 2 === 0 ? a.concat(b) : b.concat(a) };
+  const first = Math.floor((p - 1) / 3) % 2 === 0 ? a : b;
+  return { items, seq: first === a ? a.concat(b) : b.concat(a), half: first.length };
 }
 
 const BLOCK = 10; // new pairs between two repeats
@@ -65,8 +66,8 @@ const BLOCK = 10; // new pairs between two repeats
 // the block (so at least half a block after it). Step: {i, flip, rep}: item i, left clip = clips[flip]; rep >= 0: a
 // repeat of step rep, shown with the sides of that step's answer swapped (see sidesOf).
 function planOf(groups, p, sid) {
-  const { seq } = sequence(groups, p, sid);
-  const mine = seq.slice(0, Math.ceil(seq.length / 2));
+  const { seq, half } = sequence(groups, p, sid);
+  const mine = seq.slice(0, half); // (the halves may differ in size)
   const rand = mulberry32(seedOf(`${sid}:plan`));
   const steps = [];
   for (let b = 0; b * BLOCK < mine.length; b++) {
@@ -94,7 +95,7 @@ function sidesOf(items, step, entries) {
   return { it, left: it.clips[flip], right: it.clips[1 - flip] };
 }
 
-const oneLine = (text) => String(text == null ? "" : text).replace(/[\t\r\n\u2028\u2029]+/g, " ").trim();
+const oneLine = (text) => String(text == null ? "" : text).replace(/[\t\n\v\f\r\x1c-\x1e\x85\u2028\u2029]+/g, " ").trim();
 
 // The result file: a header line with the session (JSON), a line naming the columns, and one line per step. Fields
 // are separated by tabs and none but the last (the reason) holds spaces, so the text still reads when a chat app
@@ -103,7 +104,7 @@ function resultText(S, total) {
   const head = { v: 3, sid: S.sid, p: S.p, name: oneLine(S.name), t0: S.t0, n: S.entries.length, of: total };
   const lines = [
     `#BV3 ${JSON.stringify(head)}`,
-    `# 视频盲评结果：${oneLine(S.name)}（${S.p} 号），已评 ${S.entries.length}/${total} 对。打分 -2 左明显好 … 0 差不多 … 2 右明显好`,
+    `# 视频盲评结果（${S.p} 号），已评 ${S.entries.length}/${total} 对。打分 -2 左明显好 … 0 差不多 … 2 右明显好`,
     "# 步骤\t左\t右\t出现(秒)\t用时(秒)\t整体\t画面质量\t运动与物理\t提示词遵循\t跳过\t理由",
   ];
   S.entries.forEach((e, k) => {

@@ -55,7 +55,7 @@ for (const who of spec) {
     } else {
       const v = side[l] === who.prefer ? -2 : 2;
       S.entries.push({ l, r, at, sec: 25, a: who.aspects ? [v, -v, v, v] : [v, v, v, v],
-        why: k % 7 ? "测试" : "右边\t手 变形\n了 😀" });
+        why: k % 7 ? "测试" : "右边\t手 变形\n了 😀\x0c尾\x85巴　完" });
     }
     if (files.has(k + 1)) out.files.push({ p: who.p, sid: who.sid, n: k + 1, text: P.resultText(S, plan.length) });
   }
@@ -192,6 +192,23 @@ def check_plan(mapping, secret, sf, site):
     assert len({tuple(orders[p]) for p in (1, 2, 3)}) == 3, "each person has an order of their own"
 
 
+def check_uneven(mapping, secret, sf, site):
+    """Groups that split the pairs into halves of different sizes (6 or 7 groups of 80 pairs): still three raters on
+    every pair."""
+    for groups in (6, 7):
+        data = pages.site_data(mapping, groups, seed=0, rng=random.Random(groups))
+        json.dump(data, open(os.path.join(site, "pairs.json"), "w"))
+        out = simulate(site, sf, [who(p) for p in range(1, 7)])
+        raters = collections.Counter()
+        for run in out["runs"].values():
+            raters.update({keyof(e) for e in run["entries"]})
+        assert set(raters.values()) == {3} and len(raters) == len(mapping["pairs"]), (groups, raters)
+
+
+def keyof(e):
+    return tuple(sorted((e["l"], e["r"])))
+
+
 def check_link_repeats():
     rows = [{"id": "b-0000", "pair_id": "x", "status": "skipped", "created": 1.0},
             {"id": "a-0000", "pair_id": "x", "status": "voted", "created": 2.0},  # id sorts before b, time after
@@ -201,6 +218,8 @@ def check_link_repeats():
     assert import_codes.link_repeats(rows) == {"b-0000": None, "a-0000": None, "c-0000": "a-0000",
                                                "c-0001": "a-0000", "c-0002": None}
     assert import_codes.gaps([0, 1, 2, 6, 7, 9]) == ["3-5", "8"] and import_codes.gaps([0, 1]) == []
+    assert import_codes.gaps([0, 1, 2], 6) == ["3-5"] and import_codes.gaps([], 2) == ["0-1"]
+    assert import_codes.clean("张\u3000三\x00", 20) == "张 三"
 
 
 def people_spec(prefer):
@@ -345,7 +364,7 @@ def check_runs(root, site, out):
     assert "missing" not in run_main(["--data", root2, f0, "--dry-run"], 0), "steps 0-9 are stored"
     root3 = os.path.join(os.path.dirname(root), "data_runs3")
     shutil.copytree(os.path.join(root, "private"), os.path.join(root3, "private"))
-    said = run_main(["--data", root3, f0, "--dry-run"], 0)
+    said = run_main(["--data", root3, f0, "--dry-run"], 1)
     assert f"{2:012x}: steps 0-9" in said, said
     assert import_codes.main(["--data", root2, f2]) == 0
     two = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
@@ -378,8 +397,11 @@ def check_bad_files(root, out):
         refused(json.dumps({**meta, **change}), lines, change)
     other = next(c[:-4] for c in by_clip if c[:-4] not in row0[1:3])
     assert "not the two clips of one pair" in refused(head, [row(f2=other)], "clips of two pairs")
-    for change in ({"f5": "3"}, {"f6": "x"}, {"f9": "bored"}, {"f3": "1e99"}, {"f3": "-999999999"}):
-        refused(head, [row(**change)], change)
+    refused(head, [row(f3="-999999999")], "a time far out of range")
+    for change in ({"f5": "3"}, {"f6": "x"}, {"f9": "bored"}, {"f3": "1e99"}, {"f1": "x" * 16}):
+        assert import_codes.parse_v3(head, [row(**change)], by_clip)[1] == [], ("not a step line", change)
+    for change in ({"n": "x"}, {"n": meta["of"] + 1}, {"of": None}):
+        refused(json.dumps({**meta, **change}), lines, change)
     assert "twice" in refused(head, [lines[0], lines[0]], "a step twice")
     assert import_codes.parse_v3(head, [row(f3="-5")], by_clip)[1][0]["created"] == meta["t0"] / 1000, \
         "a clock set back a little: clamped to the start, not refused"
@@ -410,6 +432,27 @@ def check_bad_files(root, out):
     assert len(rows) == len(lines) and {r["token"] for r in rows} == {f"static-p{meta['p']}"}
     r0 = next(r for r in rows if r["id"] == f"{meta['sid']}-0000")
     assert [r0[k] for k in tally.ASPECTS] == [int(v) for v in row0[5:9]], "the copy read first is kept"
+    # lost in a chat: the last lines (listed against the header's count), the header line glued to the line before
+    # (two results pasted back to back), a chat line shaped a bit like a step line, and a file with nothing in it
+    two = next(f for f in out["files"] if f["p"] == 4)["text"]
+    cases = {
+        "tail.txt": (good.rsplit("\n", 4)[0] + "\n", 1, f"{meta['sid']}: steps {meta['n'] - 3}-{meta['n'] - 1}"),
+        "glued.txt": (good.rstrip("\n") + two, 0, None),
+        "chat.txt": (good + "3 个 视频 里 左边 那个 手 不太 对 劲 吧 我 觉得\n", 0, None),
+        "empty.txt": ("好的，我晚上发\n", 1, "nothing found in"),
+    }
+    root4 = os.path.join(os.path.dirname(root), "data_lost")  # (nothing stored yet that would fill the gaps)
+    shutil.copytree(os.path.join(root, "private"), os.path.join(root4, "private"))
+    for name, (text, rc, say) in cases.items():
+        f = os.path.join(root4, name)
+        open(f, "w", encoding="utf-8").write(text)
+        said = run_main(["--data", root4, f, "--dry-run"], rc)
+        assert (say or "missing") in said if say else "missing" not in said and "refused" not in said, (name, said)
+    f = os.path.join(root4, "good.txt")
+    open(f, "w", encoding="utf-8").write(good)
+    alone = run_main(["--data", root4, f, "--dry-run"], 0).splitlines()[0]
+    said = run_main(["--data", root4, os.path.join(root4, "glued.txt"), "--dry-run"], 0)
+    assert alone.startswith("#1 ") and alone in said.splitlines(), (alone, said)  # nothing lost at the seam
 
 
 def _code(body):
@@ -517,6 +560,7 @@ def main():
         else:
             check_link_repeats()
             check_plan(*production_site(tmp))
+            check_uneven(*production_site(os.path.join(tmp, "uneven")))
             check_plan(*secrets_of(root), site)
             out = check_round_trip(root, site, "A")
             check_runs(root, site, out)

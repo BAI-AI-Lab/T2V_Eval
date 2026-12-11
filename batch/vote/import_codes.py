@@ -37,7 +37,10 @@ sys.path.insert(0, HERE)
 import tally  # noqa: E402
 
 CODE = re.compile(r"BV[12]-[A-Za-z0-9_-]{20,}")
-V3_ROW = re.compile(r"(\d{1,5})\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+(.*))?")
+# a step line of a result file: step, left and right clip, shown at, seconds, four answers, skip reason, reason
+_A = r"(-?[0-2]|-)"
+V3_ROW = re.compile(r"(\d{1,5})\s+([0-9a-f]{8,64})\s+([0-9a-f]{8,64})\s+(-?\d{1,9})\s+(\d{1,9}|-)\s+" +
+                    r"\s+".join([_A] * 4) + r"\s+(-|play|unclear|other)(?:\s+(.*))?")
 SKIPS = {"play", "unclear", "other"}
 
 
@@ -89,7 +92,7 @@ def check_v2(body):
 
 
 def clean(text, n):
-    return "".join(c for c in str(text or "") if c.isprintable()).strip()[:n]
+    return "".join(c if c.isprintable() else " " if c.isspace() else "" for c in str(text or "")).strip()[:n]
 
 
 def parse_v2(code, by_clip):
@@ -138,15 +141,17 @@ def number(text):
 
 
 def v3_blocks(text):
-    """(header, [step lines]) of every result file (version 3) in a text, also when pasted into a chat."""
+    """(header, [step lines]) of every result file (version 3) in a text, also when pasted into a chat (two pasted
+    back to back without a line break between them included). Lines that are not step lines are passed over."""
     out, cur = [], None
-    for line in text.splitlines():
+    for line in re.split(r"\r\n|\r|\n", text):  # (not splitlines: a reason may hold other separators)
         i = line.find("#BV3 ")
+        before = line[:i] if i >= 0 else line
+        if cur is not None and V3_ROW.fullmatch(before.strip()):
+            cur[1].append(before.strip())
         if i >= 0:
             cur = (line[i + 5:].strip(), [])
             out.append(cur)
-        elif cur is not None and V3_ROW.fullmatch(line.strip()):
-            cur[1].append(line.strip())
     return out
 
 
@@ -159,9 +164,13 @@ def parse_v3(head, lines, by_clip):
     if not isinstance(b, dict) or b.get("v") != 3:
         raise Bad("unknown format")
     b = check_v2({**b, "k": 0, "e": []})
+    if any(type(b.get(k)) is not int or not 0 <= b[k] <= 100000 for k in ("n", "of")) or b["n"] > b["of"]:
+        raise Bad("bad step counts")
     steps, ks = [], set()
     for line in lines:
         m = V3_ROW.fullmatch(line)
+        if not m:
+            continue
         k, left, right, at, sec, a, skip, why = int(m[1]), m[2], m[3], m[4], m[5], list(m.groups()[5:9]), m[10], m[11]
         if k in ks:
             raise Bad(f"step {k} twice")
@@ -182,7 +191,8 @@ def parse_v3(head, lines, by_clip):
             steps.append((k, [left, right, at, sec, *a, -1, why or ""]))
         else:
             steps.append((k, [left, right, at, -1, skip]))
-    return rows_of_entries(b, sorted(steps), by_clip)
+    info, rows = rows_of_entries(b, sorted(steps), by_clip)
+    return {**info, "n": b["n"], "of": b["of"]}, rows
 
 
 def link_repeats(rows):
@@ -225,13 +235,15 @@ def person_of(info):
     return f"static-p{info['p']}" if info["p"] else f"static-n:{info['name']}"
 
 
-def gaps(ks):
-    """Missing step ranges below the highest step received, e.g. '5-9'."""
+def gaps(ks, n=0):
+    """Missing step ranges below the highest step received, or below n (the steps a result file says it has), e.g.
+    '5-9'."""
     have, out, k = set(ks), [], 0
-    while k < max(ks):
+    top = max(max(have, default=-1) + 1, n)
+    while k < top:
         if k not in have:
             j = k
-            while j + 1 not in have and j + 1 < max(ks):
+            while j + 1 not in have and j + 1 < top:
                 j += 1
             out.append(f"{k}" if j == k else f"{k}-{j}")
             k = j + 1
@@ -296,12 +308,17 @@ def main(argv=None):
     sessions, bad = {}, []  # version 1: sid -> (info, rows)
     rows2, owner, codes2, names2 = {}, {}, collections.Counter(), {}  # version 2: id -> row, sid -> (person, t0,
     # name), person -> number of codes, person -> names seen
+    expect = collections.Counter()  # sid -> the most steps a result file of it says it has
+    total = {}  # sid -> steps in that person's list
+    empty = []  # files with nothing in them
     for f in a.files:
         text = open(f, encoding="utf-8-sig", errors="replace").read()
         found = [(code, code[:24] + "…", lambda c=code: (parse if c.startswith("BV1-") else parse_v2)(c, by_clip))
                  for code in CODE.findall(text)]
         found += [("BV3-", "#BV3 " + head[:40] + "…", lambda h=head, ls=lines: parse_v3(h, ls, by_clip))
                   for head, lines in v3_blocks(text)]
+        if not found:
+            empty.append(f)
         for code, label, read in found:
             try:
                 info, rows = read()
@@ -323,6 +340,9 @@ def main(argv=None):
                 continue
             codes2[person] += 1
             names2.setdefault(person, []).append(info["name"])
+            if "n" in info:
+                expect[info["sid"]] = max(expect[info["sid"]], info["n"])
+                total[info["sid"]] = info["of"]
             for row in rows:
                 old = rows2.setdefault(row["id"], {**row, "person": person, "sid": info["sid"],
                                                     "k": int(row["id"].rsplit("-", 1)[1])})
@@ -330,6 +350,8 @@ def main(argv=None):
                     bad.append((f, label, f"step {row['id']} differs from an earlier copy (kept that)"))
     for f, c, why in bad:
         print(f"refused {c} in {f}: {why}")
+    for f in empty:
+        print(f"nothing found in {f} (no result file header #BV3, no code)")
 
     seats = collections.Counter((i["g"], i["s"]) for i, _ in sessions.values())
     names = collections.Counter(i["name"] for i, _ in sessions.values())
@@ -345,6 +367,8 @@ def main(argv=None):
               f"repeats, of {info['n']}" + (f"  !! {'; '.join(flags)}" if flags else ""))
 
     people = collections.defaultdict(list)
+    for person, _, _ in owner.values():
+        people[person]  # (also when none of its lines could be read)
     for row in rows2.values():
         people[row["person"]].append(row)
     stored = {}  # person -> the name stored with them by an earlier run
@@ -362,6 +386,7 @@ def main(argv=None):
                 stored_ks[m[1]].add(int(m[2]))
         con.close()
     owners = collections.Counter(n for names in names2.values() for n in set(names))
+    lost = []
     for person, rows in sorted(people.items()):
         links = link_repeats(rows)
         names = sorted(set(names2[person]))
@@ -372,23 +397,30 @@ def main(argv=None):
             flags.append(f"stored before as {stored[person]}")
         if any(owners[n] > 1 for n in names):
             flags.append("a name also seen on another link")
-        missing = []
-        for sid in sorted({r["sid"] for r in rows}):
-            g = gaps([r["k"] for r in rows if r["sid"] == sid] + sorted(stored_ks[sid]))
+        missing, unfinished = [], []
+        sids = sorted({r["sid"] for r in rows} | {sid for sid, (who, _, _) in owner.items() if who == person})
+        for sid in sids:
+            g = gaps([r["k"] for r in rows if r["sid"] == sid] + sorted(stored_ks[sid]), expect[sid])
             if g:
                 missing.append(f"{sid}: steps {', '.join(g)}")
+            if sid in total and expect[sid] < total[sid]:
+                unfinished.append(f"{sid}: {expect[sid]} of {total[sid]}")
         if missing:
             flags.append("steps missing (ask for the whole result file) " + "; ".join(missing))
+            lost.append(person)
+        if unfinished:
+            flags.append("not finished yet " + "; ".join(unfinished))
         label = person[len("static-"):].replace("p", "#", 1) if person.startswith("static-p") else "#-"
         print(f"{label} {names[0]}: {sum(r['status'] == 'voted' and not links[r['id']] for r in rows)} votes, "
               f"{sum(bool(links[r['id']]) for r in rows)} repeats, "
               f"{sum(r['status'] == 'skipped' and not links[r['id']] for r in rows)} skipped, from "
-              f"{codes2[person]} files/codes, {len({r['sid'] for r in rows})} browser(s) (this import alone)"
+              f"{codes2[person]} files/codes, {len(sids)} browser(s) (this import alone)"
               + (f"  !! {'; '.join(flags)}" if flags else ""))
 
+    trouble = bool(bad or empty or lost)
     if a.dry_run or not (sessions or people):
-        print("dry run: nothing written" if a.dry_run else "no codes found")
-        return 1 if bad else 0
+        print("dry run: nothing written" if a.dry_run else "no results found")
+        return 1 if trouble or not (sessions or people) else 0
 
     import server  # the tables (and their creation) are the server's
 
@@ -400,6 +432,8 @@ def main(argv=None):
             added += insert(store, rid, row, row["repeat_of"])
     relinked = 0
     for person, rows in people.items():
+        if not rows:
+            continue
         t0 = min(t for who, t, _ in owner.values() if who == person)
         name = sorted(set(names2[person]))[0]
         rid = rater_id(store, person, f"{name}（{person[len('static-p'):]}号）" if person.startswith("static-p")
@@ -423,7 +457,7 @@ def main(argv=None):
         store.db.execute("COMMIT")
     print(f"{len(sessions)} v1 sessions, {len(people)} people: {added} new rows"
           + (f", {relinked} earlier rows relinked" if relinked else "") + f" written to {a.data}/db/votes.sqlite")
-    return 1 if bad else 0
+    return 1 if trouble else 0
 
 
 if __name__ == "__main__":
