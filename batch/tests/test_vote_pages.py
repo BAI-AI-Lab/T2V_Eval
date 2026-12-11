@@ -405,6 +405,8 @@ def check_bad_files(root, out):
     assert "twice" in refused(head, [lines[0], lines[0]], "a step twice")
     assert import_codes.parse_v3(head, [row(f3="-5")], by_clip)[1][0]["created"] == meta["t0"] / 1000, \
         "a clock set back a little: clamped to the start, not refused"
+    assert import_codes.parse_v3(head, [row(f4="-3")], by_clip)[1][0]["finished"] == \
+        meta["t0"] / 1000 + int(row0[3]), "seconds below 0 (a clock set back): taken as 0, the step kept"
     skip = import_codes.parse_v3(head, [row(f4="-", f5="-", f6="-", f7="-", f8="-", f9="play")], by_clip)[1][0]
     assert skip["status"] == "skipped" and skip["skip_reason"] == "play", skip
     # the same session again under another name, then a step that differs from the copy already read: both refused,

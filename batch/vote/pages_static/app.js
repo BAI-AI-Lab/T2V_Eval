@@ -300,7 +300,7 @@ async function main() {
   $("voteForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
     if ($("submit").disabled || !S) return;
-    record({ sec: Math.round((Date.now() - shownAt) / 1000),
+    record({ sec: Math.max(0, Math.round((Date.now() - shownAt) / 1000)),
       a: ASPECTS.map(([k]) => Number($(`s_${k}`).value)), why: $("reason").value.trim().slice(0, 300) });
   });
 

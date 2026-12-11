@@ -39,7 +39,7 @@ import tally  # noqa: E402
 CODE = re.compile(r"BV[12]-[A-Za-z0-9_-]{20,}")
 # a step line of a result file: step, left and right clip, shown at, seconds, four answers, skip reason, reason
 _A = r"(-?[0-2]|-)"
-V3_ROW = re.compile(r"(\d{1,5})\s+([0-9a-f]{8,64})\s+([0-9a-f]{8,64})\s+(-?\d{1,9})\s+(\d{1,9}|-)\s+" +
+V3_ROW = re.compile(r"(\d{1,5})\s+([0-9a-f]{8,64})\s+([0-9a-f]{8,64})\s+(-?\d{1,9})\s+(-?\d{1,9}|-)\s+" +
                     r"\s+".join([_A] * 4) + r"\s+(-|play|unclear|other)(?:\s+(.*))?")
 SKIPS = {"play", "unclear", "other"}
 
