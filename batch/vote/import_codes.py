@@ -8,8 +8,9 @@ the private mapping, which pair it was and which run was on the left; a code who
 one pair is refused. A row's id is its session and step, so codes may overlap or come twice: they are joined, never
 counted twice, in one run or over several.
 
-The rater is the person (link number + name), not the browser: a person's first vote on a pair, in time order over
-all their sessions and devices, counts; every later showing of that pair to them is a repeat of it (for consistency).
+The rater is the person, that is the link number (the typed name is only a label; a number seen with another name,
+in this run or stored before, is listed for a check), not the browser: a person's first vote on a pair, in time order
+over all their sessions and devices, counts; every later showing of that pair to them is a repeat of it.
 Version 1 codes (groups and seats) are still read as before: one session, the longest code of it.
 
 Paste whatever was received (chat messages included) into text files; every code in them is found.
@@ -20,10 +21,10 @@ Run on the server as the service user (the database belongs to it):
 import argparse
 import base64
 import collections
-import hashlib
 import json
 import os
 import re
+import secrets
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,8 +98,9 @@ def parse_v2(code, by_clip):
         if not left or not right or left[0]["pair_id"] != right[0]["pair_id"] or left[1] == right[1]:
             raise Bad(f"step {k}: clips {x[0]} / {x[1]} are not the two clips of one pair")
         at = x[2]
-        if type(at) not in (int, float) or not 0 <= at < 1e8:
+        if type(at) not in (int, float) or not -1e8 < at < 1e8:
             raise Bad(f"step {k}: bad time")
+        at = max(at, 0)  # (a device clock set back during the session)
         row = {"id": f"{b['sid']}-{k:04d}", "pair_id": left[0]["pair_id"], "left_model": left[1],
                "created": t0 + at, "repeat_of": None}
         if len(x) == 10:
@@ -142,11 +144,33 @@ def insert(store, rater, row, repeat_of):
 def rater_id(store, token, name, created):
     r = store.q1("SELECT id FROM raters WHERE token = ?", token)
     if not r:
-        resume = hashlib.sha256(token.encode()).hexdigest()[:8].upper()
+        # a resume code nobody knows and the server never accepts (it takes 8 characters): a static rater cannot be
+        # continued on the server by someone who knows their link number and name
+        resume = "static-" + secrets.token_hex(12)
         store.db.execute("INSERT INTO raters (token, resume, name, created) VALUES (?, ?, ?, ?)",
                          (token, resume, name, created))
         r = store.q1("SELECT id FROM raters WHERE token = ?", token)
     return r["id"]
+
+
+def person_of(info):
+    """The rater a version-2 session belongs to: its link number, or (without one) its name."""
+    return f"static-p{info['p']}" if info["p"] else f"static-n:{info['name']}"
+
+
+def gaps(ks):
+    """Missing step ranges below the highest step received, e.g. '5-9'."""
+    have, out, k = set(ks), [], 0
+    while k < max(ks):
+        if k not in have:
+            j = k
+            while j + 1 not in have and j + 1 < max(ks):
+                j += 1
+            out.append(f"{k}" if j == k else f"{k}-{j}")
+            k = j + 1
+        else:
+            k += 1
+    return out
 
 
 def parse(code, by_clip):
@@ -203,7 +227,8 @@ def main(argv=None):
     by_clip = {c: (p, side) for p in mapping["pairs"] for side, c in p["clips"].items()}
 
     sessions, bad = {}, []  # version 1: sid -> (info, rows)
-    rows2, owner, codes2 = {}, {}, collections.Counter()  # version 2: id -> row, sid -> person, person -> codes
+    rows2, owner, codes2, names2 = {}, {}, collections.Counter(), {}  # version 2: id -> row, sid -> (person, t0,
+    # name), person -> number of codes, person -> names seen
     for f in a.files:
         for code in CODE.findall(open(f, encoding="utf-8", errors="replace").read()):
             try:
@@ -220,13 +245,15 @@ def main(argv=None):
                 if not old or len(rows) > len(old[1]):
                     sessions[info["sid"]] = (info, rows)
                 continue
-            person = (info["p"], info["name"])
-            if owner.setdefault(info["sid"], (person, info["t0"]))[0] != person:
+            person = person_of(info)
+            if owner.setdefault(info["sid"], (person, info["t0"], info["name"]))[:3:2] != (person, info["name"]):
                 bad.append((f, code[:24] + "…", "session already seen under another link number or name"))
                 continue
             codes2[person] += 1
+            names2.setdefault(person, []).append(info["name"])
             for row in rows:
-                old = rows2.setdefault(row["id"], {**row, "person": person})
+                old = rows2.setdefault(row["id"], {**row, "person": person, "sid": info["sid"],
+                                                    "k": int(row["id"].rsplit("-", 1)[1])})
                 if any(old.get(k) != row.get(k) for k in row):
                     bad.append((f, code[:24] + "…", f"step {row['id']} differs from an earlier copy (kept that)"))
     for f, c, why in bad:
@@ -248,19 +275,37 @@ def main(argv=None):
     people = collections.defaultdict(list)
     for row in rows2.values():
         people[row["person"]].append(row)
-    by_name, by_link = collections.Counter(n for _, n in people), collections.Counter(p for p, _ in people if p)
-    for (p, name), rows in sorted(people.items()):
+    stored = {}  # person -> the name stored with them by an earlier run
+    dbfile = os.path.join(a.data, "db", "votes.sqlite")
+    if people and os.path.exists(dbfile):
+        import sqlite3
+        con = sqlite3.connect(f"file:{dbfile}?mode=ro", uri=True)
+        for token, name in con.execute("SELECT token, name FROM raters WHERE token LIKE 'static-%'"):
+            stored[token] = name
+        con.close()
+    owners = collections.Counter(n for names in names2.values() for n in set(names))
+    for person, rows in sorted(people.items()):
         links = link_repeats(rows)
+        names = sorted(set(names2[person]))
         flags = []
-        if by_name[name] > 1:
-            flags.append("same name under another link number")
-        if p and by_link[p] > 1:
-            flags.append(f"link #{p} used under another name too")
-        n_sessions = len({sid for sid, (who, _) in owner.items() if who == (p, name)})
-        print(f"#{p or '-'} {name}: {sum(r['status'] == 'voted' and not links[r['id']] for r in rows)} votes, "
+        if len(names) > 1:
+            flags.append(f"names {' / '.join(names)} on one link: one person?")
+        if person in stored and stored[person].split("（")[0] not in names:
+            flags.append(f"stored before as {stored[person]}")
+        if any(owners[n] > 1 for n in names):
+            flags.append("a name also seen on another link")
+        missing = []
+        for sid in sorted({r["sid"] for r in rows}):
+            g = gaps([r["k"] for r in rows if r["sid"] == sid])
+            if g:
+                missing.append(f"{sid}: steps {', '.join(g)}")
+        if missing:
+            flags.append("codes missing (ask for 显示全部) " + "; ".join(missing))
+        label = person[len("static-"):].replace("p", "#", 1) if person.startswith("static-p") else "#-"
+        print(f"{label} {names[0]}: {sum(r['status'] == 'voted' and not links[r['id']] for r in rows)} votes, "
               f"{sum(bool(links[r['id']]) for r in rows)} repeats, "
               f"{sum(r['status'] == 'skipped' and not links[r['id']] for r in rows)} skipped, from "
-              f"{codes2[(p, name)]} codes, {n_sessions} browser(s) (this import alone)"
+              f"{codes2[person]} codes, {len({r['sid'] for r in rows})} browser(s) (this import alone)"
               + (f"  !! {'; '.join(flags)}" if flags else ""))
 
     if a.dry_run or not (sessions or people):
@@ -276,16 +321,18 @@ def main(argv=None):
         for row in rows:
             added += insert(store, rid, row, row["repeat_of"])
     relinked = 0
-    for (p, name), rows in people.items():
-        t0 = min(t for who, t in owner.values() if who == (p, name))
-        rid = rater_id(store, f"static-p{p}:{name}", f"{name}（{p}号）" if p else name, t0)
-        store.db.execute("BEGIN")
+    for person, rows in people.items():
+        t0 = min(t for who, t, _ in owner.values() if who == person)
+        name = sorted(set(names2[person]))[0]
+        rid = rater_id(store, person, f"{name}（{person[len('static-p'):]}号）" if person.startswith("static-p")
+                       else name, t0)
+        store.db.execute("BEGIN IMMEDIATE")
         have = {r["id"]: dict(r) for r in store.db.execute(
             "SELECT id, rater, pair_id, status, created, repeat_of FROM assignments WHERE rater = ? OR id IN "
             f"({', '.join('?' * len(rows))})", (rid, *(r["id"] for r in rows))).fetchall()}
         foreign = [i for i, r in have.items() if r["rater"] != rid]
         if foreign:
-            print(f"!! #{p} {name}: {len(foreign)} steps are stored under another rater already; left as they are")
+            print(f"!! {person}: {len(foreign)} steps are stored under another rater already; left as they are")
         union = [r for r in have.values() if r["rater"] == rid] + [r for r in rows if r["id"] not in have]
         links = link_repeats(union)
         for row in rows:

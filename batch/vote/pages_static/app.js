@@ -12,12 +12,13 @@ const ASPECTS = [
 const SCALE = ["左明显好", "左略好", "差不多", "右略好", "右明显好"]; // slider -2 .. 2
 const WATCHED = 0.85; // share of a clip that must have played before it counts as seen
 const SUGGESTED = 40; // pairs per person for every pair to get three raters
-const KEY = "blind-vote-v2";
+const KEY_BASE = "blind-vote-v2";
+let KEY = KEY_BASE; // one saved progress per link number, so people sharing a browser keep theirs
 
 const $ = (id) => document.getElementById(id);
 let DATA = null;
-let S = null; // {v, sid, p, name, t0, round, cur: [steps], pos, entries: [], sent}
-let P = 0; // the person number of this link (#1, #2, ...), 0 without one
+let S = null; // {v, sid, p, name, t0, build, round, cur: [steps], pos, entries: [], sent}
+let P = 0; // the person number of this link (#1, #2, ...)
 let seen = { l: false, r: false };
 let touched = {};
 let shownAt = 0;
@@ -28,9 +29,6 @@ function save() {
 }
 function loadSaved() {
   try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { storeOk = false; return null; }
-}
-function clearSaved() {
-  try { localStorage.removeItem(KEY); } catch (e) { /* nothing saved */ }
 }
 
 function show(id) {
@@ -44,7 +42,7 @@ const voted = () => S.entries.filter((e) => e.a).length;
 function setProgress() {
   if (!S) { $("prog").textContent = ""; return; }
   const inRound = S.cur.length ? ` · 本轮 ${Math.min(S.pos + 1, S.cur.length)}/${S.cur.length}` : "";
-  $("prog").textContent = `${S.name} · 第 ${S.round + 1} 轮${inRound} · 已评 ${voted()} 对`;
+  $("prog").textContent = `${S.name}（${S.p} 号）· 第 ${S.round + 1} 轮${inRound} · 已评 ${voted()} 对`;
 }
 
 function buildSliders() {
@@ -73,15 +71,19 @@ function buildSliders() {
       s.textContent = t;
       ticks.append(s);
     }
-    // a thumb resting in the middle is not an answer: each slider counts once pressed, dragged or keyed, even when
-    // that leaves it in the middle (which fires no input event)
+    // a thumb resting in the middle is not an answer: each slider counts once clicked, dragged or moved with the keys,
+    // even when that leaves it in the middle (which fires no input event). Tabbing past it, or a scroll that starts
+    // on it (pointercancel, no pointerup), does not count.
     const touch = () => {
       touched[k] = true;
       inp.classList.remove("unset");
       val.textContent = SCALE[Number(inp.value) + 2];
       update();
     };
-    for (const ev of ["pointerdown", "pointerup", "input", "change", "keydown"]) inp.addEventListener(ev, touch);
+    for (const ev of ["pointerup", "click", "input", "change"]) inp.addEventListener(ev, touch);
+    inp.addEventListener("keydown", (ev) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(ev.key)) touch();
+    });
     row.append(head, inp, ticks);
     box.append(row);
   }
@@ -143,6 +145,7 @@ function newRound() {
 }
 
 function go() {
+  if (S.cur.some((st) => !DATA.items[st.i])) newRound(); // (a site rebuilt with fewer pairs)
   if (!S.cur.length || S.pos >= S.cur.length) { roundDone(false); return; }
   setProgress();
   const { it, left, right } = sides(S.cur[S.pos]);
@@ -213,7 +216,7 @@ function start(name) {
   const id = new Uint8Array(6);
   crypto.getRandomValues(id);
   S = { v: 2, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), p: P, name, t0: Date.now(),
-    round: 0, cur: [], pos: 0, entries: [], sent: 0 };
+    build: DATA.build, round: 0, cur: [], pos: 0, entries: [], sent: 0 };
   newRound();
   go();
 }
@@ -221,8 +224,15 @@ function start(name) {
 async function main() {
   buildSliders();
   if (window.innerWidth < 760) $("narrow").hidden = false;
-  const m = /^#(\d{1,2})$/.exec(location.hash);
+  const m = /^#(\d{1,2})(?!\d)/.exec(location.hash); // (a chat app may glue punctuation to the end of the link)
   P = m ? Number(m[1]) : 0;
+  KEY = `${KEY_BASE}:${P}`;
+  if (P < 1) {
+    show("join");
+    $("joinForm").hidden = true;
+    $("joinErr").textContent = "链接不完整：请用负责人发给你的链接（末尾带 #编号，比如 #1）。";
+    return;
+  }
   try {
     const r = await fetch("pairs.json", { cache: "no-cache" });
     DATA = await r.json();
@@ -296,27 +306,13 @@ async function main() {
   window.addEventListener("hashchange", () => location.reload()); // another link number typed into an open tab
 
   const old = loadSaved();
-  if (old && old.v === 2 && old.p !== P) {
-    // this browser was used with another person's link: its code first, then a fresh start for this link
+  if (old && old.v === 2 && old.p === P) {
     S = old;
-    $("switchText").textContent = `这个浏览器上次用的是${old.p ? ` ${old.p} 号` : "不带号"}的链接（${old.name}）。` +
-      "先把下面的结果码发给负责人，再点“换成这个链接”。";
-    $("switchBox").hidden = false;
-    $("switchGo").addEventListener("click", () => {
-      if (!confirm("结果码已经发出去了吗？换了以后就找不回来了。")) return;
-      clearSaved();
-      location.reload();
-    });
-    showCode(0);
-    $("doneTitle").textContent = "上次的结果码";
-    $("doneSummary").textContent = `${old.name} · 已评 ${voted()} 对`;
-    $("back").hidden = true;
-    $("more").hidden = true;
-    show("done");
-    return;
-  }
-  if (old && old.v === 2) {
-    S = old;
+    if (S.build !== DATA.build) {
+      // the site was rebuilt (new sides): the answers so far stay as they are, the current round is dealt again
+      S.build = DATA.build;
+      newRound();
+    }
     $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${voted()} 对。`;
     $("resumeBox").hidden = false;
     $("joinForm").hidden = true;

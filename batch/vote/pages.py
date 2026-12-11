@@ -67,7 +67,7 @@ def site_data(mapping, n_groups, seed=0, rng=None):
             items.append({"prompt": p["prompt_zh"], "suite": SUITE_ZH[p["suite"]],
                           "image": "c/" + p["image"] if p.get("image") else None, "clips": ["c/" + c for c in clips]})
         out.append(items)
-    # a new id per build: progress saved under another build is sent as it is, not resumed on other pairs
+    # a new id per deal: a page holding progress from another deal keeps the answers and deals its current round again
     return {"version": 1, "build": secrets.token_hex(4), "groups": out}
 
 

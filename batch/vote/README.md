@@ -80,7 +80,9 @@ in their own order, with sides alternating. So 8 rounds each (40 pairs) give eve
 less gives about twice as many labelled pairs as each person did. Every second round adds one pair voted before,
 sides swapped; once all pairs are done, pairs come back as repeats only. Answers are sliders with five stops (stored
 as -2..2, as on the server); a slider counts only once touched. At the end of a round the page shows a short result
-code (`BV2-…`) of everything not yet copied, which the rater sends by chat. Progress is kept in the browser.
+code (`BV2-…`) of everything not yet copied, which the rater sends by chat. Progress is kept in the browser, one per
+link number (people sharing a computer keep theirs); a link without its number is refused. A second browser starts
+again at round 1, so its first round brings pairs the person already did (stored as repeats, on the same sides).
 
 ```bash
 venv/bin/python app/batch/vote/pages.py --data /data/hx/pairvote/data --out /data/hx/pairvote/pages   # then push it
@@ -93,10 +95,12 @@ venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <di
   Which clip is whose stays in `private/mapping.json`, so the site can be public.
 - `import_codes.py` finds every code in pasted chat text and refuses codes that are cut off or whose two clips do not
   belong to one pair. A row's id is its session and step, so codes that overlap, come twice or arrive over several
-  runs are joined without counting anything twice. The rater is the person (link number + name), not the browser:
-  their first vote on a pair, in time order over all their browsers, counts and every later showing is a repeat of it
-  (rows stored by an earlier run are relinked when an earlier vote turns up later). Version 1 codes (groups and seats,
-  from the first static page) are still read.
+  runs are joined without counting anything twice. The rater is the link number (the name is a label; a number seen
+  with another name, now or in an earlier run, is listed): their first vote on a pair, in time order over all their
+  browsers, counts and every later showing is a repeat of it (rows stored by an earlier run are relinked when an
+  earlier vote turns up later). Steps missing between codes are listed per browser, so the rater can be asked for
+  「显示全部」. Static raters get a resume code the server never accepts. Version 1 codes (groups and seats, from the
+  first static page) are still read.
 - Build into the same `--out` each time: when the groups come out the same, a rebuild keeps pairs.json as it is
   (`--new-deal` draws new sides). Don't re-deal once links are handed out: the halves come from the groups.
 - Nothing stops a rater from using someone else's link or sending made-up codes: the codes arrive from people you know.
