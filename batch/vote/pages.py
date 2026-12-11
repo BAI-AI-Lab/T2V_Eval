@@ -67,7 +67,8 @@ def site_data(mapping, n_groups, seed=0, rng=None):
             items.append({"prompt": p["prompt_zh"], "suite": SUITE_ZH[p["suite"]],
                           "image": "c/" + p["image"] if p.get("image") else None, "clips": ["c/" + c for c in clips]})
         out.append(items)
-    # a new id per deal: a page holding progress from another deal keeps the answers and deals its current round again
+    # a new id per deal: a page holding progress from another deal keeps the answers; a round already started ends
+    # where it is and the next one is dealt from the new site
     return {"version": 1, "build": secrets.token_hex(4), "groups": out}
 
 

@@ -72,15 +72,22 @@ function buildSliders() {
       ticks.append(s);
     }
     // a thumb resting in the middle is not an answer: each slider counts once clicked, dragged or moved with the keys,
-    // even when that leaves it in the middle (which fires no input event). Tabbing past it, or a scroll that starts
-    // on it (pointercancel, no pointerup), does not count.
+    // even when that leaves it in the middle (which fires no input event). Tabbing past it, a scroll that starts on it
+    // (pointercancel, no pointerup), or a drag from elsewhere that ends over it (no pointerdown on it) does not count.
     const touch = () => {
       touched[k] = true;
       inp.classList.remove("unset");
       val.textContent = SCALE[Number(inp.value) + 2];
       update();
     };
-    for (const ev of ["pointerup", "click", "input", "change"]) inp.addEventListener(ev, touch);
+    let down = false;
+    inp.addEventListener("pointerdown", () => { down = true; });
+    inp.addEventListener("pointerup", () => {
+      if (down) touch();
+    });
+    // (after the slider's own handler: a press on the slider released elsewhere does not stay armed)
+    for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { down = false; });
+    for (const ev of ["click", "input", "change"]) inp.addEventListener(ev, touch);
     inp.addEventListener("keydown", (ev) => {
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(ev.key)) touch();
     });
@@ -144,8 +151,21 @@ function newRound() {
   save();
 }
 
+// The site was rebuilt (new sides or fewer pairs). Dealing the current round again would bring back the pairs just
+// answered as repeats, so a round already started ends where it is (its code comes next) and the next round is dealt
+// from the new site. Not saved here: a reload works it out the same way, and two open tabs with different copies of
+// the site do not keep reloading each other.
+function rebuilt() {
+  S.build = DATA.build;
+  if (S.pos === 0) {
+    S.cur = buildRound(DATA.groups, S, mulberry32(seedOf(`${S.sid}:${S.round}`)));
+  } else {
+    S.cur = S.cur.slice(0, S.pos);
+  }
+}
+
 function go() {
-  if (S.cur.some((st) => !DATA.items[st.i])) newRound(); // (a site rebuilt with fewer pairs)
+  if (S.cur.slice(S.pos).some((st) => !DATA.items[st.i])) rebuilt();
   if (!S.cur.length || S.pos >= S.cur.length) { roundDone(false); return; }
   setProgress();
   const { it, left, right } = sides(S.cur[S.pos]);
@@ -240,6 +260,7 @@ async function main() {
     DATA.items = DATA.groups.flat();
   } catch (e) {
     show("join");
+    $("joinForm").hidden = true;
     $("joinErr").textContent = "题目没有加载出来，请刷新页面重试";
     return;
   }
@@ -255,6 +276,7 @@ async function main() {
 
   $("joinForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
+    if (S) return; // progress saved for this link: only 继续 (the form is hidden then)
     const name = $("name").value.trim();
     if (!name) { $("joinErr").textContent = "请填名字"; return; }
     start(name);
@@ -308,11 +330,7 @@ async function main() {
   const old = loadSaved();
   if (old && old.v === 2 && old.p === P) {
     S = old;
-    if (S.build !== DATA.build) {
-      // the site was rebuilt (new sides): the answers so far stay as they are, the current round is dealt again
-      S.build = DATA.build;
-      newRound();
-    }
+    if (S.build !== DATA.build) rebuilt();
     $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${voted()} 对。`;
     $("resumeBox").hidden = false;
     $("joinForm").hidden = true;
