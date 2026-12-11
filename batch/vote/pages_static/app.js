@@ -1,6 +1,6 @@
 "use strict";
-// Static blind vote (pages.py): no server. plan.js decides which pairs come in which round and on which side; the
-// answers become a short result code per round that the rater sends by chat (import_codes.py reads it).
+// Static blind vote (pages.py): no server. plan.js decides which pairs a person gets, in which order and on which
+// side; the answers become a result file (txt) that the rater sends by chat (import_codes.py reads it).
 // The page only knows clip file names; which clip is whose is not part of the site.
 
 const ASPECTS = [
@@ -11,13 +11,13 @@ const ASPECTS = [
 ];
 const SCALE = ["左明显好", "左略好", "差不多", "右略好", "右明显好"]; // slider -2 .. 2
 const WATCHED = 0.85; // share of a clip that must have played before it counts as seen
-const SUGGESTED = 40; // pairs per person for every pair to get three raters
-const KEY_BASE = "blind-vote-v2";
+const KEY_BASE = "blind-vote-v3";
 let KEY = KEY_BASE; // one saved progress per link number, so people sharing a browser keep theirs
 
 const $ = (id) => document.getElementById(id);
 let DATA = null;
-let S = null; // {v, sid, p, name, t0, build, round, cur: [steps], pos, entries: [], sent}
+let S = null; // {v, sid, p, name, t0, build, entries: []}; the step shown is entries.length
+let PLAN = []; // the person's steps (plan.js planOf)
 let P = 0; // the person number of this link (#1, #2, ...)
 let seen = { l: false, r: false };
 let touched = {};
@@ -37,12 +37,9 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 
-const voted = () => S.entries.filter((e) => e.a).length;
-
 function setProgress() {
-  if (!S) { $("prog").textContent = ""; return; }
-  const inRound = S.cur.length ? ` · 本轮 ${Math.min(S.pos + 1, S.cur.length)}/${S.cur.length}` : "";
-  $("prog").textContent = `${S.name}（${S.p} 号）· 第 ${S.round + 1} 轮${inRound} · 已评 ${voted()} 对`;
+  const at = Math.min(S.entries.length + 1, PLAN.length);
+  $("prog").textContent = `${S.name}（${S.p} 号）· 第 ${at} / ${PLAN.length} 对`;
 }
 
 function buildSliders() {
@@ -140,35 +137,10 @@ function playBoth() {
   }
 }
 
-function sides(step) {
-  const it = DATA.items[step.i];
-  return { it, left: it.clips[step.flip], right: it.clips[1 - step.flip] };
-}
-
-function newRound() {
-  S.cur = buildRound(DATA.groups, S, mulberry32(seedOf(`${S.sid}:${S.round}`)));
-  S.pos = 0;
-  save();
-}
-
-// The site was rebuilt (new sides or fewer pairs). Dealing the current round again would bring back the pairs just
-// answered as repeats, so a round already started ends where it is (its code comes next) and the next round is dealt
-// from the new site. Not saved here: a reload works it out the same way, and two open tabs with different copies of
-// the site do not keep reloading each other.
-function rebuilt() {
-  S.build = DATA.build;
-  if (S.pos === 0) {
-    S.cur = buildRound(DATA.groups, S, mulberry32(seedOf(`${S.sid}:${S.round}`)));
-  } else {
-    S.cur = S.cur.slice(0, S.pos);
-  }
-}
-
 function go() {
-  if (S.cur.slice(S.pos).some((st) => !DATA.items[st.i])) rebuilt();
-  if (!S.cur.length || S.pos >= S.cur.length) { roundDone(false); return; }
+  if (S.entries.length >= PLAN.length) { finished(); return; }
   setProgress();
-  const { it, left, right } = sides(S.cur[S.pos]);
+  const { it, left, right } = sidesOf(DATA.items, PLAN[S.entries.length], S.entries);
   seen = { l: false, r: false };
   $("voteForm").reset();
   resetSliders();
@@ -201,43 +173,53 @@ function go() {
 }
 
 function record(extra) {
-  const step = S.cur[S.pos];
-  const { left, right } = sides(step);
-  S.entries.push({ l: short(left), r: short(right), at: Math.round((shownAt - S.t0) / 1000), rep: step.rep,
-    ...extra });
-  S.pos++;
+  const { left, right } = sidesOf(DATA.items, PLAN[S.entries.length], S.entries);
+  S.entries.push({ l: short(left), r: short(right), at: Math.round((shownAt - S.t0) / 1000), ...extra });
   save();
   go();
 }
 
-function showCode(from) {
-  const pending = S.entries.length - from;
-  $("codeBox").hidden = pending === 0;
-  $("nothing").hidden = pending > 0;
-  $("code").value = pending ? resultCode(S, from) : "";
-  $("copied").textContent = "";
+function fileName() {
+  const name = S.name.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 20);
+  return `盲评结果_${S.p}号_${name}_${S.entries.length}对.txt`;
 }
 
-// Round finished (or the rater stopped early): the code of everything not copied yet, and the next round.
-function roundDone(early) {
+// The result file, as a download; its text also sits in a box (closed) for browsers that cannot save files.
+function download() {
+  const text = resultText(S, PLAN.length);
+  $("resultText").value = text;
+  const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName();
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  $("saved").textContent = `已下载「${a.download}」（在浏览器的下载文件夹里）。把这个文件用微信发给负责人。`;
+}
+
+// All pairs done, or the rater stopped for now: the result file of everything so far.
+function finished() {
   setProgress();
-  const left = S.cur.length - S.pos;
-  $("doneTitle").textContent = left > 0 ? "先生成结果码" : `第 ${S.round + 1} 轮完成，谢谢！`;
-  const n = voted();
-  $("doneSummary").textContent = `${S.name} · 已评 ${n} 对` +
-    (n < SUGGESTED ? `（建议评满 ${SUGGESTED} 对，每轮约 3 分钟）` : "，已经评满建议的数量，非常感谢！");
-  showCode(S.sent || 0);
-  $("back").hidden = !(early && left > 0);
-  $("more").hidden = left > 0;
+  const all = S.entries.length >= PLAN.length;
+  $("doneTitle").textContent = all ? "全部评完，谢谢！" : "先下载已评的结果";
+  $("doneSummary").textContent = all ? `一共 ${PLAN.length} 对。` :
+    `已评 ${S.entries.length} / ${PLAN.length} 对。进度保存在这个浏览器里，以后用同一个链接打开可以接着评，评完再下载一次完整的。`;
+  $("back").hidden = all;
+  $("saved").textContent = "";
+  $("resultText").value = resultText(S, PLAN.length);
+  $("fallback").open = false;
   show("done");
 }
 
 function start(name) {
   const id = new Uint8Array(6);
   crypto.getRandomValues(id);
-  S = { v: 2, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), p: P, name, t0: Date.now(),
-    build: DATA.build, round: 0, cur: [], pos: 0, entries: [], sent: 0 };
-  newRound();
+  S = { v: 3, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), p: P, name, t0: Date.now(),
+    build: DATA.build, entries: [] };
+  PLAN = planOf(DATA.groups, P, S.sid);
+  save();
   go();
 }
 
@@ -245,6 +227,7 @@ async function main() {
   window.addEventListener("hashchange", () => location.reload()); // another link number typed into an open tab
   buildSliders();
   if (window.innerWidth < 760) $("narrow").hidden = false;
+  if (/MicroMessenger/i.test(navigator.userAgent)) $("wechat").hidden = false; // cannot save files there
   const m = /^#(\d{1,2})(?!\d)/.exec(location.hash); // (a chat app may glue punctuation to the end of the link)
   P = m ? Number(m[1]) : 0;
   KEY = `${KEY_BASE}:${P}`;
@@ -265,6 +248,7 @@ async function main() {
     return;
   }
 
+  $("total").textContent = planOf(DATA.groups, P, "0".repeat(12)).length;
   for (const [side, v] of [["l", $("vl")], ["r", $("vr")]]) {
     v.addEventListener("timeupdate", () => checkSeen(side));
     v.addEventListener("ended", () => checkSeen(side));
@@ -294,44 +278,30 @@ async function main() {
     record({ skip: $("skipWhy").value });
   });
 
-  $("finishEarly").addEventListener("click", () => roundDone(true));
+  $("finishEarly").addEventListener("click", finished);
   $("back").addEventListener("click", go);
-  $("more").addEventListener("click", () => {
-    S.round++;
-    newRound();
-    go();
-  });
-  $("showAll").addEventListener("click", () => {
-    showCode(0);
-    $("copied").textContent = "这是全部记录的结果码（包括发过的，重复发没关系）";
-  });
-  $("copy").addEventListener("click", async () => {
-    const code = $("code").value;
-    const upTo = S.entries.length;
+  $("download").addEventListener("click", download);
+  $("copyText").addEventListener("click", async () => {
     let ok = false;
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText($("resultText").value);
       ok = true;
     } catch (e) {
-      $("code").focus();
-      $("code").select();
+      $("resultText").focus();
+      $("resultText").select();
       ok = !!(document.execCommand && document.execCommand("copy"));
     }
-    if (ok) {
-      S.sent = Math.max(S.sent || 0, upTo); // the next code starts after what was copied
-      save();
-    }
-    $("copied").textContent = ok ? "已复制，去微信粘贴发送" : "自动复制失败：结果码已选中，请手动复制";
+    $("copiedText").textContent = ok ? "已复制，去微信粘贴发送" : "自动复制失败：文字已选中，请手动复制";
   });
   window.addEventListener("storage", (ev) => {
     if (ev.key === KEY) location.reload(); // the page is open in another tab too: follow the newest state
   });
 
   const old = loadSaved();
-  if (old && old.v === 2 && old.p === P) {
+  if (old && old.v === 3 && old.p === P && Array.isArray(old.entries)) {
     S = old;
-    if (S.build !== DATA.build) rebuilt();
-    $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${voted()} 对。`;
+    PLAN = planOf(DATA.groups, P, S.sid); // (the same steps again: drawn from the session id)
+    $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${Math.min(S.entries.length, PLAN.length)} / ${PLAN.length} 对。`;
     $("resumeBox").hidden = false;
     $("joinForm").hidden = true;
     $("resumeGo").addEventListener("click", go);

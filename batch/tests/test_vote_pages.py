@@ -1,9 +1,10 @@
 """Checks for the static vote (batch/vote/pages.py, pages_static/plan.js, import_codes.py): the published site holds
-nothing that says which clip is whose; each person's rounds (run with node, from the page's own plan.js) keep the three
-people of a half on the same pairs, cover every pair, alternate sides and bring repeats back swapped; result codes made
-by that code come back through import_codes.py and export.py as the run the simulated raters preferred, with the
-person (not the browser) as the rater, over several import runs; bad codes are refused. Version 1 codes (groups and
-seats) are still read. No videos, no network; the node parts are skipped (with a note) when node is not installed.
+nothing that says which clip is whose; each person's list (run with node, from the page's own plan.js) gives the three
+people of a half the same pairs, every pair three raters, alternating sides, and repeats swapped; result files made by
+that code (also pasted into a chat, tabs turned into spaces) come back through import_codes.py and export.py as the
+run the simulated raters preferred, with the person (not the browser) as the rater, over several import runs; bad
+files are refused. Version 2 and 1 codes are still read. No videos, no network; the node parts are skipped (with a
+note) when node is not installed.
 Run: python batch/tests/test_vote_pages.py"""
 import base64
 import collections
@@ -30,42 +31,35 @@ from test_vote import make_data  # noqa: E402
 PLAN_JS = os.path.join(HERE, "..", "vote", "pages_static", "plan.js")
 NODE = shutil.which("node")
 
-# people as the page runs them: rounds from buildRound, answers from an oracle that knows which clip is whose, a code
-# after every round (or every few rounds), skips, and a second browser for the same person
+# people as the page runs them: the list from planOf, the sides from sidesOf, answers from an oracle that knows which
+# clip is whose, skips, result files (resultText) part-way and at the end, and a second browser for the same person
 SIMULATE = r"""
 const fs = require("fs");
 const P = require(process.argv[1]);
 const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const side = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));  // clip -> "A" | "B" (the test's secret)
-const spec = JSON.parse(process.argv[4]);  // [{p, name, sid, t0, rounds, every, skip: [step...], prefer}]
+const spec = JSON.parse(process.argv[4]);  // [{p, name, sid, t0, upto, files: [steps], skip: [steps], prefer, aspects}]
 const items = data.groups.flat();
-const out = { codes: [], rounds: {} };
+const out = { files: [], runs: {} };
 for (const who of spec) {
-  const S = { v: 2, sid: who.sid, p: who.p, name: who.name, t0: who.t0, round: 0, cur: [], pos: 0, entries: [],
-    sent: 0 };
-  const rounds = [];
-  for (let r = 0; r < who.rounds; r++) {
-    S.round = r;
-    S.cur = P.buildRound(data.groups, S, P.mulberry32(P.seedOf(`${S.sid}:${S.round}`)));
-    rounds.push(S.cur.map((st) => ({ ...st, k: null })));
-    for (const [j, st] of S.cur.entries()) {
-      const it = items[st.i], l = P.short(it.clips[st.flip]), rr = P.short(it.clips[1 - st.flip]);
-      rounds[r][j].k = S.entries.length;
-      const at = S.entries.length * 30;
-      if ((who.skip || []).includes(S.entries.length)) {
-        S.entries.push({ l, r: rr, at, rep: st.rep, skip: "unclear" });
-        continue;
-      }
+  const plan = P.planOf(data.groups, who.p, who.sid);
+  const S = { v: 3, sid: who.sid, p: who.p, name: who.name, t0: who.t0, entries: [] };
+  const upto = Math.min(who.upto == null ? plan.length : who.upto, plan.length);
+  const files = new Set([...(who.files || []), upto]);
+  for (let k = 0; k < upto; k++) {
+    const { left, right } = P.sidesOf(items, plan[k], S.entries);
+    const l = P.short(left), r = P.short(right);
+    const at = k * 30;
+    if ((who.skip || []).includes(k)) {
+      S.entries.push({ l, r, at, skip: "unclear" });
+    } else {
       const v = side[l] === who.prefer ? -2 : 2;
-      const a = who.aspects ? [v, -v, v, v] : [v, v, v, v];
-      S.entries.push({ l, r: rr, at, sec: 25, a, why: "测试", rep: st.rep });
+      S.entries.push({ l, r, at, sec: 25, a: who.aspects ? [v, -v, v, v] : [v, v, v, v],
+        why: k % 7 ? "测试" : "右边\t手 变形\n了 😀" });
     }
-    if ((r + 1) % (who.every || 1) === 0 || r === who.rounds - 1) {
-      out.codes.push({ p: who.p, sid: who.sid, round: r, code: P.resultCode(S, S.sent) });
-      S.sent = S.entries.length;
-    }
+    if (files.has(k + 1)) out.files.push({ p: who.p, sid: who.sid, n: k + 1, text: P.resultText(S, plan.length) });
   }
-  out.rounds[who.sid] = { p: who.p, rounds, entries: S.entries };
+  out.runs[who.sid] = { p: who.p, plan, entries: S.entries };
 }
 console.log(JSON.stringify(out));
 """
@@ -86,9 +80,8 @@ def secrets_of(root):
     return mapping, secret, sf
 
 
-def who(p, rounds=20, prefer="A", **kw):
-    return {"p": p, "name": f"人{p}", "sid": f"{p:012x}", "t0": 1.7e12 + p * 1000, "rounds": rounds,
-            "prefer": prefer, **kw}
+def who(p, prefer="A", **kw):
+    return {"p": p, "name": f"人{p}", "sid": f"{p:012x}", "t0": 1.7e12 + p * 1000, "prefer": prefer, **kw}
 
 
 def check_site(root):
@@ -154,77 +147,49 @@ def production_site(tmp):
 
 
 def check_plan(mapping, secret, sf, site):
-    """Rounds of every person, all voted (person 3 also skips a few), past the point where every pair is done:
-    halves, trio alignment, sides, repeats."""
+    """Every person's whole list, all voted (a second person 3 also skips a few): halves, trio alignment, sides,
+    repeats."""
     n = len(mapping["pairs"])
-    rh = n // 2 // 5  # rounds to go through a half
     pair_of = {}
     for p in mapping["pairs"]:
         pair_of[p["clips"]["A"][:-4]] = pair_of[p["clips"]["B"][:-4]] = p
-    spec = [who(p, rounds=2 * rh + 6) for p in range(0, 8)]
-    spec.append({**who(3, rounds=2 * rh + 6), "sid": "3" * 12, "skip": [0, 7, 13]})
+    spec = [who(p) for p in range(1, 8)] + [{**who(3), "sid": "3" * 12, "skip": [0, 7, 13]}]
     out = simulate(site, sf, spec)
-    new = {}  # person -> [set of pair ids per round]
-    first_left = collections.defaultdict(dict)  # pair -> person -> left side of the first vote
-    for sid, run in out["rounds"].items():
-        p, ent = run["p"], run["entries"]
+    blocks = -(-(n // 2) // 10)
+    new, first_left, orders = {}, collections.defaultdict(dict), {}
+    for sid, run in out["runs"].items():
+        p, plan, ent = run["p"], run["plan"], run["entries"]
+        assert len(plan) == len(ent) == n // 2 + blocks - 1, (p, len(plan))
         skipper = sid == "3" * 12
-        firsts, skipped, deliberate = {}, set(), []
-        fresh_rounds = []
-        for r, steps in enumerate(run["rounds"]):
-            assert len(steps) == (6 if r % 2 else 5), (p, r, len(steps))
-            here = [pair_of[ent[st["k"]]["l"]]["pair_id"] for st in steps]
-            assert len(set(here)) == len(here), (p, r, "a pair twice in one round")
-            fresh = set()
-            for st in steps:
-                e = ent[st["k"]]
-                pid = pair_of[e["l"]]["pair_id"]
-                if st["rep"] < 0:
-                    assert pid not in firsts, (p, r, pid, "a pair new twice")
-                    if "skip" in e:
-                        skipped.add(pid)
-                    else:
-                        firsts[pid] = st["k"]
-                        if not skipper:
-                            first_left[pid][p] = secret[e["l"]]
-                    fresh.add(pid)
-                else:
-                    o = ent[st["rep"]]
-                    assert firsts.get(pid) == st["rep"], (p, r, "a repeat points at the first vote of its pair")
-                    assert "a" in o, (p, r, "a repeat of a skip")
-                    assert e["l"] == o["r"] and e["r"] == o["l"], (p, r, "a repeat swaps the sides")
-                    assert st["rep"] < st["k"]
-            if r < 2 * rh:
-                assert len(fresh) == 5, (p, r, len(fresh))
-                if r % 2:  # the deliberate repeat: at least 3 steps after its first vote
-                    rep = [st for st in steps if st["rep"] >= 0]
-                    assert len(rep) == 1 and rep[0]["rep"] <= min(st["k"] for st in steps) - 3, (p, r)
-                    deliberate.append(rep[0]["rep"])
-            else:  # all pairs done: only repeats, except pairs skipped the first time round, which come back new
-                assert fresh <= skipped, (p, r, fresh - skipped)
-            fresh_rounds.append(fresh)
-        assert len(deliberate) == len(set(deliberate)), (p, "a first vote repeated deliberately twice")
-        assert len(firsts) == n if not skipper else len(firsts) == n, (p, len(firsts))
+        firsts, reps = {}, []
+        for k, (st, e) in enumerate(zip(plan, ent)):
+            pid = pair_of[e["l"]]["pair_id"]
+            if st["rep"] < 0:
+                assert pid not in firsts, (p, k, pid, "a pair new twice")
+                firsts[pid] = k
+                if not skipper:
+                    first_left[pid][p] = secret[e["l"]]
+            else:
+                o = ent[st["rep"]]
+                assert firsts.get(pid) == st["rep"], (p, k, "a repeat points at its pair's first showing")
+                assert k - st["rep"] >= 5, (p, k, st["rep"], "a repeat comes well after its pair")
+                if "a" in o:
+                    assert e["l"] == o["r"] and e["r"] == o["l"], (p, k, "a repeat swaps the sides")
+                reps.append(st["rep"])
+        assert len(reps) == blocks - 1 == len(set(reps)), (p, reps)
         if not skipper:
-            new[p] = fresh_rounds
-    half = {p: set().union(*new[p][:rh]) for p in range(1, 8)}
-    for r in range(2 * rh):
-        assert new[1][r] == new[2][r] == new[3][r] == new[7][r] and new[4][r] == new[5][r] == new[6][r], r
-        assert new[1][r].isdisjoint(new[4][r]) if r < rh else new[1][r] == new[4][r - rh], r
-    assert len(half[1]) == len(half[4]) == n // 2 and half[1].isdisjoint(half[4])
+            new[p] = set(firsts)
+            orders[p] = [st["i"] for st in plan]
     by_id = {p["pair_id"]: p for p in mapping["pairs"]}
-    for h in (half[1], half[4]):
+    assert new[1] == new[2] == new[3] == new[7] and new[4] == new[5] == new[6], "a half's three get the same pairs"
+    assert len(new[1]) == len(new[4]) == n // 2 and new[1].isdisjoint(new[4])
+    for h in (new[1], new[4]):
         assert collections.Counter(by_id[x]["suite"] for x in h) == {"t2v": n // 4, "i2v": n // 4}
-        assert len({(by_id[x]["suite"], by_id[x]["prompt_id"]) for x in h}) == n // 2, "a prompt's samples split"
-    for r in range(rh):
-        assert {by_id[x]["suite"] for x in new[1][r]} == {"t2v", "i2v"}, "every round mixes the suites"
+        assert len({(by_id[x]["suite"], by_id[x]["prompt_id"]) for x in h}) == n // 2, "a prompt once per person"
     for pid, lefts in first_left.items():
-        trio = [lefts[p] for p in ((1, 2, 3) if pid in half[1] else (4, 5, 6))]
+        trio = [lefts[p] for p in ((1, 2, 3) if pid in new[1] else (4, 5, 6))]
         assert sorted(collections.Counter(trio).values()) == [1, 2], (pid, trio)
-        both = [lefts[p] for p in range(1, 7)]
-        assert collections.Counter(both)["A"] == 3, (pid, both)
-    firsts0 = [[st["i"] for st in out["rounds"][f"{p:012x}"]["rounds"][0]] for p in (1, 2, 3)]
-    assert len({tuple(x) for x in firsts0}) > 1, "each person has an order of their own"
+    assert len({tuple(orders[p]) for p in (1, 2, 3)}) == 3, "each person has an order of their own"
 
 
 def check_link_repeats():
@@ -238,15 +203,32 @@ def check_link_repeats():
     assert import_codes.gaps([0, 1, 2, 6, 7, 9]) == ["3-5", "8"] and import_codes.gaps([0, 1]) == []
 
 
-def people_spec(prefer, rounds):
-    spec = [who(p, rounds=rounds, prefer=prefer) for p in range(1, 7)]
-    spec[1]["every"] = 3  # copies a code every third round only
-    spec[5]["skip"] = [0]  # person 6 skips their first pair: it ends with two raters
+def people_spec(prefer):
+    spec = [who(p, prefer=prefer) for p in range(1, 7)]
+    spec[1]["files"] = [10]  # person 2 also sends a file part-way
+    spec[5]["skip"] = [1]  # person 6 skips their second pair
     spec[2]["aspects"] = True  # person 3 answers quality the other way round
-    # person 5 opens the link in a second browser later, under a slightly different name: the same pairs come again,
-    # as (same-side) repeats of the first votes; its session id sorts before the first browser's
-    spec.append({**who(5, rounds=1, prefer=prefer), "sid": "0" * 12, "name": "人 5", "t0": 1.7e12 + 10 ** 8})
+    # person 5 opens the link in a second browser later, under a slightly different name, and does 5 pairs: pairs
+    # they did already, stored as (same-side) repeats of the first votes; its session id sorts before the first one's
+    spec.append({**who(5, prefer=prefer), "sid": "0" * 12, "name": "人 5", "t0": 1.7e12 + 10 ** 8, "upto": 5})
     return spec
+
+
+def write_results(root, out):
+    """The files as received: most as downloaded (BOM, some with CRLF), person 4's pasted into a chat (tabs turned
+    into spaces, chat lines around it). Returns the paths."""
+    d = os.path.join(root, "results")
+    os.makedirs(d, exist_ok=True)
+    paths = []
+    for i, f in enumerate(out["files"]):
+        path = os.path.join(d, f"{i:02d}_{f['p']}_{f['n']}.txt")
+        if f["p"] == 4:
+            text = "人4 16:02\n" + f["text"].replace("\t", " ") + "好的，收到\n"
+        else:
+            text = "\ufeff" + (f["text"].replace("\n", "\r\n") if f["p"] == 1 else f["text"])
+        open(path, "w", encoding="utf-8", newline="").write(text)
+        paths.append(path)
+    return paths
 
 
 def run_main(argv, want):
@@ -269,35 +251,46 @@ def rows_of(db):
 def check_round_trip(root, site, prefer):
     mapping, secret, sf = secrets_of(root)
     n = len(mapping["pairs"])
-    rh = n // 2 // 5  # each person through their half once: three raters on every pair
-    out = simulate(site, sf, people_spec(prefer, rh))
-    chat = os.path.join(root, "chat.txt")
-    with open(chat, "w", encoding="utf-8") as f:  # as pasted from chat: names, times, other text, one code twice
-        for i, c in enumerate(out["codes"] + out["codes"][:2]):
-            f.write(f"人{c['p']} 12:{i % 60:02d}\n第 {c['round'] + 1} 轮 {c['code']}\n好的\n")
-    said = run_main(["--data", root, chat, "--dry-run"], 0)
+    out = simulate(site, sf, people_spec(prefer))
+    files = write_results(root, out)
+    said = run_main(["--data", root, *files, "--dry-run"], 0)
     assert "names 人 5 / 人5 on one link" in said, said
+    assert "missing" not in said, said
     db = os.path.join(root, "db", "votes.sqlite")
     assert not os.path.exists(db), "dry run must not write"
-    assert import_codes.main(["--data", root, chat]) == 0
+    assert import_codes.main(["--data", root, *files]) == 0
     rows = rows_of(db)
-    n_entries = sum(len(r["entries"]) for r in out["rounds"].values())
-    assert len(rows) == n_entries, (len(rows), n_entries)
+    n_entries = sum(len(r["entries"]) for r in out["runs"].values())
+    assert len(rows) == n_entries, (len(rows), n_entries)  # the part-way file adds nothing to the whole one
     assert len({r["token"] for r in rows}) == 6, "a person is one rater, over two browsers"
-    assert import_codes.main(["--data", root, chat]) == 0
+    assert import_codes.main(["--data", root, *files]) == 0
     assert len(rows_of(db)) == n_entries, "import is idempotent"
+    by_id = {r["id"]: r for r in rows}
+    for sid, run in out["runs"].items():  # every step as the page recorded it, reasons on one line
+        for k, e in enumerate(run["entries"]):
+            r = by_id[f"{sid}-{k:04d}"]
+            if "a" in e:
+                assert [r[a] for a in tally.ASPECTS] == e["a"] and r["reason"] == " ".join(e["why"].split()), (sid, k)
+            else:
+                assert r["status"] == "skipped" and r["skip_reason"] == e["skip"], (sid, k)
     first = collections.defaultdict(list)
     for r in rows:
         if r["repeat_of"] is None and r["status"] == "voted":
             first[r["pair_id"]].append((r["token"], r["left_model"]))
+    voted = collections.defaultdict(set)  # pair -> persons with a vote on it
+    for run in out["runs"].values():
+        for e in run["entries"]:
+            if "a" in e:
+                voted[next(p["pair_id"] for p in mapping["pairs"] if p["clips"][secret[e["l"]]][:-4] == e["l"])].add(
+                    run["p"])
     for p in mapping["pairs"]:
         f = first[p["pair_id"]]
-        assert len({t for t, _ in f}) == len(f), (p["pair_id"], "one first vote per person and pair")
-        assert len(f) in (2, 3), (p["pair_id"], f)
+        assert len({t for t, _ in f}) == len(f) == len(voted[p["pair_id"]]), (p["pair_id"], f)
         if len(f) == 3:
             assert sorted(collections.Counter(s for _, s in f).values()) == [1, 2], (p["pair_id"], f)
-    assert sum(len(f) == 2 for f in first.values()) == 1, "only the pair person 6 skipped lacks a rater"
-    by_id = {r["id"]: r for r in rows}
+    short = [pid for pid, f in first.items() if len(f) < 3] + [p["pair_id"] for p in mapping["pairs"]
+                                                               if p["pair_id"] not in first]
+    assert len(short) <= 1, short  # only the pair person 6 skipped, unless its repeat brought it back
     for r in rows:
         if r["repeat_of"]:
             o = by_id[r["repeat_of"]]
@@ -318,93 +311,105 @@ def check_round_trip(root, site, prefer):
             else:
                 assert x["win_rate_b"] == want, (suite, k, x)
     labelled = sum(len(v) for v in rep["labels"].values())
-    assert labelled == n - 1, labelled
+    assert labelled == n - len(short), (labelled, short)
     assert {lab["overall"] for v in rep["labels"].values() for lab in v.values()} == {prefer}
+    deliberate = sum(1 for sid, run in out["runs"].items() if sid != "0" * 12
+                     for st, e in zip(run["plan"], run["entries"])
+                     if st["rep"] >= 0 and "a" in e and "a" in run["entries"][st["rep"]])
     c = rep["consistency"]
-    assert c["repeats"] == 6 * (rh // 2) and c["rate"] == 1.0, c  # the second browser's same-side ones not
+    assert c["repeats"] == deliberate and c["rate"] == 1.0, (c, deliberate)  # the second browser's same-side ones not
     return out
 
 
 def check_runs(root, site, out):
-    """The same codes over two import runs, the later browser's code first: the earlier browser's votes, imported
-    later, become the first votes and the stored ones are relinked as repeats; the end state is the one-run state."""
+    """The same files over two import runs, the later browser's first: the earlier browser's votes, imported later,
+    become the first votes and the stored ones are relinked as repeats; the end state is the one-run state. A file
+    that lost lines in a chat lists them as missing, but not steps stored by an earlier run."""
     one = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root, "db", "votes.sqlite"))}
     root2 = os.path.join(os.path.dirname(root), "data_runs2")
     shutil.copytree(os.path.join(root, "private"), os.path.join(root2, "private"))
     os.makedirs(os.path.join(root2, "db"))
-    later = [c for c in out["codes"] if c["sid"] == "0" * 12]
-    rest = [c for c in out["codes"] if c["sid"] != "0" * 12]
+    later = [f for f in out["files"] if f["sid"] == "0" * 12]
+    part = [f for f in out["files"] if f["p"] == 2 and f["n"] == 10]
+    rest = [f for f in out["files"] if f["sid"] != "0" * 12]
     f1, f2 = os.path.join(root2, "a.txt"), os.path.join(root2, "b.txt")
-    open(f1, "w").write("\n".join(c["code"] for c in later + rest[:5]) + "\n")
-    open(f2, "w").write("\n".join(c["code"] for c in rest) + "\n")
+    open(f1, "w").write("".join(f["text"] for f in later + part))
+    open(f2, "w").write("".join(f["text"] for f in rest))
     assert import_codes.main(["--data", root2, f1]) == 0
-    # a later run with only the newer codes of someone: the steps stored by the first run are not "missing"
-    f0 = os.path.join(root2, "c.txt")
-    def k_of(c):
-        return json.loads(base64.urlsafe_b64decode(c[4:] + "=" * (-len(c[4:]) % 4)))["k"]
-
-    # (codes come in order per person: the earlier codes of this one's browser are in the first run too)
-    open(f0, "w").write(next(c["code"] for c in rest[:5] if k_of(c["code"]) > 0) + "\n")
-    said = run_main(["--data", root2, f0, "--dry-run"], 0)
-    assert "codes missing" not in said, said
     early = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
     assert sum(1 for i, v in early.items() if i.startswith("0" * 12) and v is None) == 5, "first votes for now"
+    whole = next(f["text"] for f in rest if f["p"] == 2 and f["n"] > 10).splitlines()
+    lost = [ln for ln in whole if not re.match(r"\d+\t", ln) or int(ln.split("\t")[0]) >= 10]
+    f0 = os.path.join(root2, "c.txt")
+    open(f0, "w").write("\n".join(lost) + "\n")
+    assert "missing" not in run_main(["--data", root2, f0, "--dry-run"], 0), "steps 0-9 are stored"
+    root3 = os.path.join(os.path.dirname(root), "data_runs3")
+    shutil.copytree(os.path.join(root, "private"), os.path.join(root3, "private"))
+    said = run_main(["--data", root3, f0, "--dry-run"], 0)
+    assert f"{2:012x}: steps 0-9" in said, said
     assert import_codes.main(["--data", root2, f2]) == 0
     two = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
     assert two == one, [(i, one.get(i), two.get(i)) for i in set(one) | set(two) if one.get(i) != two.get(i)][:5]
 
 
-def check_bad_codes(root, out):
+def check_bad_files(root, out):
     mapping = json.load(open(os.path.join(root, "private", "mapping.json")))
     by_clip = {c: (p, side) for p in mapping["pairs"] for side, c in p["clips"].items()}
-    good = out["codes"][0]["code"]
-    body = json.loads(base64.urlsafe_b64decode(good[4:] + "=" * (-len(good[4:]) % 4)))
+    good = next(f for f in out["files"] if f["p"] == 1)["text"]
+    head, lines = import_codes.v3_blocks(good)[0]
+    meta = json.loads(head)
+    row0 = lines[0].split("\t")
 
-    def code(b):
-        return "BV2-" + base64.urlsafe_b64encode(json.dumps(b).encode()).decode().rstrip("=")
-
-    def refused(c, why):
+    def refused(h, ls, why):
         try:
-            import_codes.parse_v2(c, by_clip)
+            import_codes.parse_v3(h, ls, by_clip)
         except import_codes.Bad as e:
             return str(e)
         raise AssertionError(why)
 
-    refused(good[:len(good) // 2], "cut off")
-    refused("BV2-" + "A" * 40, "garbage")
-    refused("BV1-" + good[4:], "a version 2 body under the version 1 prefix")
-    other = next(c[:-4] for c in by_clip if c[:-4] not in body["e"][0][:2])
-    assert "not the two clips of one pair" in refused(code({**body, "e": [[body["e"][0][0], other] + body["e"][0][2:]]}),
-                                                      "clips of two pairs")
-    for change in ({"t0": "x"}, {"p": -1}, {"p": [1]}, {"k": -1}, {"e": None}, {"sid": 7}, {"e": [[1, 2, 3]]},
-                   {"e": [body["e"][0][:4] + [3] + body["e"][0][5:]]},
-                   {"e": [body["e"][0][:2] + [0, 0, "bored"]]}, {"e": [[body["e"][0][0]] + body["e"][0][:1] + body["e"][0][2:]]}):
-        refused(code({**body, **change}), change)
-    refused(code({**body, "e": [body["e"][0][:2] + [-1e9] + body["e"][0][3:]]}), "a time far out of range")
-    assert import_codes.parse_v2(code({**body, "e": [body["e"][0][:2] + [-5] + body["e"][0][3:]]}), by_clip)[1][0][
-        "created"] == body["t0"] / 1000, "a clock set back a little: clamped to the start, not refused"
+    def row(**change):  # row 0 with fields changed by index
+        r = list(row0)
+        for i, v in change.items():
+            r[int(i[1:])] = v
+        return "\t".join(r)
+
+    refused(head[:20], lines, "a cut-off header")
+    for change in ({"v": 2}, {"sid": "xyz"}, {"p": -1}, {"t0": "x"}, {"name": None}):
+        refused(json.dumps({**meta, **change}), lines, change)
+    other = next(c[:-4] for c in by_clip if c[:-4] not in row0[1:3])
+    assert "not the two clips of one pair" in refused(head, [row(f2=other)], "clips of two pairs")
+    for change in ({"f5": "3"}, {"f6": "x"}, {"f9": "bored"}, {"f3": "1e99"}, {"f3": "-999999999"}):
+        refused(head, [row(**change)], change)
+    assert "twice" in refused(head, [lines[0], lines[0]], "a step twice")
+    assert import_codes.parse_v3(head, [row(f3="-5")], by_clip)[1][0]["created"] == meta["t0"] / 1000, \
+        "a clock set back a little: clamped to the start, not refused"
+    skip = import_codes.parse_v3(head, [row(f4="-", f5="-", f6="-", f7="-", f8="-", f9="play")], by_clip)[1][0]
+    assert skip["status"] == "skipped" and skip["skip_reason"] == "play", skip
     # the same session again under another name, then a step that differs from the copy already read: both refused,
-    # the genuine code (read first) goes in as it is
+    # the genuine file (read first) goes in as it is; a version 2 code of the same steps adds nothing
     root2 = os.path.join(os.path.dirname(root), "data_bad")
     shutil.copytree(os.path.join(root, "private"), os.path.join(root2, "private"))
     os.makedirs(os.path.join(root2, "db"))
-    e0 = body["e"][0]
-    flipped = e0[:4] + [-x if x else 2 for x in e0[4:8]] + e0[8:]
+    flipped = row(**{f"f{i}": str(-int(row0[i]) or 2) for i in range(5, 9)})
+    renamed = good.replace(head, json.dumps({**meta, "name": "别人"}))
+    differs = good.replace(lines[0], flipped)
+
+    def ent(ln):
+        x = ln.split("\t")
+        return [x[1], x[2], int(x[3]), int(x[4]), *map(int, x[5:9]), -1, " ".join(x[10:])] if x[9] == "-" else \
+            [x[1], x[2], int(x[3]), -1, x[9]]
+    v2 = {"v": 2, "sid": meta["sid"], "p": meta["p"], "name": meta["name"], "t0": meta["t0"], "k": 0,
+          "e": [ent(ln) for ln in lines]}
+    code = "BV2-" + base64.urlsafe_b64encode(json.dumps(v2).encode()).decode().rstrip("=")
     f = os.path.join(root2, "bad.txt")
-    open(f, "w").write(good + "\n" + code({**body, "name": "别人"}) + "\n" + code({**body, "e": [flipped]}) + "\n")
+    open(f, "w").write(good + renamed + differs + code + "\n")
     said = run_main(["--data", root2, f], 1)
     assert "session already seen under another link number or name" in said, said
-    assert "differs from an earlier copy" in said, said
+    assert said.count("differs from an earlier copy") == 1, said
     rows = rows_of(os.path.join(root2, "db", "votes.sqlite"))
-    assert len(rows) == len(body["e"]) and {r["token"] for r in rows} == {f"static-p{body['p']}"}
-    r0 = next(r for r in rows if r["id"] == f"{body['sid']}-{body['k']:04d}")
-    assert [r0[k] for k in tally.ASPECTS] == e0[4:8], "the copy read first is kept"
-    # a code in the middle never arrived: listed with the steps to ask for
-    later = [c["code"] for c in out["codes"] if c["sid"] == body["sid"]]
-    f = os.path.join(root2, "gap.txt")
-    open(f, "w").write(later[0] + "\n" + later[2] + "\n")
-    said = run_main(["--data", root2, f, "--dry-run"], 0)
-    assert "codes missing" in said and f"{body['sid']}: steps " in said, said
+    assert len(rows) == len(lines) and {r["token"] for r in rows} == {f"static-p{meta['p']}"}
+    r0 = next(r for r in rows if r["id"] == f"{meta['sid']}-0000")
+    assert [r0[k] for k in tally.ASPECTS] == [int(v) for v in row0[5:9]], "the copy read first is kept"
 
 
 def _code(body):
@@ -515,7 +520,7 @@ def main():
             check_plan(*secrets_of(root), site)
             out = check_round_trip(root, site, "A")
             check_runs(root, site, out)
-            check_bad_codes(root, out)
+            check_bad_files(root, out)
             root_b = os.path.join(tmp, "data_b")
             make_data(root_b)
             check_round_trip(root_b, check_site(root_b), "B")

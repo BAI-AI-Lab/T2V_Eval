@@ -21,11 +21,12 @@
 
 <main class="wrap">
   <p id="narrow" class="note" hidden>屏幕比较窄，建议用电脑打开：视频更大，细节更容易看清。</p>
+  <p id="wechat" class="note" hidden>你是在微信里打开的：微信里没法下载结果文件。请先点右上角「···」→「在浏览器打开」（最好用电脑）。</p>
   <p id="noStore" class="note" hidden>这个浏览器不能保存进度：中途关掉页面会从头开始。评完前请不要关闭或刷新。</p>
 
   <section id="join" class="card" hidden>
     <h1>视频盲评</h1>
-    <p>每次看两段视频：同一条提示词、两个不同的模型，左右随机。拖动滑块选哪边更好。每轮 5 对，约 3 分钟，评几轮都行。每轮结束把结果码复制发给负责人。</p>
+    <p>每次看两段视频：同一条提示词、两个不同的模型，左右随机。拖动滑块选哪边更好。每人一共 <span id="total">40 多</span> 对，约 25–30 分钟，可以分几次评：进度自动保存在这个浏览器里，用同一个链接打开就能接着评。评完点「下载结果文件」，把 txt 文件用微信发给负责人。</p>
     <p class="hint">请独立判断，不要和别人讨论，也不要去查是哪个模型。视频没有声音。</p>
     <form id="joinForm" class="form">
       <label>名字
@@ -87,26 +88,26 @@
         </div>
       </details>
     </form>
-    <p class="hint">有事要走？<button type="button" id="finishEarly">先生成结果码</button>（已评的部分也有用）</p>
+    <p class="hint">有事要走？<button type="button" id="finishEarly">先下载已评的结果</button>（进度会保存，以后可以接着评）</p>
   </section>
 
   <section id="done" class="card" hidden>
-    <h1 id="doneTitle">本轮完成，谢谢！</h1>
-    <div id="codeBox">
-      <p>把下面整段<b>结果码</b>复制，用微信发给负责人：</p>
-      <textarea id="code" readonly rows="5" spellcheck="false"></textarea>
-      <div class="row actions">
-        <button type="button" id="copy" class="primary">复制结果码</button>
-        <span id="copied" class="hint" role="status"></span>
-      </div>
-    </div>
-    <p id="nothing" class="hint" hidden>结果都已经复制过了。</p>
-    <p class="hint" id="doneSummary"></p>
+    <h1 id="doneTitle">全部评完，谢谢！</h1>
+    <p id="doneSummary"></p>
     <div class="row actions">
-      <button type="button" id="more" class="primary">再来一轮</button>
+      <button type="button" id="download" class="primary">下载结果文件（txt）</button>
       <button type="button" id="back" hidden>回去接着评</button>
     </div>
-    <p class="hint"><button type="button" id="showAll" class="link">结果码丢了？显示全部</button></p>
+    <p id="saved" class="hint" role="status"></p>
+    <details id="fallback" class="skip">
+      <summary>下载不了？</summary>
+      <p class="hint">把下面整段文字复制，用微信发给负责人（和文件内容一样）。</p>
+      <textarea id="resultText" readonly rows="6" spellcheck="false"></textarea>
+      <div class="row actions">
+        <button type="button" id="copyText">复制文字</button>
+        <span id="copiedText" class="hint" role="status"></span>
+      </div>
+    </details>
   </section>
 
   <details class="card guide">

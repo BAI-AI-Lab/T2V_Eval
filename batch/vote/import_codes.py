@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Load result codes of the static vote page (pages.py) into the vote database, so export.py reports on them.
+"""Load the results of the static vote page (pages.py) into the vote database, so export.py reports on them.
 
-A code (version 2, "BV2-" + base64url(JSON)) holds the session id, the person's link number and name, and the steps
-from step k on: per pair the two clip names as shown (left, right), when it was shown, seconds, the four answers as
-seen (-2 left much better .. 2 right much better) and a reason; skipped pairs likewise. The clip names say, through
-the private mapping, which pair it was and which run was on the left; a code whose two clips are not the two clips of
-one pair is refused. A row's id is its session and step, so codes may overlap or come twice: they are joined, never
+A result file (version 3, the txt the page downloads) has a header line "#BV3 {JSON}" with the session id, the
+person's link number and name and the start time, then one line per step: step number, the two clip names as shown
+(left, right), when it was shown, seconds, the four answers as seen (-2 left much better .. 2 right much better),
+the skip reason ("-" for a vote) and a reason. Fields are split on any whitespace (a chat app may turn the tabs into
+spaces), the reason being the rest of the line; lines that do not have that shape are passed over, and the steps
+missing are listed. Result codes of the earlier pages (version 2, "BV2-" + base64url(JSON), the same fields from step
+k on; version 1, below) are still read. The clip names say, through the private mapping, which pair it was and which
+run was on the left; steps whose two clips are not the two clips of one pair are refused. A row's id is its session
+and step, so files and codes may overlap or come twice (a partial file, then the full one): they are joined, never
 counted twice, in one run or over several.
 
 The rater is the person, that is the link number (the typed name is only a label; a number seen with another name,
@@ -13,10 +17,11 @@ in this run or stored before, is listed for a check), not the browser: a person'
 over all their sessions and devices, counts; every later showing of that pair to them is a repeat of it.
 Version 1 codes (groups and seats) are still read as before: one session, the longest code of it.
 
-Paste whatever was received (chat messages included) into text files; every code in them is found.
+Give the result files as they came, or paste what was received (chat messages included) into text files; every
+result in them is found.
 
 Run on the server as the service user (the database belongs to it):
-  sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data DIR codes.txt [more.txt ...] [--dry-run]
+  sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data DIR results/*.txt [--dry-run]
 """
 import argparse
 import base64
@@ -32,6 +37,7 @@ sys.path.insert(0, HERE)
 import tally  # noqa: E402
 
 CODE = re.compile(r"BV[12]-[A-Za-z0-9_-]{20,}")
+V3_ROW = re.compile(r"(\d{1,5})\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+(.*))?")
 SKIPS = {"play", "unclear", "other"}
 
 
@@ -73,6 +79,8 @@ def check_v2(body):
         raise Bad("bad start time")
     if type(body["p"]) is not int or not 0 <= body["p"] <= 99:
         raise Bad("bad link number")
+    if not isinstance(body["name"], str):
+        raise Bad("bad name")
     if type(body["k"]) is not int or not 0 <= body["k"] < 100000:
         raise Bad("bad first step")
     if not isinstance(body["e"], list) or len(body["e"]) > 1000:
@@ -88,10 +96,14 @@ def parse_v2(code, by_clip):
     """(session info, [rows]) for one version-2 code; raises Bad on anything inconsistent. repeat_of is left to
     link_repeats, over all of the person's rows."""
     b = decode(code, 2)
+    return rows_of_entries(b, [(b["k"] + j, x) for j, x in enumerate(b["e"])], by_clip)
+
+
+def rows_of_entries(b, steps, by_clip):
+    """(session info, [rows]) of a checked version-2 body and its steps [(k, entry)]."""
     t0 = b["t0"] / 1000
     rows = []
-    for j, x in enumerate(b["e"]):
-        k = b["k"] + j
+    for k, x in steps:
         if not isinstance(x, list) or len(x) not in (5, 10):
             raise Bad(f"step {k}: not an entry")
         left, right = by_clip.get(f"{x[0]}.mp4"), by_clip.get(f"{x[1]}.mp4")
@@ -116,6 +128,61 @@ def parse_v2(code, by_clip):
         rows.append(row)
     info = {"sid": b["sid"], "p": b["p"], "name": clean(b["name"], 20), "t0": t0}
     return info, rows
+
+
+def number(text):
+    """An int or float written by the page, else ValueError."""
+    if not re.fullmatch(r"-?\d{1,9}(\.\d{1,6})?", text):
+        raise ValueError(text)
+    return float(text) if "." in text else int(text)
+
+
+def v3_blocks(text):
+    """(header, [step lines]) of every result file (version 3) in a text, also when pasted into a chat."""
+    out, cur = [], None
+    for line in text.splitlines():
+        i = line.find("#BV3 ")
+        if i >= 0:
+            cur = (line[i + 5:].strip(), [])
+            out.append(cur)
+        elif cur is not None and V3_ROW.fullmatch(line.strip()):
+            cur[1].append(line.strip())
+    return out
+
+
+def parse_v3(head, lines, by_clip):
+    """(session info, [rows]) of one result file; raises Bad on anything inconsistent."""
+    try:
+        b = json.loads(head)
+    except (ValueError, RecursionError):
+        raise Bad("header not readable") from None
+    if not isinstance(b, dict) or b.get("v") != 3:
+        raise Bad("unknown format")
+    b = check_v2({**b, "k": 0, "e": []})
+    steps, ks = [], set()
+    for line in lines:
+        m = V3_ROW.fullmatch(line)
+        k, left, right, at, sec, a, skip, why = int(m[1]), m[2], m[3], m[4], m[5], list(m.groups()[5:9]), m[10], m[11]
+        if k in ks:
+            raise Bad(f"step {k} twice")
+        ks.add(k)
+        try:
+            at = number(at)
+        except ValueError:
+            raise Bad(f"step {k}: bad time") from None
+        if skip == "-":
+            try:
+                a = [int(v) for v in a]
+            except ValueError:
+                raise Bad(f"step {k}: answers {a}") from None
+            try:
+                sec = number(sec)
+            except ValueError:
+                sec = 0
+            steps.append((k, [left, right, at, sec, *a, -1, why or ""]))
+        else:
+            steps.append((k, [left, right, at, -1, skip]))
+    return rows_of_entries(b, sorted(steps), by_clip)
 
 
 def link_repeats(rows):
@@ -230,15 +297,20 @@ def main(argv=None):
     rows2, owner, codes2, names2 = {}, {}, collections.Counter(), {}  # version 2: id -> row, sid -> (person, t0,
     # name), person -> number of codes, person -> names seen
     for f in a.files:
-        for code in CODE.findall(open(f, encoding="utf-8", errors="replace").read()):
+        text = open(f, encoding="utf-8-sig", errors="replace").read()
+        found = [(code, code[:24] + "…", lambda c=code: (parse if c.startswith("BV1-") else parse_v2)(c, by_clip))
+                 for code in CODE.findall(text)]
+        found += [("BV3-", "#BV3 " + head[:40] + "…", lambda h=head, ls=lines: parse_v3(h, ls, by_clip))
+                  for head, lines in v3_blocks(text)]
+        for code, label, read in found:
             try:
-                info, rows = (parse if code.startswith("BV1-") else parse_v2)(code, by_clip)
+                info, rows = read()
             except Bad as e:
-                bad.append((f, code[:24] + "…", str(e)))
+                bad.append((f, label, str(e)))
                 continue
             except (TypeError, KeyError, AttributeError, ValueError, OverflowError, RecursionError) as e:
-                # a hand-edited code of the right shape
-                bad.append((f, code[:24] + "…", f"malformed ({e.__class__.__name__})"))
+                # a hand-edited code or file of the right shape
+                bad.append((f, label, f"malformed ({e.__class__.__name__})"))
                 continue
             if code.startswith("BV1-"):
                 old = sessions.get(info["sid"])
@@ -247,7 +319,7 @@ def main(argv=None):
                 continue
             person = person_of(info)
             if owner.setdefault(info["sid"], (person, info["t0"], info["name"]))[:3:2] != (person, info["name"]):
-                bad.append((f, code[:24] + "…", "session already seen under another link number or name"))
+                bad.append((f, label, "session already seen under another link number or name"))
                 continue
             codes2[person] += 1
             names2.setdefault(person, []).append(info["name"])
@@ -255,7 +327,7 @@ def main(argv=None):
                 old = rows2.setdefault(row["id"], {**row, "person": person, "sid": info["sid"],
                                                     "k": int(row["id"].rsplit("-", 1)[1])})
                 if any(old.get(k) != row.get(k) for k in row):
-                    bad.append((f, code[:24] + "…", f"step {row['id']} differs from an earlier copy (kept that)"))
+                    bad.append((f, label, f"step {row['id']} differs from an earlier copy (kept that)"))
     for f, c, why in bad:
         print(f"refused {c} in {f}: {why}")
 
@@ -306,12 +378,12 @@ def main(argv=None):
             if g:
                 missing.append(f"{sid}: steps {', '.join(g)}")
         if missing:
-            flags.append("codes missing (ask for 显示全部) " + "; ".join(missing))
+            flags.append("steps missing (ask for the whole result file) " + "; ".join(missing))
         label = person[len("static-"):].replace("p", "#", 1) if person.startswith("static-p") else "#-"
         print(f"{label} {names[0]}: {sum(r['status'] == 'voted' and not links[r['id']] for r in rows)} votes, "
               f"{sum(bool(links[r['id']]) for r in rows)} repeats, "
               f"{sum(r['status'] == 'skipped' and not links[r['id']] for r in rows)} skipped, from "
-              f"{codes2[person]} codes, {len({r['sid'] for r in rows})} browser(s) (this import alone)"
+              f"{codes2[person]} files/codes, {len({r['sid'] for r in rows})} browser(s) (this import alone)"
               + (f"  !! {'; '.join(flags)}" if flags else ""))
 
     if a.dry_run or not (sessions or people):

@@ -1,15 +1,11 @@
 "use strict";
-// Pure parts of the static vote page, shared with the tests (node): which pairs a person gets in which round and on
-// which side, and the result code.
+// Pure parts of the static vote page, shared with the tests (node): which pairs a person gets, in which order and on
+// which side, and the result file.
 //
 // Each person has their own link (#1, #2, ...). The pairs are split into two halves (the first and the second half of
-// pairs.json's groups; a prompt's two samples sit in different halves). Persons 1-3 go through half A first, then half
-// B; persons 4-6 half B first, then A (7-9 like 1-3, and so on). Persons of the same three see the same pairs in the
-// same round, each in their own order, and a pair's first showings alternate sides across them. So when everyone does
-// m pairs, about 2m pairs have three raters. A link without a number gets every pair in a random order.
-
-const ROUND = 5; // new pairs per round
-const REPEAT_EVERY = 2; // every second round adds one pair voted before, sides swapped
+// pairs.json's groups; a prompt's two samples sit in different halves). Persons 1-3 get half A, persons 4-6 half B
+// (7-9 like 1-3, and so on), each in an order of their own, and a pair's sides alternate across the three. So when the
+// six are done, every pair has three raters. A few pairs come back later with the sides swapped (a consistency check).
 
 function mulberry32(a) {
   return function () {
@@ -62,58 +58,62 @@ function sequence(groups, p, sid) {
   return { items, seq: Math.floor((p - 1) / 3) % 2 === 0 ? a.concat(b) : b.concat(a) };
 }
 
-// The steps of round S.round: the next ROUND pairs of the person's sequence (around again once all are done), in an
-// order of their own, plus every REPEAT_EVERY-th round one pair the person voted on at least 3 steps before. A pair
-// the person has voted on comes back as a repeat (rep = that vote's step), with the sides swapped. Step: {i, flip,
-// rep}: item i, left clip = clips[flip].
-function buildRound(groups, S, rand) {
-  const { items, seq } = sequence(groups, S.p, S.sid);
-  const first = new Map(); // pair -> its first vote {k, l}
-  const repeated = new Set();
-  S.entries.forEach((e, k) => {
-    const key = keyOf(e.l, e.r);
-    if (e.a && !first.has(key)) first.set(key, { k, l: e.l });
-    if (e.rep >= 0) repeated.add(e.rep);
-  });
-  const keyOfItem = (i) => keyOf(short(items[i].clips[0]), short(items[i].clips[1]));
-  const swapped = (i, f) => ({ i, flip: short(items[i].clips[0]) === f.l ? 1 : 0, rep: f.k });
+const BLOCK = 10; // new pairs between two repeats
+
+// All the steps of person p: their half (the first half of their sequence) in blocks of BLOCK, each block in an order
+// drawn from the session id, and from the second block on one pair of the block before again, in the second half of
+// the block (so at least half a block after it). Step: {i, flip, rep}: item i, left clip = clips[flip]; rep >= 0: a
+// repeat of step rep, shown with the sides of that step's answer swapped (see sidesOf).
+function planOf(groups, p, sid) {
+  const { seq } = sequence(groups, p, sid);
+  const mine = seq.slice(0, Math.ceil(seq.length / 2));
+  const rand = mulberry32(seedOf(`${sid}:plan`));
   const steps = [];
-  for (let j = 0; j < ROUND && seq.length; j++) {
-    const i = seq[(S.round * ROUND + j) % seq.length];
-    const f = first.get(keyOfItem(i));
-    if (f) steps.push(swapped(i, f));
-    else steps.push({ i, flip: S.p >= 1 ? (i + S.p) % 2 : rand() < 0.5 ? 1 : 0, rep: -1 });
-  }
-  if (S.round % REPEAT_EVERY === REPEAT_EVERY - 1) {
-    const here = new Set(steps.map((s) => keyOfItem(s.i)));
-    const byKey = new Map(items.map((_, i) => [keyOfItem(i), i]));
-    const pool = [...first.entries()].filter(([key, f]) => f.k <= S.entries.length - 3 && !repeated.has(f.k) &&
-      !here.has(key) && byKey.has(key));
-    if (pool.length) {
-      const [key, f] = pool[Math.floor(rand() * pool.length)];
-      steps.push(swapped(byKey.get(key), f));
+  for (let b = 0; b * BLOCK < mine.length; b++) {
+    const block = shuffle(mine.slice(b * BLOCK, (b + 1) * BLOCK), rand)
+      .map((i) => ({ i, flip: p >= 1 ? (i + p) % 2 : rand() < 0.5 ? 1 : 0, rep: -1 }));
+    if (b > 0) {
+      const prev = []; // the new pairs of the block before
+      for (let k = steps.length - 1; k >= 0 && prev.length < BLOCK; k--) if (steps[k].rep < 0) prev.push(k);
+      const o = prev[Math.floor(rand() * prev.length)];
+      const half = Math.ceil(block.length / 2);
+      block.splice(half + Math.floor(rand() * (block.length - half + 1)), 0,
+        { i: steps[o].i, flip: 1 - steps[o].flip, rep: o });
     }
+    steps.push(...block);
   }
-  return shuffle(steps, rand);
+  return steps;
 }
 
-function b64url(text) {
-  const bytes = new TextEncoder().encode(text);
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// The left and right clip of a step: a repeat swaps the sides of the answer it repeats (as it was shown, whatever the
+// plan says), a repeat of a skipped pair is shown as planned.
+function sidesOf(items, step, entries) {
+  const it = items[step.i];
+  const o = step.rep >= 0 ? entries[step.rep] : null;
+  const flip = o && o.a ? (short(it.clips[0]) === o.r ? 0 : 1) : step.flip;
+  return { it, left: it.clips[flip], right: it.clips[1 - flip] };
 }
 
-// The result code of the entries from step `from` on. Vote: [left, right, at, sec, overall, quality, motion, prompt,
-// rep, reason]; skip: [left, right, at, rep, why]; at = seconds from the session's start to the pair's showing.
-function resultCode(S, from) {
-  const e = S.entries.slice(from).map((x) => x.a ? [x.l, x.r, x.at, x.sec, ...x.a, x.rep, x.why] :
-    [x.l, x.r, x.at, x.rep, x.skip]);
-  const body = { v: 2, sid: S.sid, p: S.p, name: S.name, t0: S.t0, k: from, e };
-  return "BV2-" + b64url(JSON.stringify(body));
+const oneLine = (text) => String(text == null ? "" : text).replace(/[\t\r\n\u2028\u2029]+/g, " ").trim();
+
+// The result file: a header line with the session (JSON), a line naming the columns, and one line per step. Fields
+// are separated by tabs and none but the last (the reason) holds spaces, so the text still reads when a chat app
+// turns the tabs into spaces. Answers -2 (left much better) .. 2 (right much better); "-" for none.
+function resultText(S, total) {
+  const head = { v: 3, sid: S.sid, p: S.p, name: oneLine(S.name), t0: S.t0, n: S.entries.length, of: total };
+  const lines = [
+    `#BV3 ${JSON.stringify(head)}`,
+    `# 视频盲评结果：${oneLine(S.name)}（${S.p} 号），已评 ${S.entries.length}/${total} 对。打分 -2 左明显好 … 0 差不多 … 2 右明显好`,
+    "# 步骤\t左\t右\t出现(秒)\t用时(秒)\t整体\t画面质量\t运动与物理\t提示词遵循\t跳过\t理由",
+  ];
+  S.entries.forEach((e, k) => {
+    const a = e.a ? e.a.map(String) : ["-", "-", "-", "-"];
+    lines.push([k, e.l, e.r, e.at, e.a ? e.sec : "-", ...a, e.a ? "-" : e.skip, oneLine(e.why)].join("\t"));
+  });
+  return lines.join("\n") + "\n";
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { ROUND, REPEAT_EVERY, mulberry32, seedOf, shuffle, short, keyOf, sequence, buildRound, b64url,
-    resultCode };
+  module.exports = { BLOCK, mulberry32, seedOf, shuffle, short, keyOf, sequence, planOf, sidesOf, oneLine,
+    resultText };
 }
