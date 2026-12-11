@@ -82,11 +82,11 @@ function buildSliders() {
     };
     let down = false;
     inp.addEventListener("pointerdown", () => { down = true; });
-    inp.addEventListener("pointercancel", () => { down = false; });
     inp.addEventListener("pointerup", () => {
       if (down) touch();
-      down = false;
     });
+    // (after the slider's own handler: a press on the slider released elsewhere does not stay armed)
+    for (const ev of ["pointerup", "pointercancel"]) document.addEventListener(ev, () => { down = false; });
     for (const ev of ["click", "input", "change"]) inp.addEventListener(ev, touch);
     inp.addEventListener("keydown", (ev) => {
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(ev.key)) touch();
