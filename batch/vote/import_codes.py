@@ -276,12 +276,18 @@ def main(argv=None):
     for row in rows2.values():
         people[row["person"]].append(row)
     stored = {}  # person -> the name stored with them by an earlier run
+    stored_ks = collections.defaultdict(set)  # sid -> its steps stored by an earlier run
     dbfile = os.path.join(a.data, "db", "votes.sqlite")
     if people and os.path.exists(dbfile):
         import sqlite3
         con = sqlite3.connect(f"file:{dbfile}?mode=ro", uri=True)
         for token, name in con.execute("SELECT token, name FROM raters WHERE token LIKE 'static-%'"):
             stored[token] = name
+        for (i,) in con.execute("SELECT a.id FROM assignments a JOIN raters r ON r.id = a.rater "
+                                "WHERE r.token LIKE 'static-%'"):
+            m = re.fullmatch(r"([0-9a-f]{12})-(\d+)", i)
+            if m:
+                stored_ks[m[1]].add(int(m[2]))
         con.close()
     owners = collections.Counter(n for names in names2.values() for n in set(names))
     for person, rows in sorted(people.items()):
@@ -296,7 +302,7 @@ def main(argv=None):
             flags.append("a name also seen on another link")
         missing = []
         for sid in sorted({r["sid"] for r in rows}):
-            g = gaps([r["k"] for r in rows if r["sid"] == sid])
+            g = gaps([r["k"] for r in rows if r["sid"] == sid] + sorted(stored_ks[sid]))
             if g:
                 missing.append(f"{sid}: steps {', '.join(g)}")
         if missing:

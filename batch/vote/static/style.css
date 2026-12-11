@@ -10,6 +10,7 @@
   --err: #c4001d;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; } /* also over .form { display: grid } and the like */
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);

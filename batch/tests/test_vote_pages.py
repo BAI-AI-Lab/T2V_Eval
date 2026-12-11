@@ -338,6 +338,15 @@ def check_runs(root, site, out):
     open(f1, "w").write("\n".join(c["code"] for c in later + rest[:5]) + "\n")
     open(f2, "w").write("\n".join(c["code"] for c in rest) + "\n")
     assert import_codes.main(["--data", root2, f1]) == 0
+    # a later run with only the newer codes of someone: the steps stored by the first run are not "missing"
+    f0 = os.path.join(root2, "c.txt")
+    def k_of(c):
+        return json.loads(base64.urlsafe_b64decode(c[4:] + "=" * (-len(c[4:]) % 4)))["k"]
+
+    # (codes come in order per person: the earlier codes of this one's browser are in the first run too)
+    open(f0, "w").write(next(c["code"] for c in rest[:5] if k_of(c["code"]) > 0) + "\n")
+    said = run_main(["--data", root2, f0, "--dry-run"], 0)
+    assert "codes missing" not in said, said
     early = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
     assert sum(1 for i, v in early.items() if i.startswith("0" * 12) and v is None) == 5, "first votes for now"
     assert import_codes.main(["--data", root2, f2]) == 0
