@@ -337,6 +337,55 @@ def check_one_ordering():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_temporal_and_style():
+    """Temporal sees the stills and then the bursts (a fast camera move between two stills is not a cut), also when
+    motion is not judged; its citations of burst frames resolve to the right video frames and survive a re-judge of
+    another dimension. Physics and structure get the requested style, without the rest of the prompt."""
+    root = tempfile.mkdtemp(prefix="t2v_pairwise_temporal_")
+    os.environ["T2V_RUNS_DIR"] = root
+    real_aligned, real_client = pairwise.aligned, judge.Client
+    try:
+        pairwise.aligned = fake_aligned
+        a, b = make_run(root, "A", 1), make_run(root, "B", 1)
+        cfg = judge_cfg(root)
+        client = ScriptedPairJudge(b_dims={"temporal"})
+        judge.Client = lambda c, log=print: client
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["temporal", "physics"], log=lambda m: None) == 0
+        tq = next(m for t, m in client.calls if " temporal " in t)
+        content = json.dumps(tq[1]["content"])
+        n_burst = pairwise.BURSTS * pairwise.BURST_LEN
+        assert len(re.findall(r"\[Video 1, frame", content)) == 16 + n_burst
+        assert "16 evenly spaced stills (0 to 15), then" in content and f"(16 to {15 + n_burst})" in content
+        assert "not a cut" in tq[-1]["content"]
+        out = pairwise.out_dir(a, b)
+        r = json.load(open(os.path.join(out, "pairs", "t09-0.json")))
+        assert r["frames"]["burst"] and r["dims"]["temporal"]["winner"] == "B"
+        # frame 16 + k of temporal is burst frame k; frame k < 16 is still k
+        idx, labels = pairwise.frames_of(r["frames"], "both")
+        assert len(idx["A"]) == len(labels) == 16 + n_burst
+        assert idx["A"][16 + 5] == r["frames"]["burst"]["indices"]["A"][5] and idx["A"][3] == r["frames"]["even"]["indices"]["A"][3]
+        assert labels[16].startswith("0.0") and pairwise_report.frame_ref(r, "temporal", "A", 20).startswith("帧 20（")
+        entry = ENTRIES["t09"]
+        ok = reply_for(entry, "temporal", "2", [{"video": 1, "frames": [20], "note": "x"},
+                                                {"video": 2, "frames": [21], "note": "y"}], 16 + n_burst)
+        assert pairwise.check_reply(ok, entry, "temporal", 16 + n_burst)["winner"] == "2"
+        # re-judging another dimension keeps temporal and the burst frames it cites
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["structure"], log=lambda m: None) == 0
+        r = json.load(open(os.path.join(out, "pairs", "t09-0.json")))
+        assert r["dims"]["temporal"]["winner"] == "B" and r["frames"]["burst"] and len(r["frames"]["labels_burst"]) == n_burst
+        # the requested style reaches physics and structure; the prompt does not, and an unstylized prompt gets none
+        assert pairwise.dim_items(entry, "camera_style")
+        for dim in ("physics", "structure"):
+            q = pairwise.question(entry, dim, 16)
+            assert "The request asks for a style: The whole video is rendered in a claymation style." in q
+            assert "The request was:" not in q
+        assert "asks for a style" not in pairwise.question(ENTRIES["t03"], "physics", 16)
+        assert "asks for a style" not in pairwise.question(entry, "action", 16)
+    finally:
+        pairwise.aligned, judge.Client = real_aligned, real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_format_hash():
     # the instructions are part of the settings: changing them re-judges instead of mixing old and new replies
     s = pairwise.settings({"model": "m", "frames": 16, "side": 768})
@@ -369,21 +418,25 @@ def check_thumbnails():
         idx = [0, 10, 20, 30, 47]
         sha = judge.file_hash(path)
         r = {"pair": "t01-0", "video_a": "t01-0.mp4", "video_b": "t01-0.mp4", "sha1": {"A": sha, "B": sha},
-             "frames": {"even": {"indices": {"A": idx, "B": idx}}, "burst": None},
+             "frames": {"even": {"indices": {"A": idx, "B": idx}}, "burst": {"indices": {"A": [41, 43], "B": [41, 43]}}},
              "dims": {"visual": {"orderings": [{"observations": [{"video": "A", "frames": [1, 2, 4]},
                                                                  {"video": "B", "frames": [3]}]}, None],
-                                 "items": {}}}}
+                                 "items": {}},
+                      "temporal": {"orderings": [{"observations": [{"video": "A", "frames": [6]}]}, None],
+                                   "items": {}}}}  # temporal frame 6 = burst frame 1 = video frame 43
         paths = pairwise_report.save_frames(root, r, {"a": {"dir": root}, "b": {"dir": root}})
-        assert set(paths) == {("A", "e", 1), ("A", "e", 2), ("A", "e", 4), ("B", "e", 3)}, paths
+        assert set(paths) == {("A", "even", 1), ("A", "even", 2), ("A", "even", 4), ("B", "even", 3),
+                              ("A", "both", 6)}, paths
         for (side, kind, k), rel in paths.items():
-            assert rel.endswith(f"_f{idx[k]}.jpg"), rel
+            want = (idx + [41, 43])[k]
+            assert rel.endswith(f"_f{want}.jpg"), rel
             got = float(np.asarray(Image.open(os.path.join(root, rel)).convert("L")).mean())
-            assert abs(got - 5 * idx[k]) < 6, (side, k, got, 5 * idx[k])
+            assert abs(got - 5 * want) < 6, (side, k, got, 5 * want)
         # a video that is not the file the judge saw gets no thumbnails
         shutil.rmtree(os.path.join(root, "frames"))
         r["sha1"]["A"] = "0" * 16
         paths = pairwise_report.save_frames(root, r, {"a": {"dir": root}, "b": {"dir": root}})
-        assert set(paths) == {("B", "e", 3)}, paths
+        assert set(paths) == {("B", "even", 3)}, paths
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -394,6 +447,7 @@ if __name__ == "__main__":
     check_times()
     check_pipeline()
     check_one_ordering()
+    check_temporal_and_style()
     check_format_hash()
     check_thumbnails()
     print("pairwise: all checks passed")
