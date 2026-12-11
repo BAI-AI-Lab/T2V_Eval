@@ -97,16 +97,16 @@ def labels(votes, min_raters=MIN_RATERS):
 
 
 def consistency(rows, aspect="overall"):
-    """Repeats against the rater's first vote on the same pair (sides swapped): how often the winner is the
-    same, and how often it is the other model."""
+    """Repeats against the rater's first vote on the same pair, sides swapped (a pair seen again on the same sides,
+    e.g. in another browser, is left out): how often the winner is the same, and how often it is the other model."""
     by_id = {r["id"]: r for r in rows}
     same = other = n = 0
     for r in rows:
         if r["repeat_of"] is None or r["status"] != "voted":
             continue
         o = by_id.get(r["repeat_of"])
-        if not o or o["status"] != "voted":
-            continue
+        if not o or o["status"] != "voted" or o["left_model"] == r["left_model"]:
+            continue  # (a pair seen again on the same sides, e.g. from another browser, does not test consistency)
         a = winner(b_side(o[aspect], o["left_model"]))
         b = winner(b_side(r[aspect], r["left_model"]))
         n += 1

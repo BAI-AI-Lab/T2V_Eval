@@ -68,7 +68,7 @@ jobs:
         run: python batch/tests/test_pairwise.py
       - name: Blind vote (blinding, assignment, HTTP layer, export with raters of known preference)
         run: python batch/tests/test_vote.py
-      - name: Static blind vote (site holds no model info, seat plans, page codes round-trip through import and export)
+      - name: Static blind vote (site holds no model info, per-person rounds, page codes round-trip through import and export)
         run: python batch/tests/test_vote_pages.py
       - name: Kling adapter (offline)
         run: python batch/tests/test_kling_adapter.py

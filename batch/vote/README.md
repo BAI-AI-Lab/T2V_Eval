@@ -72,11 +72,17 @@ never leave the server or enter this repo: `data/private/` (which clip is whose,
 ## Static version (GitHub Pages)
 
 When the server's port cannot be reached from outside, `pages.py` builds the same page as a static site. Without a
-server the pairs are fixed in advance: they are split into groups (default 8 groups of 10, half text-to-video and half
-image-to-video, the two samples of a prompt in different groups), and each rater is given a group and a seat number
-(1–6). Each seat sees its group's pairs in its own order, a pair's raters alternate sides, and one pair comes back at
-the end with the sides swapped. At the end, or early, the page shows a result code (`BV1-…`) that the rater sends by
-chat. Progress is kept in the browser, so a reload continues.
+server the plan is fixed in advance and carried by the link: each person gets their own link (`…/#1` to `…/#6`), types
+a name and votes in rounds of 5 pairs (about 3 minutes), as many rounds as they like. The pairs are split into two
+halves (pairs.json's first and last groups; a prompt's two samples in different halves): persons 1–3 go through half A
+first and then B, persons 4–6 the other way round, and the three of a half get the same pairs in the same round, each
+in their own order, with sides alternating. So 8 rounds each (40 pairs) give every pair three raters, and any amount
+less gives about twice as many labelled pairs as each person did. Every second round adds one pair voted before,
+sides swapped; once all pairs are done, pairs come back as repeats only. Answers are sliders with five stops (stored
+as -2..2, as on the server); a slider counts only once touched. At the end of a round the page shows a short result
+code (`BV2-…`) of everything not yet copied, which the rater sends by chat. Progress is kept in the browser, one per
+link number (people sharing a computer keep theirs); a link without its number is refused. A second browser starts
+again at round 1, so its first round brings pairs the person already did (stored as repeats, on the same sides).
 
 ```bash
 venv/bin/python app/batch/vote/pages.py --data /data/hx/pairvote/data --out /data/hx/pairvote/pages   # then push it
@@ -88,22 +94,23 @@ venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <di
 - The site holds the blinded clips, the prompts and, per pair, its two clip names in an order drawn at random.
   Which clip is whose stays in `private/mapping.json`, so the site can be public.
 - `import_codes.py` finds every code in pasted chat text and refuses codes that are cut off or whose two clips do not
-  belong to one pair. A session sent twice counts once (the longer code). Two sessions on the same group and seat, or
-  with the same name, are both kept and listed for a check by hand. Re-importing the same file adds nothing, and a
-  longer code of a session imported later adds only what is new (a row's id is its session, pair and whether it is
-  the repeat).
-- Build into the same `--out` each time. When the groups come out the same (same data, `--groups`, `--seed`), a
-  rebuild keeps the sides and build id already in `pairs.json`, so a text fix leaves saved progress valid. New groups,
-  or `--new-deal`, give a new build id: a page holding progress from the earlier build then offers only that
-  progress's result code and a fresh start, never a resume on other pairs. Don't re-deal once groups are handed out.
-- Nothing stops a rater from using someone else's seat or sending made-up codes: the codes arrive from people you know.
+  belong to one pair. A row's id is its session and step, so codes that overlap, come twice or arrive over several
+  runs are joined without counting anything twice. The rater is the link number (the name is a label; a number seen
+  with another name, now or in an earlier run, is listed): their first vote on a pair, in time order over all their
+  browsers, counts and every later showing is a repeat of it (rows stored by an earlier run are relinked when an
+  earlier vote turns up later). Steps missing between codes are listed per browser, so the rater can be asked for
+  「显示全部」. Static raters get a resume code the server never accepts. Version 1 codes (groups and seats, from the
+  first static page) are still read.
+- Build into the same `--out` each time: when the groups come out the same, a rebuild keeps pairs.json as it is
+  (`--new-deal` draws new sides). Don't re-deal once links are handed out: the halves come from the groups.
+- Nothing stops a rater from using someone else's link or sending made-up codes: the codes arrive from people you know.
 
 Tests: `python batch/tests/test_vote.py` (no videos, no network): blinding of what the page receives, answer checks,
 resume codes, assignment balance, left/right balance per pair, swapped repeats, the HTTP layer (session cookie, clip
 ranges, paths, admin key, rate limit, same-device flag), the two-way interval, `--human-into` refusing a reversed
 comparison, and raters who always prefer one known run, for which the export must name that run on every aspect and
-in every label. `python batch/tests/test_vote_pages.py`: the published site holds nothing that says which clip is
-whose, groups are balanced, every seat's plan (run with node, from the page's own plan.js) has each pair once plus one
-swapped repeat and alternates sides across seats, and codes made by that code come back through import and export as
-the run the simulated raters preferred; cut-off, tampered and twice-sent codes, and a session with skips and a repeat
-imported part-way and then in full, in two runs.
+in every label. `python batch/tests/test_vote_pages.py`: the published site holds nothing that says which clip is whose; each person's
+rounds (run with node, from the page's own plan.js) keep a half's three people on the same pairs, cover every pair,
+alternate sides and bring repeats back swapped; codes made by that code (six people, skips, codes sent every round or
+every few rounds, twice, a second browser) come back through import and export as the run the simulated raters
+preferred, with one rater per person, the same over two import runs as over one; bad codes; version 1 codes.

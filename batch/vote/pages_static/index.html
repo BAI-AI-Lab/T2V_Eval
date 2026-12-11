@@ -25,28 +25,17 @@
 
   <section id="join" class="card" hidden>
     <h1>视频盲评</h1>
-    <p>每次给你看两段视频：两个不同的模型根据<b>同一条提示词</b>生成。左右顺序随机，页面上不显示是哪个模型。看完两段视频后，从四个方面选出哪一边更好。</p>
-    <ul>
-      <li>每组 <span id="perGroup">11</span> 对，大约 10–15 分钟。评完会得到一段<b>结果码</b>，请复制后用微信发给负责人。</li>
-      <li>组号和编号请用负责人发给你的，不要自己换。</li>
-      <li>请独立判断，不要和别人讨论，也不要去查是哪个模型。视频没有声音，只看画面。</li>
-    </ul>
+    <p>每次看两段视频：同一条提示词、两个不同的模型，左右随机。拖动滑块选哪边更好。每轮 5 对，约 3 分钟，评几轮都行。每轮结束把结果码复制发给负责人。</p>
+    <p class="hint">请独立判断，不要和别人讨论，也不要去查是哪个模型。视频没有声音。</p>
     <form id="joinForm" class="form">
       <label>名字
         <input id="name" required maxlength="20" autocomplete="name"></label>
-      <label>组号
-        <select id="group" required></select></label>
-      <label>编号（组内第几位）
-        <select id="seat" required></select></label>
       <button type="submit" class="primary">开始</button>
       <p class="err" id="joinErr" role="alert"></p>
     </form>
     <div id="resumeBox" hidden>
       <p id="resumeText"></p>
-      <div class="row">
-        <button type="button" id="resumeGo" class="primary">继续</button>
-        <button type="button" id="restart">清掉重新开始</button>
-      </div>
+      <button type="button" id="resumeGo" class="primary">继续</button>
     </div>
   </section>
 
@@ -78,7 +67,7 @@
     </div>
 
     <form id="voteForm" class="card">
-      <div id="questions"></div>
+      <div id="questions" class="sliders"></div>
       <label class="reason">理由（可选，一句话，比如「右边的手变形了」）
         <input id="reason" maxlength="300"></label>
       <div class="row actions">
@@ -102,16 +91,22 @@
   </section>
 
   <section id="done" class="card" hidden>
-    <h1 id="doneTitle">评完了，谢谢！</h1>
-    <p>请把下面整段<b>结果码</b>复制后，用微信发给负责人（只发这段就行）：</p>
-    <textarea id="code" readonly rows="6" spellcheck="false"></textarea>
-    <div class="row actions">
-      <button type="button" id="copy" class="primary">复制结果码</button>
-      <span id="copied" class="hint" role="status"></span>
+    <h1 id="doneTitle">本轮完成，谢谢！</h1>
+    <div id="codeBox">
+      <p>把下面整段<b>结果码</b>复制，用微信发给负责人：</p>
+      <textarea id="code" readonly rows="5" spellcheck="false"></textarea>
+      <div class="row actions">
+        <button type="button" id="copy" class="primary">复制结果码</button>
+        <span id="copied" class="hint" role="status"></span>
+      </div>
     </div>
+    <p id="nothing" class="hint" hidden>结果都已经复制过了。</p>
     <p class="hint" id="doneSummary"></p>
-    <p class="hint" id="backBox" hidden><button type="button" id="back">回去接着评</button></p>
-    <p class="hint" id="freshBox" hidden>发出去以后：<button type="button" id="fresh">清掉重新开始</button></p>
+    <div class="row actions">
+      <button type="button" id="more" class="primary">再来一轮</button>
+      <button type="button" id="back" hidden>回去接着评</button>
+    </div>
+    <p class="hint"><button type="button" id="showAll" class="link">结果码丢了？显示全部</button></p>
   </section>
 
   <details class="card guide">
@@ -122,7 +117,7 @@
       <dt>运动与物理</dt><dd>动作是否自然流畅；有没有闪烁、跳变、东西突然出现或消失；是否符合物理（穿模、漂浮、不合理的形变）。</dd>
       <dt>提示词遵循</dt><dd>有没有做到提示词里的内容、动作和镜头运动；图生视频还要看是否忠于输入图片（人物、物体、背景）。</dd>
     </dl>
-    <p>「略好」和「明显好」：差别要仔细找才看得出来选「略好」，一眼就能看出来选「明显好」，分不出高低选「差不多」。两个都不好时，选没那么差的一边。</p>
+    <p>滑块往哪边拉就是哪边更好：差别要仔细找才看得出来选「略好」，一眼就能看出来选「明显好」，分不出高低就点中间「差不多」。两个都不好时，选没那么差的一边。每个滑块都要点一下或拖一下才算答了。</p>
   </details>
 </main>
 </body>
