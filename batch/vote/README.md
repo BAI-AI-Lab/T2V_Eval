@@ -73,34 +73,35 @@ never leave the server or enter this repo: `data/private/` (which clip is whose,
 
 When the server's port cannot be reached from outside, `pages.py` builds the same page as a static site. Without a
 server the plan is fixed in advance and carried by the link: each person gets their own link (`…/#1` to `…/#6`), types
-a name and votes in rounds of 5 pairs (about 3 minutes), as many rounds as they like. The pairs are split into two
-halves (pairs.json's first and last groups; a prompt's two samples in different halves): persons 1–3 go through half A
-first and then B, persons 4–6 the other way round, and the three of a half get the same pairs in the same round, each
-in their own order, with sides alternating. So 8 rounds each (40 pairs) give every pair three raters, and any amount
-less gives about twice as many labelled pairs as each person did. Every second round adds one pair voted before,
-sides swapped; once all pairs are done, pairs come back as repeats only. Answers are sliders with five stops (stored
-as -2..2, as on the server); a slider counts only once touched. At the end of a round the page shows a short result
-code (`BV2-…`) of everything not yet copied, which the rater sends by chat. Progress is kept in the browser, one per
-link number (people sharing a computer keep theirs); a link without its number is refused. A second browser starts
-again at round 1, so its first round brings pairs the person already did (stored as repeats, on the same sides).
+a name and goes through their whole list (about 25–30 minutes, in as many sittings as they like). The pairs are split
+into two halves (pairs.json's first and last groups; a prompt's two samples in different halves): persons 1–3 get
+half A and persons 4–6 half B, each in their own order, with sides alternating across the three. So when the six are
+done every pair has three raters. After every 10 pairs one pair of the 10 before comes back with its sides swapped
+(a consistency check; 3 of the 43 steps with 80 pairs). Answers are sliders with five stops (stored as -2..2, as on
+the server); a slider counts only once touched. At the end the page downloads a result file (txt) of all the steps,
+which the rater sends by chat; 「先下载已评的结果」 gives one part-way, and a box under 「下载不了？」 holds the same
+text to copy (WeChat's own browser cannot save files: the page asks to open the link in a browser). Progress is kept
+in the browser, one per link number (people sharing a computer keep theirs); a link without its number is refused. A
+second browser starts the list again, so it brings pairs the person already did (stored as repeats, on the same
+sides).
 
 ```bash
 venv/bin/python app/batch/vote/pages.py --data /data/hx/pairvote/data --out /data/hx/pairvote/pages   # then push it
-sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data chat.txt --dry-run
-sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data chat.txt
+sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data results/*.txt --dry-run
+sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data /data/hx/pairvote/data results/*.txt
 venv/bin/python app/batch/vote/export.py --data /data/hx/pairvote/data --out <dir>
 ```
 
 - The site holds the blinded clips, the prompts and, per pair, its two clip names in an order drawn at random.
   Which clip is whose stays in `private/mapping.json`, so the site can be public.
-- `import_codes.py` finds every code in pasted chat text and refuses codes that are cut off or whose two clips do not
-  belong to one pair. A row's id is its session and step, so codes that overlap, come twice or arrive over several
-  runs are joined without counting anything twice. The rater is the link number (the name is a label; a number seen
-  with another name, now or in an earlier run, is listed): their first vote on a pair, in time order over all their
-  browsers, counts and every later showing is a repeat of it (rows stored by an earlier run are relinked when an
-  earlier vote turns up later). Steps missing between codes are listed per browser, so the rater can be asked for
-  「显示全部」. Static raters get a resume code the server never accepts. Version 1 codes (groups and seats, from the
-  first static page) are still read.
+- `import_codes.py` reads the result files as received, or pasted chat text holding them (tabs turned into spaces
+  are fine; lines that lost their shape are passed over and the steps missing listed), and refuses steps whose two
+  clips do not belong to one pair. A row's id is its session and step, so files that overlap (part-way, then whole),
+  come twice or arrive over several runs are joined without counting anything twice. The rater is the link number
+  (the name is a label; a number seen with another name, now or in an earlier run, is listed): their first vote on a
+  pair, in time order over all their browsers, counts and every later showing is a repeat of it (rows stored by an
+  earlier run are relinked when an earlier vote turns up later). Static raters get a resume code the server never
+  accepts. Result codes of the earlier static pages (`BV2-`, `BV1-`) are still read.
 - Build into the same `--out` each time: when the groups come out the same, a rebuild keeps pairs.json as it is
   (`--new-deal` draws new sides). Don't re-deal once links are handed out: the halves come from the groups.
 - Nothing stops a rater from using someone else's link or sending made-up codes: the codes arrive from people you know.
@@ -110,7 +111,9 @@ resume codes, assignment balance, left/right balance per pair, swapped repeats, 
 ranges, paths, admin key, rate limit, same-device flag), the two-way interval, `--human-into` refusing a reversed
 comparison, and raters who always prefer one known run, for which the export must name that run on every aspect and
 in every label. `python batch/tests/test_vote_pages.py`: the published site holds nothing that says which clip is whose; each person's
-rounds (run with node, from the page's own plan.js) keep a half's three people on the same pairs, cover every pair,
-alternate sides and bring repeats back swapped; codes made by that code (six people, skips, codes sent every round or
-every few rounds, twice, a second browser) come back through import and export as the run the simulated raters
-preferred, with one rater per person, the same over two import runs as over one; bad codes; version 1 codes.
+list (run with node, from the page's own plan.js) gives a half's three people the same pairs, every pair three raters,
+alternating sides, and repeats swapped and well after their pair; result files made by that code (six people, skips,
+a part-way file, a second browser, one pasted into a chat with the tabs gone, BOM and CRLF, a reason with tabs, line
+breaks and emoji) come back through import and export as the run the simulated raters preferred, with one rater per
+person, the same over two import runs as over one; missing lines are listed but stored steps are not; bad files;
+version 2 and 1 codes.
