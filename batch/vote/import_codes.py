@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Load result codes of the static vote page (pages.py) into the vote database, so export.py reports on them.
 
-A code is "BV1-" + base64url(JSON): the rater's session id, name, group, seat, and per pair answered the two clip
-names as shown (left, right), the four answers as seen (-2 left much better .. 2 right much better), seconds, reason,
-whether it was the group's repeat; skipped pairs likewise. The clip names say, through the private mapping, which pair
-it was and which run was on the left; a code whose two clips are not the two clips of one pair is refused.
+A code (version 2, "BV2-" + base64url(JSON)) holds the session id, the person's link number and name, and the steps
+from step k on: per pair the two clip names as shown (left, right), when it was shown, seconds, the four answers as
+seen (-2 left much better .. 2 right much better) and a reason; skipped pairs likewise. The clip names say, through
+the private mapping, which pair it was and which run was on the left; a code whose two clips are not the two clips of
+one pair is refused. A row's id is its session and step, so codes may overlap or come twice: they are joined, never
+counted twice, in one run or over several.
 
-Paste whatever was received (chat messages included) into text files; every code in them is found. A session counts
-once: when the same session id comes again (the rater sent a code, went on, sent another), the longer code wins.
-Two sessions with the same group and seat, or the same name, are both kept and listed, to be checked by hand.
+The rater is the person (link number + name), not the browser: a person's first vote on a pair, in time order over
+all their sessions and devices, counts; every later showing of that pair to them is a repeat of it (for consistency).
+Version 1 codes (groups and seats) are still read as before: one session, the longest code of it.
+
+Paste whatever was received (chat messages included) into text files; every code in them is found.
 
 Run on the server as the service user (the database belongs to it):
   sudo -u pairvote venv/bin/python app/batch/vote/import_codes.py --data DIR codes.txt [more.txt ...] [--dry-run]
@@ -26,7 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tally  # noqa: E402
 
-CODE = re.compile(r"BV1-[A-Za-z0-9_-]{20,}")
+CODE = re.compile(r"BV[12]-[A-Za-z0-9_-]{20,}")
 SKIPS = {"play", "unclear", "other"}
 
 
@@ -34,14 +38,16 @@ class Bad(ValueError):
     pass
 
 
-def decode(code):
+def decode(code, version=1):
     raw = code[4:]
     try:
         body = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8"))
     except (ValueError, UnicodeDecodeError, RecursionError) as e:
         raise Bad(f"not readable ({e.__class__.__name__}); cut off when copied?") from None
-    if not isinstance(body, dict) or body.get("v") != 1:
+    if not isinstance(body, dict) or body.get("v") != version or code[2] != str(version):
         raise Bad("unknown format")
+    if version == 2:
+        return check_v2(body)
     for k in ("sid", "name", "g", "s", "t0", "votes", "skips"):
         if k not in body:
             raise Bad(f"missing {k}")
@@ -54,6 +60,93 @@ def decode(code):
     if not isinstance(body["votes"], list) or not isinstance(body["skips"], list):
         raise Bad("bad entries")
     return body
+
+
+def check_v2(body):
+    for k in ("sid", "p", "name", "t0", "k", "e"):
+        if k not in body:
+            raise Bad(f"missing {k}")
+    if not isinstance(body["sid"], str) or not re.fullmatch(r"[0-9a-f]{12}", body["sid"]):
+        raise Bad("bad session id")
+    if type(body["t0"]) not in (int, float) or not 1e12 <= body["t0"] <= 1e14:
+        raise Bad("bad start time")
+    if type(body["p"]) is not int or not 0 <= body["p"] <= 99:
+        raise Bad("bad link number")
+    if type(body["k"]) is not int or not 0 <= body["k"] < 100000:
+        raise Bad("bad first step")
+    if not isinstance(body["e"], list) or len(body["e"]) > 1000:
+        raise Bad("bad entries")
+    return body
+
+
+def clean(text, n):
+    return "".join(c for c in str(text or "") if c.isprintable()).strip()[:n]
+
+
+def parse_v2(code, by_clip):
+    """(session info, [rows]) for one version-2 code; raises Bad on anything inconsistent. repeat_of is left to
+    link_repeats, over all of the person's rows."""
+    b = decode(code, 2)
+    t0 = b["t0"] / 1000
+    rows = []
+    for j, x in enumerate(b["e"]):
+        k = b["k"] + j
+        if not isinstance(x, list) or len(x) not in (5, 10):
+            raise Bad(f"step {k}: not an entry")
+        left, right = by_clip.get(f"{x[0]}.mp4"), by_clip.get(f"{x[1]}.mp4")
+        if not left or not right or left[0]["pair_id"] != right[0]["pair_id"] or left[1] == right[1]:
+            raise Bad(f"step {k}: clips {x[0]} / {x[1]} are not the two clips of one pair")
+        at = x[2]
+        if type(at) not in (int, float) or not 0 <= at < 1e8:
+            raise Bad(f"step {k}: bad time")
+        row = {"id": f"{b['sid']}-{k:04d}", "pair_id": left[0]["pair_id"], "left_model": left[1],
+               "created": t0 + at, "repeat_of": None}
+        if len(x) == 10:
+            sec, a, why = x[3], x[4:8], x[9]
+            if any(type(v) is not int or not -2 <= v <= 2 for v in a):
+                raise Bad(f"step {k}: answers {a}")
+            sec = sec if type(sec) in (int, float) and 0 <= sec < 86400 else 0
+            row.update(zip(tally.ASPECTS, a), status="voted", finished=t0 + at + sec, reason=clean(why, 300))
+        else:
+            if x[4] not in SKIPS:
+                raise Bad(f"step {k}: skip reason {x[4]!r}")
+            row.update(status="skipped", finished=t0 + at, skip_reason=x[4])
+        rows.append(row)
+    info = {"sid": b["sid"], "p": b["p"], "name": clean(b["name"], 20), "t0": t0}
+    return info, rows
+
+
+def link_repeats(rows):
+    """{row id: repeat_of} for all rows of one person: their first vote on a pair (in time order) counts, every
+    later row on that pair is a repeat of it; rows on a pair before any vote on it (skips) stand alone."""
+    first, out = {}, {}
+    for r in sorted(rows, key=lambda r: (r["created"], r["id"])):
+        out[r["id"]] = first.get(r["pair_id"])
+        if out[r["id"]] is None and r["status"] == "voted":
+            first[r["pair_id"]] = r["id"]
+    return out
+
+
+COLS = ["id", "rater", "pair_id", "left_model", "repeat_of", "created", "status", "finished", *tally.ASPECTS,
+        "reason", "skip_reason", "ended_left", "ended_right", "viewport_w", "viewport_h"]
+
+
+def insert(store, rater, row, repeat_of):
+    vals = [row["id"], rater, row["pair_id"], row["left_model"], repeat_of, row["created"], row["status"],
+            row["finished"], *(row.get(k) for k in tally.ASPECTS), row.get("reason"), row.get("skip_reason"),
+            int(row["status"] == "voted"), int(row["status"] == "voted"), row.get("viewport_w"), row.get("viewport_h")]
+    return store.db.execute(f"INSERT OR IGNORE INTO assignments ({', '.join(COLS)}) "
+                            f"VALUES ({', '.join('?' * len(COLS))})", vals).rowcount
+
+
+def rater_id(store, token, name, created):
+    r = store.q1("SELECT id FROM raters WHERE token = ?", token)
+    if not r:
+        resume = hashlib.sha256(token.encode()).hexdigest()[:8].upper()
+        store.db.execute("INSERT INTO raters (token, resume, name, created) VALUES (?, ?, ?, ?)",
+                         (token, resume, name, created))
+        r = store.q1("SELECT id FROM raters WHERE token = ?", token)
+    return r["id"]
 
 
 def parse(code, by_clip):
@@ -109,11 +202,12 @@ def main(argv=None):
     mapping = json.load(open(os.path.join(a.data, "private", "mapping.json"), encoding="utf-8"))
     by_clip = {c: (p, side) for p in mapping["pairs"] for side, c in p["clips"].items()}
 
-    sessions, bad = {}, []
+    sessions, bad = {}, []  # version 1: sid -> (info, rows)
+    rows2, owner, codes2 = {}, {}, collections.Counter()  # version 2: id -> row, sid -> person, person -> codes
     for f in a.files:
         for code in CODE.findall(open(f, encoding="utf-8", errors="replace").read()):
             try:
-                info, rows = parse(code, by_clip)
+                info, rows = (parse if code.startswith("BV1-") else parse_v2)(code, by_clip)
             except Bad as e:
                 bad.append((f, code[:24] + "…", str(e)))
                 continue
@@ -121,11 +215,23 @@ def main(argv=None):
                 # a hand-edited code of the right shape
                 bad.append((f, code[:24] + "…", f"malformed ({e.__class__.__name__})"))
                 continue
-            old = sessions.get(info["sid"])
-            if not old or len(rows) > len(old[1]):
-                sessions[info["sid"]] = (info, rows)
+            if code.startswith("BV1-"):
+                old = sessions.get(info["sid"])
+                if not old or len(rows) > len(old[1]):
+                    sessions[info["sid"]] = (info, rows)
+                continue
+            person = (info["p"], info["name"])
+            if owner.setdefault(info["sid"], (person, info["t0"]))[0] != person:
+                bad.append((f, code[:24] + "…", "session already seen under another link number or name"))
+                continue
+            codes2[person] += 1
+            for row in rows:
+                old = rows2.setdefault(row["id"], {**row, "person": person})
+                if any(old.get(k) != row.get(k) for k in row):
+                    bad.append((f, code[:24] + "…", f"step {row['id']} differs from an earlier copy (kept that)"))
     for f, c, why in bad:
         print(f"refused {c} in {f}: {why}")
+
     seats = collections.Counter((i["g"], i["s"]) for i, _ in sessions.values())
     names = collections.Counter(i["name"] for i, _ in sessions.values())
     for info, rows in sorted(sessions.values(), key=lambda x: (x[0]["g"], x[0]["s"], x[0]["name"])):
@@ -138,7 +244,26 @@ def main(argv=None):
         print(f"group {info['g']} seat {info['s']} {info['name']}: {voted} votes, "
               f"{sum(r['status'] == 'skipped' for r in rows)} skipped, {sum(bool(r['repeat_of']) for r in rows)} "
               f"repeats, of {info['n']}" + (f"  !! {'; '.join(flags)}" if flags else ""))
-    if a.dry_run or not sessions:
+
+    people = collections.defaultdict(list)
+    for row in rows2.values():
+        people[row["person"]].append(row)
+    by_name, by_link = collections.Counter(n for _, n in people), collections.Counter(p for p, _ in people if p)
+    for (p, name), rows in sorted(people.items()):
+        links = link_repeats(rows)
+        flags = []
+        if by_name[name] > 1:
+            flags.append("same name under another link number")
+        if p and by_link[p] > 1:
+            flags.append(f"link #{p} used under another name too")
+        n_sessions = len({sid for sid, (who, _) in owner.items() if who == (p, name)})
+        print(f"#{p or '-'} {name}: {sum(r['status'] == 'voted' and not links[r['id']] for r in rows)} votes, "
+              f"{sum(bool(links[r['id']]) for r in rows)} repeats, "
+              f"{sum(r['status'] == 'skipped' and not links[r['id']] for r in rows)} skipped, from "
+              f"{codes2[(p, name)]} codes, {n_sessions} browser(s) (this import alone)"
+              + (f"  !! {'; '.join(flags)}" if flags else ""))
+
+    if a.dry_run or not (sessions or people):
         print("dry run: nothing written" if a.dry_run else "no codes found")
         return 1 if bad else 0
 
@@ -147,24 +272,32 @@ def main(argv=None):
     store = server.Store(a.data)
     added = 0
     for info, rows in sessions.values():
-        token = "static-" + info["sid"]
-        r = store.q1("SELECT id FROM raters WHERE token = ?", token)
-        if not r:
-            resume = hashlib.sha256(token.encode()).hexdigest()[:8].upper()
-            store.db.execute("INSERT INTO raters (token, resume, name, created) VALUES (?, ?, ?, ?)",
-                             (token, resume, f"{info['name']}（{info['g']}-{info['s']}）", info["t0"]))
-            r = store.q1("SELECT id FROM raters WHERE token = ?", token)
+        rid = rater_id(store, "static-" + info["sid"], f"{info['name']}（{info['g']}-{info['s']}）", info["t0"])
         for row in rows:
-            cols = ["id", "rater", "pair_id", "left_model", "repeat_of", "created", "status", "finished",
-                    *tally.ASPECTS, "reason", "skip_reason", "ended_left", "ended_right", "viewport_w", "viewport_h"]
-            vals = [row["id"], r["id"], row["pair_id"], row["left_model"], row["repeat_of"], row["created"],
-                    row["status"], row["finished"], *(row.get(k) for k in tally.ASPECTS), row.get("reason"),
-                    row.get("skip_reason"), int(row["status"] == "voted"), int(row["status"] == "voted"),
-                    row.get("viewport_w"), row.get("viewport_h")]
-            cur = store.db.execute(f"INSERT OR IGNORE INTO assignments ({', '.join(cols)}) "
-                                   f"VALUES ({', '.join('?' * len(cols))})", vals)
-            added += cur.rowcount
-    print(f"{len(sessions)} sessions, {added} new rows written to {a.data}/db/votes.sqlite")
+            added += insert(store, rid, row, row["repeat_of"])
+    relinked = 0
+    for (p, name), rows in people.items():
+        t0 = min(t for who, t in owner.values() if who == (p, name))
+        rid = rater_id(store, f"static-p{p}:{name}", f"{name}（{p}号）" if p else name, t0)
+        store.db.execute("BEGIN")
+        have = {r["id"]: dict(r) for r in store.db.execute(
+            "SELECT id, rater, pair_id, status, created, repeat_of FROM assignments WHERE rater = ? OR id IN "
+            f"({', '.join('?' * len(rows))})", (rid, *(r["id"] for r in rows))).fetchall()}
+        foreign = [i for i, r in have.items() if r["rater"] != rid]
+        if foreign:
+            print(f"!! #{p} {name}: {len(foreign)} steps are stored under another rater already; left as they are")
+        union = [r for r in have.values() if r["rater"] == rid] + [r for r in rows if r["id"] not in have]
+        links = link_repeats(union)
+        for row in rows:
+            if row["id"] not in have:
+                added += insert(store, rid, row, links[row["id"]])
+        for i, r in have.items():
+            if r["rater"] == rid and r["repeat_of"] != links[i]:
+                store.db.execute("UPDATE assignments SET repeat_of = ? WHERE id = ?", (links[i], i))
+                relinked += 1
+        store.db.execute("COMMIT")
+    print(f"{len(sessions)} v1 sessions, {len(people)} people: {added} new rows"
+          + (f", {relinked} earlier rows relinked" if relinked else "") + f" written to {a.data}/db/votes.sqlite")
     return 1 if bad else 0
 
 

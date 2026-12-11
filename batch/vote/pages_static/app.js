@@ -1,6 +1,6 @@
 "use strict";
-// Static blind vote (pages.py): no server; plan.js holds the order, sides and result code. The rater's group and seat fix which pairs they see, in which order and
-// on which side; the answers become a result code that the rater sends back by chat (import_codes.py reads it).
+// Static blind vote (pages.py): no server. plan.js decides which pairs come in which round and on which side; the
+// answers become a short result code per round that the rater sends by chat (import_codes.py reads it).
 // The page only knows clip file names; which clip is whose is not part of the site.
 
 const ASPECTS = [
@@ -9,16 +9,17 @@ const ASPECTS = [
   ["motion", "运动与物理", "动作自然、无闪烁跳变、符合物理"],
   ["prompt", "提示词遵循", "内容、动作、镜头是否照做；图生视频看是否忠于输入图"],
 ];
-const SCALE = [[-2, "左明显好"], [-1, "左略好"], [0, "差不多"], [1, "右略好"], [2, "右明显好"]];
+const SCALE = ["左明显好", "左略好", "差不多", "右略好", "右明显好"]; // slider -2 .. 2
 const WATCHED = 0.85; // share of a clip that must have played before it counts as seen
-const SEATS = 6;
-const KEY = "blind-vote-v1";
+const SUGGESTED = 40; // pairs per person for every pair to get three raters
+const KEY = "blind-vote-v2";
 
 const $ = (id) => document.getElementById(id);
 let DATA = null;
-let S = null; // {v, sid, name, g, s, t0, build, pos, votes: [], skips: []}
-let steps = [];
+let S = null; // {v, sid, p, name, t0, round, cur: [steps], pos, entries: [], sent}
+let P = 0; // the person number of this link (#1, #2, ...), 0 without one
 let seen = { l: false, r: false };
+let touched = {};
 let shownAt = 0;
 let storeOk = true;
 
@@ -32,59 +33,68 @@ function clearSaved() {
   try { localStorage.removeItem(KEY); } catch (e) { /* nothing saved */ }
 }
 
-const short = (path) => path.replace(/^c\//, "").replace(/\.mp4$/, "");
-
-function sides(step) {
-  const it = DATA.groups[S.g - 1][step.i];
-  return { it, left: it.clips[step.flip], right: it.clips[1 - step.flip] };
-}
-
 function show(id) {
   for (const s of ["join", "task", "done"]) $(s).hidden = s !== id;
   $("noStore").hidden = storeOk;
+  window.scrollTo(0, 0);
 }
+
+const voted = () => S.entries.filter((e) => e.a).length;
 
 function setProgress() {
   if (!S) { $("prog").textContent = ""; return; }
-  const k = Math.min(S.pos + 1, steps.length);
-  $("prog").textContent = `${S.name} · 第 ${S.g} 组 ${S.s} 号 · 第 ${k}/${steps.length} 对`;
+  const inRound = S.cur.length ? ` · 本轮 ${Math.min(S.pos + 1, S.cur.length)}/${S.cur.length}` : "";
+  $("prog").textContent = `${S.name} · 第 ${S.round + 1} 轮${inRound} · 已评 ${voted()} 对`;
 }
 
-function buildQuestions() {
+function buildSliders() {
   const box = $("questions");
   for (const [k, name, hint] of ASPECTS) {
-    const fs = document.createElement("fieldset");
-    fs.className = "q";
-    const lg = document.createElement("legend");
+    const row = document.createElement("div");
+    row.className = "sl";
+    const head = document.createElement("div");
+    head.className = "sl-head";
     const b = document.createElement("b");
     b.textContent = name;
     const h = document.createElement("span");
     h.className = "hint";
     h.textContent = hint;
-    lg.append(b, h);
-    const opts = document.createElement("div");
-    opts.className = "opts";
-    for (const [v, label] of SCALE) {
-      const id = `${k}_${v}`;
-      const inp = document.createElement("input");
-      Object.assign(inp, { type: "radio", name: k, value: String(v), id });
-      const lab = document.createElement("label");
-      lab.htmlFor = id;
-      lab.textContent = label;
-      if (v === 0) lab.className = "mid";
-      opts.append(inp, lab);
+    const val = document.createElement("span");
+    val.className = "sl-val";
+    val.id = `v_${k}`;
+    head.append(b, h, val);
+    const inp = document.createElement("input");
+    Object.assign(inp, { type: "range", min: "-2", max: "2", step: "1", value: "0", id: `s_${k}` });
+    inp.setAttribute("aria-label", name);
+    const ticks = document.createElement("div");
+    ticks.className = "sl-ticks";
+    for (const t of SCALE) {
+      const s = document.createElement("span");
+      s.textContent = t;
+      ticks.append(s);
     }
-    fs.append(lg, opts);
-    box.append(fs);
+    // a thumb resting in the middle is not an answer: each slider counts once pressed, dragged or keyed, even when
+    // that leaves it in the middle (which fires no input event)
+    const touch = () => {
+      touched[k] = true;
+      inp.classList.remove("unset");
+      val.textContent = SCALE[Number(inp.value) + 2];
+      update();
+    };
+    for (const ev of ["pointerdown", "pointerup", "input", "change", "keydown"]) inp.addEventListener(ev, touch);
+    row.append(head, inp, ticks);
+    box.append(row);
   }
-  box.addEventListener("change", update);
 }
 
-function answers() {
-  return ASPECTS.map(([k]) => {
-    const c = document.querySelector(`input[name="${k}"]:checked`);
-    return c ? Number(c.value) : null;
-  });
+function resetSliders() {
+  touched = {};
+  for (const [k] of ASPECTS) {
+    const inp = $(`s_${k}`);
+    inp.value = "0";
+    inp.classList.add("unset");
+    $(`v_${k}`).textContent = "";
+  }
 }
 
 function playedShare(v) {
@@ -106,11 +116,10 @@ function checkSeen(side) {
 }
 
 function update() {
-  const a = answers();
-  const missing = ASPECTS.filter((_, i) => a[i] === null).map(([, name]) => name);
+  const missing = ASPECTS.filter(([k]) => !touched[k]).map(([, name]) => name);
   const need = [];
   if (!seen.l || !seen.r) need.push("看完两个视频");
-  if (missing.length) need.push(`回答：${missing.join("、")}`);
+  if (missing.length) need.push(`拖动：${missing.join("、")}`);
   $("need").textContent = need.length ? `还需要${need.join("；")}` : "";
   $("submit").disabled = need.length > 0;
 }
@@ -122,14 +131,25 @@ function playBoth() {
   }
 }
 
+function sides(step) {
+  const it = DATA.items[step.i];
+  return { it, left: it.clips[step.flip], right: it.clips[1 - step.flip] };
+}
+
+function newRound() {
+  S.cur = buildRound(DATA.groups, S, mulberry32(seedOf(`${S.sid}:${S.round}`)));
+  S.pos = 0;
+  save();
+}
+
 function go() {
+  if (!S.cur.length || S.pos >= S.cur.length) { roundDone(false); return; }
   setProgress();
-  if (S.pos >= steps.length) { finish(false); return; }
-  const { it, left, right } = sides(steps[S.pos]);
+  const { it, left, right } = sides(S.cur[S.pos]);
   seen = { l: false, r: false };
   $("voteForm").reset();
-  if ($("skipBox")) $("skipBox").open = false; // (an index.html cached from before has none)
-  $("voteErr").textContent = "";
+  resetSliders();
+  $("skipBox").open = false;
   for (const c of [$("sl"), $("sr")]) {
     c.textContent = "还没看完";
     c.classList.remove("ok");
@@ -155,49 +175,63 @@ function go() {
   shownAt = Date.now();
   update();
   show("task");
-  window.scrollTo(0, 0);
 }
 
-
-function finish(early, stale) {
-  setProgress();
-  const left = steps.length - S.pos;
-  $("doneTitle").textContent = stale ? "上次的结果码" : left > 0 ? "结果码（还没评完）" : "评完了，谢谢！";
-  $("code").value = resultCode(S, S.n || steps.length);
-  $("copied").textContent = "";
-  $("doneSummary").textContent = `${S.name} · 第 ${S.g} 组 ${S.s} 号 · 已评 ${S.votes.length} 对` +
-    (S.skips.length ? `，跳过 ${S.skips.length} 对` : "") + (left > 0 ? `，还剩 ${left} 对` : "");
-  $("backBox").hidden = !(early && left > 0);
-  if ($("freshBox")) $("freshBox").hidden = !stale;
-  show("done");
-  window.scrollTo(0, 0);
-}
-
-function start(name, g, s) {
-  const id = new Uint8Array(6);
-  crypto.getRandomValues(id);
-  S = { v: 1, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), name, g, s, t0: Date.now(),
-    build: DATA.build, pos: 0, votes: [], skips: [] };
-  steps = plan(DATA.groups[g - 1].length, g, s);
-  S.n = steps.length;
+function record(extra) {
+  const step = S.cur[S.pos];
+  const { left, right } = sides(step);
+  S.entries.push({ l: short(left), r: short(right), at: Math.round((shownAt - S.t0) / 1000), rep: step.rep,
+    ...extra });
+  S.pos++;
   save();
   go();
 }
 
+function showCode(from) {
+  const pending = S.entries.length - from;
+  $("codeBox").hidden = pending === 0;
+  $("nothing").hidden = pending > 0;
+  $("code").value = pending ? resultCode(S, from) : "";
+  $("copied").textContent = "";
+}
+
+// Round finished (or the rater stopped early): the code of everything not copied yet, and the next round.
+function roundDone(early) {
+  setProgress();
+  const left = S.cur.length - S.pos;
+  $("doneTitle").textContent = left > 0 ? "先生成结果码" : `第 ${S.round + 1} 轮完成，谢谢！`;
+  const n = voted();
+  $("doneSummary").textContent = `${S.name} · 已评 ${n} 对` +
+    (n < SUGGESTED ? `（建议评满 ${SUGGESTED} 对，每轮约 3 分钟）` : "，已经评满建议的数量，非常感谢！");
+  showCode(S.sent || 0);
+  $("back").hidden = !(early && left > 0);
+  $("more").hidden = left > 0;
+  show("done");
+}
+
+function start(name) {
+  const id = new Uint8Array(6);
+  crypto.getRandomValues(id);
+  S = { v: 2, sid: [...id].map((b) => b.toString(16).padStart(2, "0")).join(""), p: P, name, t0: Date.now(),
+    round: 0, cur: [], pos: 0, entries: [], sent: 0 };
+  newRound();
+  go();
+}
+
 async function main() {
-  buildQuestions();
+  buildSliders();
   if (window.innerWidth < 760) $("narrow").hidden = false;
+  const m = /^#(\d{1,2})$/.exec(location.hash);
+  P = m ? Number(m[1]) : 0;
   try {
     const r = await fetch("pairs.json", { cache: "no-cache" });
     DATA = await r.json();
+    DATA.items = DATA.groups.flat();
   } catch (e) {
     show("join");
     $("joinErr").textContent = "题目没有加载出来，请刷新页面重试";
     return;
   }
-  for (let g = 1; g <= DATA.groups.length; g++) $("group").append(new Option(`第 ${g} 组`, String(g)));
-  if ($("perGroup")) $("perGroup").textContent = String(plan(DATA.groups[0].length, 1, 1).length);
-  for (let s = 1; s <= SEATS; s++) $("seat").append(new Option(`${s} 号`, String(s)));
 
   for (const [side, v] of [["l", $("vl")], ["r", $("vr")]]) {
     v.addEventListener("timeupdate", () => checkSeen(side));
@@ -212,76 +246,80 @@ async function main() {
     ev.preventDefault();
     const name = $("name").value.trim();
     if (!name) { $("joinErr").textContent = "请填名字"; return; }
-    start(name, Number($("group").value), Number($("seat").value));
+    start(name);
   });
 
   $("voteForm").addEventListener("submit", (ev) => {
     ev.preventDefault();
     if ($("submit").disabled || !S) return;
-    const step = steps[S.pos];
-    const { left, right } = sides(step);
-    S.votes.push({ l: short(left), r: short(right), a: answers(), sec: Math.round((Date.now() - shownAt) / 1000),
-      why: $("reason").value.trim().slice(0, 300), rep: step.rep, vw: window.innerWidth, vh: window.innerHeight });
-    S.pos++;
-    save();
-    go();
+    record({ sec: Math.round((Date.now() - shownAt) / 1000),
+      a: ASPECTS.map(([k]) => Number($(`s_${k}`).value)), why: $("reason").value.trim().slice(0, 300) });
   });
 
   $("skip").addEventListener("click", () => {
     if (!S || Date.now() - shownAt < 1000) return; // a double click must not skip the next pair unseen
-    const step = steps[S.pos];
-    const { left, right } = sides(step);
-    S.skips.push({ l: short(left), r: short(right), why: $("skipWhy").value, rep: step.rep });
-    S.pos++;
-    save();
-    go();
+    record({ skip: $("skipWhy").value });
   });
 
-  $("finishEarly").addEventListener("click", () => finish(true));
-  if ($("fresh")) $("fresh").addEventListener("click", () => {
-    if (!confirm("结果码已经发出去了吗？清掉以后就找不回来了。")) return;
-    clearSaved();
-    location.reload();
-  });
+  $("finishEarly").addEventListener("click", () => roundDone(true));
   $("back").addEventListener("click", go);
+  $("more").addEventListener("click", () => {
+    S.round++;
+    newRound();
+    go();
+  });
+  $("showAll").addEventListener("click", () => {
+    showCode(0);
+    $("copied").textContent = "这是全部记录的结果码（包括发过的，重复发没关系）";
+  });
   $("copy").addEventListener("click", async () => {
     const code = $("code").value;
+    const upTo = S.entries.length;
+    let ok = false;
     try {
       await navigator.clipboard.writeText(code);
-      $("copied").textContent = "已复制，去微信粘贴发送";
+      ok = true;
     } catch (e) {
       $("code").focus();
       $("code").select();
-      const ok = document.execCommand && document.execCommand("copy");
-      $("copied").textContent = ok ? "已复制，去微信粘贴发送" : "自动复制失败：结果码已选中，请手动复制";
+      ok = !!(document.execCommand && document.execCommand("copy"));
     }
+    if (ok) {
+      S.sent = Math.max(S.sent || 0, upTo); // the next code starts after what was copied
+      save();
+    }
+    $("copied").textContent = ok ? "已复制，去微信粘贴发送" : "自动复制失败：结果码已选中，请手动复制";
+  });
+  window.addEventListener("storage", (ev) => {
+    if (ev.key === KEY) location.reload(); // the page is open in another tab too: follow the newest state
   });
 
   const old = loadSaved();
-  const stale = old && old.v === 1 && old.build !== DATA.build;
-  if (old && old.v === 1 && (stale || DATA.groups[old.g - 1])) {
+  if (old && old.v === 2 && old.p !== P) {
+    // this browser was used with another person's link: its code first, then a fresh start for this link
     S = old;
-    if (stale) {
-      // the site was rebuilt since: the saved progress belongs to other groups or sides, so it is sent as it is
-      steps = new Array(S.pos);
-      $("resumeText").textContent = `题目已经更新。上次的进度（${S.name}，第 ${S.g} 组 ${S.s} 号，已评 ${S.pos} 对）` +
-        "请先生成结果码发给负责人，再清掉重新开始。";
-      $("resumeGo").textContent = "生成上次的结果码";
-      $("resumeGo").addEventListener("click", () => finish(false, true));
-    } else {
-      steps = plan(DATA.groups[S.g - 1].length, S.g, S.s);
-      $("resumeText").textContent = `上次的进度：${S.name}，第 ${S.g} 组 ${S.s} 号，已评 ${S.votes.length + S.skips.length}/${steps.length} 对。`;
-      $("resumeGo").addEventListener("click", go);
-    }
+    $("switchText").textContent = `这个浏览器上次用的是${old.p ? ` ${old.p} 号` : "不带号"}的链接（${old.name}）。` +
+      "先把下面的结果码发给负责人，再点“换成这个链接”。";
+    $("switchBox").hidden = false;
+    $("switchGo").addEventListener("click", () => {
+      if (!confirm("结果码已经发出去了吗？换了以后就找不回来了。")) return;
+      clearSaved();
+      location.reload();
+    });
+    showCode(0);
+    $("doneTitle").textContent = "上次的结果码";
+    $("doneSummary").textContent = `${old.name} · 已评 ${voted()} 对`;
+    $("back").hidden = true;
+    $("more").hidden = true;
+    show("done");
+    return;
+  }
+  if (old && old.v === 2) {
+    S = old;
+    $("resumeText").textContent = `${S.name}，欢迎回来：已评 ${voted()} 对。`;
     $("resumeBox").hidden = false;
     $("joinForm").hidden = true;
-    $("restart").addEventListener("click", () => {
-      if (!confirm("清掉上次的进度重新开始？没发出去的结果会丢失。")) return;
-      clearSaved();
-      S = null;
-      $("resumeBox").hidden = true;
-      $("joinForm").hidden = false;
-    });
+    $("resumeGo").addEventListener("click", go);
   }
   show("join");
 }

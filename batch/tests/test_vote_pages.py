@@ -1,8 +1,9 @@
 """Checks for the static vote (batch/vote/pages.py, pages_static/plan.js, import_codes.py): the published site holds
-nothing that says which clip is whose, groups are balanced, every seat sees its group's pairs once plus one swapped
-repeat, a pair's raters alternate sides, and result codes made by the page's own code (node) come back through
-import_codes.py and export.py as the run the simulated raters preferred. Codes that are cut off, tampered with or sent
-twice are handled. No videos, no network; the node part is skipped (with a note) when node is not installed.
+nothing that says which clip is whose; each person's rounds (run with node, from the page's own plan.js) keep the three
+people of a half on the same pairs, cover every pair, alternate sides and bring repeats back swapped; result codes made
+by that code come back through import_codes.py and export.py as the run the simulated raters preferred, with the
+person (not the browser) as the rater, over several import runs; bad codes are refused. Version 1 codes (groups and
+seats) are still read. No videos, no network; the node parts are skipped (with a note) when node is not installed.
 Run: python batch/tests/test_vote_pages.py"""
 import base64
 import collections
@@ -29,37 +30,65 @@ from test_vote import make_data  # noqa: E402
 PLAN_JS = os.path.join(HERE, "..", "vote", "pages_static", "plan.js")
 NODE = shutil.which("node")
 
+# people as the page runs them: rounds from buildRound, answers from an oracle that knows which clip is whose, a code
+# after every round (or every few rounds), skips, and a second browser for the same person
 SIMULATE = r"""
 const fs = require("fs");
-const { plan, resultCode } = require(process.argv[1]);
+const P = require(process.argv[1]);
 const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const side = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));  // clip -> "A" | "B" (the test's secret)
-const prefer = process.argv[4], seats = Number(process.argv[5]);
-const short = (p) => p.replace(/^c\//, "").replace(/\.mp4$/, "");
-const codes = [];
-data.groups.forEach((items, gi) => {
-  for (let s = 1; s <= seats; s++) {
-    const g = gi + 1, steps = plan(items.length, g, s);
-    const S = { sid: (g * 100 + s).toString(16).padStart(12, "0"), name: `r${g}-${s}`, g, s, t0: 1.7e12,
-      votes: [], skips: [] };
-    for (const st of steps) {
-      const it = items[st.i], left = it.clips[st.flip], right = it.clips[1 - st.flip];
-      const v = side[short(left)] === prefer ? -2 : 2;
-      S.votes.push({ l: short(left), r: short(right), a: [v, v, v, v], sec: 30, why: "测试", rep: st.rep, vw: 1440,
-        vh: 900 });
+const spec = JSON.parse(process.argv[4]);  // [{p, name, sid, t0, rounds, every, skip: [step...], prefer}]
+const items = data.groups.flat();
+const out = { codes: [], rounds: {} };
+for (const who of spec) {
+  const S = { v: 2, sid: who.sid, p: who.p, name: who.name, t0: who.t0, round: 0, cur: [], pos: 0, entries: [],
+    sent: 0 };
+  const rounds = [];
+  for (let r = 0; r < who.rounds; r++) {
+    S.round = r;
+    S.cur = P.buildRound(data.groups, S, P.mulberry32(P.seedOf(`${S.sid}:${S.round}`)));
+    rounds.push(S.cur.map((st) => ({ ...st, k: null })));
+    for (const [j, st] of S.cur.entries()) {
+      const it = items[st.i], l = P.short(it.clips[st.flip]), rr = P.short(it.clips[1 - st.flip]);
+      rounds[r][j].k = S.entries.length;
+      const at = S.entries.length * 30;
+      if ((who.skip || []).includes(S.entries.length)) {
+        S.entries.push({ l, r: rr, at, rep: st.rep, skip: "unclear" });
+        continue;
+      }
+      const v = side[l] === who.prefer ? -2 : 2;
+      const a = who.aspects ? [v, -v, v, v] : [v, v, v, v];
+      S.entries.push({ l, r: rr, at, sec: 25, a, why: "测试", rep: st.rep });
     }
-    codes.push(resultCode(S, steps.length));
+    if ((r + 1) % (who.every || 1) === 0 || r === who.rounds - 1) {
+      out.codes.push({ p: who.p, sid: who.sid, round: r, code: P.resultCode(S, S.sent) });
+      S.sent = S.entries.length;
+    }
   }
-});
-console.log(codes.join("\n"));
-"""
-
-PLAN_CHECK = r"""
-const { plan } = require(process.argv[1]);
-const out = [];
-for (let g = 1; g <= 8; g++) for (let s = 1; s <= 6; s++) out.push({ g, s, steps: plan(10, g, s) });
+  out.rounds[who.sid] = { p: who.p, rounds, entries: S.entries };
+}
 console.log(JSON.stringify(out));
 """
+
+
+def simulate(site, secret_file, spec):
+    r = subprocess.run([NODE, "-e", SIMULATE, PLAN_JS, os.path.join(site, "pairs.json"), secret_file, json.dumps(spec)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+def secrets_of(root):
+    mapping = json.load(open(os.path.join(root, "private", "mapping.json")))
+    secret = {c[:-4]: side for p in mapping["pairs"] for side, c in p["clips"].items()}
+    sf = os.path.join(root, "secret.json")
+    json.dump(secret, open(sf, "w"))
+    return mapping, secret, sf
+
+
+def who(p, rounds=20, prefer="A", **kw):
+    return {"p": p, "name": f"人{p}", "sid": f"{p:012x}", "t0": 1.7e12 + p * 1000, "rounds": rounds,
+            "prefer": prefer, **kw}
 
 
 def check_site(root):
@@ -102,94 +131,192 @@ def check_site(root):
     return out
 
 
-def check_plan():
-    steps = json.loads(subprocess.run([NODE, "-e", PLAN_CHECK, PLAN_JS], capture_output=True, text=True,
-                                      check=True).stdout)
-    flips = collections.defaultdict(list)
-    for x in steps:
-        st = x["steps"]
-        first = [s for s in st if not s["rep"]]
-        assert sorted(s["i"] for s in first) == list(range(10)), x
-        reps = [s for s in st if s["rep"]]
-        assert len(reps) == 1 and st[-1]["rep"], x
-        orig = next(k for k, s in enumerate(st) if s["i"] == reps[0]["i"] and not s["rep"])
-        assert orig <= len(st) - 1 - 4 and st[orig]["flip"] != reps[0]["flip"], (x, orig)
-        for s in first:
-            flips[(x["g"], s["i"])].append(s["flip"])
-    for k, f in flips.items():
-        assert all(f[j] != f[j + 1] for j in range(len(f) - 1)), (k, f)
-    orders = {tuple(s["i"] for s in x["steps"]) for x in steps}
-    assert len(orders) > 40, "seats should not all share one order"
+def check_plan(root, site):
+    """Rounds of every person, all voted, past the point where every pair is done: halves, trio alignment, sides,
+    repeats."""
+    mapping, secret, sf = secrets_of(root)
+    n = len(mapping["pairs"])
+    rh = n // 2 // 5  # rounds to go through a half
+    pair_of = {}
+    for p in mapping["pairs"]:
+        pair_of[p["clips"]["A"][:-4]] = pair_of[p["clips"]["B"][:-4]] = p
+    out = simulate(site, sf, [who(p, rounds=2 * rh + 4) for p in range(0, 7)])
+    new = {}  # person -> [set of pair ids per round]
+    first_left = collections.defaultdict(dict)  # pair -> person -> left side of the first vote
+    for sid, run in out["rounds"].items():
+        p, ent = run["p"], run["entries"]
+        firsts = {}
+        new[p] = []
+        for r, steps in enumerate(run["rounds"]):
+            assert len(steps) == (6 if r % 2 else 5), (p, r, len(steps))
+            fresh = set()
+            for st in steps:
+                e = ent[st["k"]]
+                pid = pair_of[e["l"]]["pair_id"]
+                if st["rep"] < 0:
+                    assert pid not in firsts, (p, r, pid, "a pair new twice")
+                    firsts[pid] = st["k"]
+                    fresh.add(pid)
+                    first_left[pid][p] = secret[e["l"]]
+                else:
+                    o = ent[st["rep"]]
+                    assert firsts.get(pid) == st["rep"], (p, r, "a repeat points at the first vote of its pair")
+                    assert e["l"] == o["r"] and e["r"] == o["l"], (p, r, "a repeat swaps the sides")
+                    assert st["rep"] < st["k"]
+            if r < 2 * rh:
+                assert len(fresh) == 5, (p, r, len(fresh))
+                if r % 2:  # the deliberate repeat: at least 3 steps after its first vote
+                    rep = [st for st in steps if st["rep"] >= 0]
+                    assert len(rep) == 1 and rep[0]["rep"] <= min(st["k"] for st in steps) - 3, (p, r)
+            else:
+                assert not fresh, (p, r, "after all pairs, only repeats")
+            new[p].append(fresh)
+        assert len(firsts) == n, (p, len(firsts))
+    half = {p: set().union(*new[p][:rh]) for p in range(1, 7)}
+    for r in range(2 * rh):
+        assert new[1][r] == new[2][r] == new[3][r] and new[4][r] == new[5][r] == new[6][r], r
+        assert new[1][r].isdisjoint(new[4][r]) if r < rh else new[1][r] == new[4][r - rh], r
+    assert len(half[1]) == len(half[4]) == n // 2 and half[1].isdisjoint(half[4])
+    by_id = {p["pair_id"]: p for p in mapping["pairs"]}
+    for h in (half[1], half[4]):
+        assert collections.Counter(by_id[x]["suite"] for x in h) == {"t2v": n // 4, "i2v": n // 4}
+        assert len({(by_id[x]["suite"], by_id[x]["prompt_id"]) for x in h}) == n // 2, "a prompt's samples split"
+    for r in range(rh):
+        assert {by_id[x]["suite"] for x in new[1][r]} == {"t2v", "i2v"}, "every round mixes the suites"
+    for pid, lefts in first_left.items():
+        trio = [lefts[p] for p in ((1, 2, 3) if pid in half[1] else (4, 5, 6))]
+        assert sorted(collections.Counter(trio).values()) == [1, 2], (pid, trio)
+        both = [lefts[p] for p in range(1, 7)]
+        assert collections.Counter(both)["A"] == 3, (pid, both)
+    orders = {tuple(sorted(new[p][0])) for p in (1, 2, 3)}
+    assert len(orders) == 1
+    firsts0 = [[st["i"] for st in out["rounds"][f"{p:012x}"]["rounds"][0]] for p in (1, 2, 3)]
+    assert len({tuple(x) for x in firsts0}) > 1, "each person has an order of their own"
+
+
+def people_spec(prefer, rounds):
+    spec = [who(p, rounds=rounds, prefer=prefer) for p in range(1, 7)]
+    spec[1]["every"] = 3  # copies a code every third round only
+    spec[5]["skip"] = [0]  # person 6 skips their first pair: it ends with two raters
+    spec[2]["aspects"] = True  # person 3 answers quality the other way round
+    # person 5 opens the link in a second browser later: the same pairs come again, as repeats of the first votes
+    spec.append({**who(5, rounds=1, prefer=prefer), "sid": "5" * 12, "t0": 1.7e12 + 10 ** 8})
+    return spec
+
+
+def rows_of(db):
+    con = sqlite3.connect(db)
+    con.row_factory = sqlite3.Row
+    return con.execute("SELECT a.*, r.token FROM assignments a JOIN raters r ON r.id = a.rater").fetchall()
 
 
 def check_round_trip(root, site, prefer):
-    mapping = json.load(open(os.path.join(root, "private", "mapping.json")))
-    secret = {c[:-4]: side for p in mapping["pairs"] for side, c in p["clips"].items()}
-    sf = os.path.join(root, "secret.json")
-    json.dump(secret, open(sf, "w"))
-    codes = subprocess.run([NODE, "-e", SIMULATE, PLAN_JS, os.path.join(site, "pairs.json"), sf, prefer, "3"],
-                           capture_output=True, text=True, check=True).stdout
+    mapping, secret, sf = secrets_of(root)
+    n = len(mapping["pairs"])
+    rh = n // 2 // 5  # each person through their half once: three raters on every pair
+    out = simulate(site, sf, people_spec(prefer, rh))
     chat = os.path.join(root, "chat.txt")
-    with open(chat, "w", encoding="utf-8") as f:  # as pasted from chat: names, times, other text around the codes
-        for i, c in enumerate(codes.split()):
-            f.write(f"小{i} 12:0{i % 10}\n这是我的结果 {c}\n谢谢\n")
+    with open(chat, "w", encoding="utf-8") as f:  # as pasted from chat: names, times, other text, one code twice
+        for i, c in enumerate(out["codes"] + out["codes"][:2]):
+            f.write(f"人{c['p']} 12:{i % 60:02d}\n第 {c['round'] + 1} 轮 {c['code']}\n好的\n")
     assert import_codes.main(["--data", root, chat, "--dry-run"]) == 0
-    assert not os.path.exists(os.path.join(root, "db", "votes.sqlite")), "dry run must not write"
-    assert import_codes.main(["--data", root, chat]) == 0
     db = os.path.join(root, "db", "votes.sqlite")
-    n = sqlite3.connect(db).execute("SELECT COUNT(*) FROM assignments").fetchone()[0]
-    assert n == 4 * 3 * 11, n
+    assert not os.path.exists(db), "dry run must not write"
     assert import_codes.main(["--data", root, chat]) == 0
-    assert sqlite3.connect(db).execute("SELECT COUNT(*) FROM assignments").fetchone()[0] == n, "import is idempotent"
-    r = export.build(root)
+    rows = rows_of(db)
+    n_entries = sum(len(r["entries"]) for r in out["rounds"].values())
+    assert len(rows) == n_entries, (len(rows), n_entries)
+    assert len({r["token"] for r in rows}) == 6, "a person is one rater, over two browsers"
+    assert import_codes.main(["--data", root, chat]) == 0
+    assert len(rows_of(db)) == n_entries, "import is idempotent"
+    first = collections.defaultdict(list)
+    for r in rows:
+        if r["repeat_of"] is None and r["status"] == "voted":
+            first[r["pair_id"]].append((r["token"], r["left_model"]))
+    for p in mapping["pairs"]:
+        f = first[p["pair_id"]]
+        assert len({t for t, _ in f}) == len(f), (p["pair_id"], "one first vote per person and pair")
+        assert len(f) in (2, 3), (p["pair_id"], f)
+        if len(f) == 3:
+            assert sorted(collections.Counter(s for _, s in f).values()) == [1, 2], (p["pair_id"], f)
+    assert sum(len(f) == 2 for f in first.values()) == 1, "only the pair person 6 skipped lacks a rater"
+    by_id = {r["id"]: r for r in rows}
+    for r in rows:
+        if r["repeat_of"]:
+            o = by_id[r["repeat_of"]]
+            assert o["pair_id"] == r["pair_id"] and o["token"] == r["token"] and o["repeat_of"] is None
+            assert o["status"] == "voted" and o["created"] < r["created"]
+    second = [r for r in rows if r["id"].startswith("5" * 12)]
+    assert len(second) == 5 and all(r["repeat_of"] for r in second), "the second browser only repeats"
+    rep = export.build(root)
     for suite in ("t2v", "i2v", "all"):
         for k in tally.ASPECTS:
-            x = r["summary"][suite][k]
-            assert x["win_rate_b"] == (0.0 if prefer == "A" else 1.0), (suite, k, x)
-    for suite in ("t2v", "i2v"):
-        assert len(r["labels"][suite]) == 20
-        assert {v for lab in r["labels"][suite].values() for v in lab.values()} == {prefer}
-    assert r["consistency"]["repeats"] == 12 and r["consistency"]["rate"] == 1.0
-    per_pair = collections.Counter()
-    for row in sqlite3.connect(db).execute("SELECT pair_id, left_model FROM assignments WHERE repeat_of IS NULL"):
-        per_pair[row] += 1
-    for p in mapping["pairs"]:
-        a, b = per_pair[(p["pair_id"], "A")], per_pair[(p["pair_id"], "B")]
-        assert a + b == 3 and abs(a - b) == 1, (p["pair_id"], a, b)
-    return codes.split()
+            x = rep["summary"][suite][k]
+            want = 0.0 if prefer == "A" else 1.0
+            if k == "quality":  # person 3 answered it the other way round: 1 of 3 raters on half A
+                assert x["win_rate_b"] != want, (suite, k, x)
+            else:
+                assert x["win_rate_b"] == want, (suite, k, x)
+    labelled = sum(len(v) for v in rep["labels"].values())
+    assert labelled == n - 1, labelled
+    assert {lab["overall"] for v in rep["labels"].values() for lab in v.values()} == {prefer}
+    c = rep["consistency"]
+    assert c["repeats"] == 6 * (rh // 2) + 5 and c["rate"] == 1.0, c
+    return out
 
 
-def check_bad_codes(root, codes):
+def check_runs(root, site, out):
+    """The same codes over two import runs, the later browser's code first: the earlier browser's votes, imported
+    later, become the first votes and the stored ones are relinked as repeats; the end state is the one-run state."""
+    one = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root, "db", "votes.sqlite"))}
+    root2 = os.path.join(os.path.dirname(root), "data_runs2")
+    shutil.copytree(os.path.join(root, "private"), os.path.join(root2, "private"))
+    os.makedirs(os.path.join(root2, "db"))
+    later = [c for c in out["codes"] if c["sid"] == "5" * 12]
+    rest = [c for c in out["codes"] if c["sid"] != "5" * 12]
+    f1, f2 = os.path.join(root2, "a.txt"), os.path.join(root2, "b.txt")
+    open(f1, "w").write("\n".join(c["code"] for c in later + rest[:5]) + "\n")
+    open(f2, "w").write("\n".join(c["code"] for c in rest) + "\n")
+    assert import_codes.main(["--data", root2, f1]) == 0
+    early = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
+    assert sum(1 for i, v in early.items() if i.startswith("5" * 12) and v is None) == 5, "first votes for now"
+    assert import_codes.main(["--data", root2, f2]) == 0
+    two = {r["id"]: r["repeat_of"] for r in rows_of(os.path.join(root2, "db", "votes.sqlite"))}
+    assert two == one, [(i, one.get(i), two.get(i)) for i in set(one) | set(two) if one.get(i) != two.get(i)][:5]
+
+
+def check_bad_codes(root, out):
     mapping = json.load(open(os.path.join(root, "private", "mapping.json")))
     by_clip = {c: (p, side) for p in mapping["pairs"] for side, c in p["clips"].items()}
-    good = codes[0]
-    for bad, why in ((good[:len(good) // 2], "cut off"), ("BV1-" + "A" * 40, "garbage")):
-        try:
-            import_codes.parse(bad, by_clip)
-            raise AssertionError(why)
-        except import_codes.Bad:
-            pass
+    good = out["codes"][0]["code"]
     body = json.loads(base64.urlsafe_b64decode(good[4:] + "=" * (-len(good[4:]) % 4)))
-    other = next(c[:-4] for c in by_clip if c[:-4] not in (body["votes"][0]["l"], body["votes"][0]["r"]))
-    body["votes"][0]["r"] = other  # two clips of different pairs
-    tampered = "BV1-" + base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip("=")
-    try:
-        import_codes.parse(tampered, by_clip)
-        raise AssertionError("clips of two pairs accepted")
-    except import_codes.Bad as e:
-        assert "not the two clips of one pair" in str(e)
-    # the same session sent twice, first part-way: the longer one counts
-    body = json.loads(base64.urlsafe_b64decode(codes[1][4:] + "=" * (-len(codes[1][4:]) % 4)))
-    body["sid"] = "f" * 12
-    full = "BV1-" + base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip("=")
-    body["votes"] = body["votes"][:4]
-    part = "BV1-" + base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip("=")
-    f = os.path.join(root, "twice.txt")
-    open(f, "w").write(part + "\n" + full + "\n" + part + "\n")
-    assert import_codes.main(["--data", root, f]) == 0
-    db = sqlite3.connect(os.path.join(root, "db", "votes.sqlite"))
-    rid = db.execute("SELECT id FROM raters WHERE token = ?", ("static-" + "f" * 12,)).fetchone()[0]
-    assert db.execute("SELECT COUNT(*) FROM assignments WHERE rater = ?", (rid,)).fetchone()[0] == 11
+
+    def code(b):
+        return "BV2-" + base64.urlsafe_b64encode(json.dumps(b).encode()).decode().rstrip("=")
+
+    def refused(c, why):
+        try:
+            import_codes.parse_v2(c, by_clip)
+        except import_codes.Bad as e:
+            return str(e)
+        raise AssertionError(why)
+
+    refused(good[:len(good) // 2], "cut off")
+    refused("BV2-" + "A" * 40, "garbage")
+    refused("BV1-" + good[4:], "a version 2 body under the version 1 prefix")
+    other = next(c[:-4] for c in by_clip if c[:-4] not in body["e"][0][:2])
+    assert "not the two clips of one pair" in refused(code({**body, "e": [[body["e"][0][0], other] + body["e"][0][2:]]}),
+                                                      "clips of two pairs")
+    for change in ({"t0": "x"}, {"p": -1}, {"p": [1]}, {"k": -1}, {"e": None}, {"sid": 7}, {"e": [[1, 2, 3]]},
+                   {"e": [body["e"][0][:4] + [3] + body["e"][0][5:]]},
+                   {"e": [body["e"][0][:2] + [-1, 0, "play"]]}, {"e": [body["e"][0][:2] + [0, 0, "bored"]]}):
+        refused(code({**body, **change}), change)
+    # the same session under another name, and a step that differs from an earlier copy: refused, the rest goes in
+    f = os.path.join(root, "bad.txt")
+    e0 = body["e"][0]
+    flipped = e0[:4] + [-x for x in e0[4:8]] + e0[8:]
+    open(f, "w").write(code({**body, "name": "别人"}) + "\n" + code({**body, "e": [flipped]}) + "\n" + good + "\n")
+    assert import_codes.main(["--data", root, f, "--dry-run"]) == 1
 
 
 def _code(body):
@@ -282,26 +409,28 @@ def check_two_runs(root):
     assert tuple(r) == (None, None), tuple(r)
 
 
+
 def main():
     tmp = tempfile.mkdtemp(prefix="vote_pages_test_")
     try:
         root = os.path.join(tmp, "data")
         make_data(root)
         site = check_site(root)
-        root_runs = os.path.join(tmp, "data_runs")
-        make_data(root_runs)
-        check_two_runs(root_runs)
+        root_v1 = os.path.join(tmp, "data_v1")
+        make_data(root_v1)
+        check_two_runs(root_v1)
         if not NODE:
             print("vote pages: node not installed, skipped the page-code checks")
         else:
-            check_plan()
-            codes = check_round_trip(root, site, "A")
-            check_bad_codes(root, codes)
+            check_plan(root, site)
+            out = check_round_trip(root, site, "A")
+            check_runs(root, site, out)
+            check_bad_codes(root, out)
             root_b = os.path.join(tmp, "data_b")
             make_data(root_b)
             check_round_trip(root_b, check_site(root_b), "B")
     finally:
-        shutil.rmtree(tmp)
+        shutil.rmtree(tmp, ignore_errors=True)
     print("vote pages: all checks passed")
 
 
