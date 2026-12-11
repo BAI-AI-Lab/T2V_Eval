@@ -293,6 +293,7 @@ async function main() {
   window.addEventListener("storage", (ev) => {
     if (ev.key === KEY) location.reload(); // the page is open in another tab too: follow the newest state
   });
+  window.addEventListener("hashchange", () => location.reload()); // another link number typed into an open tab
 
   const old = loadSaved();
   if (old && old.v === 2 && old.p !== P) {
