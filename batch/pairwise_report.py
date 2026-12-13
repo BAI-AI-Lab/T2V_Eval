@@ -287,9 +287,14 @@ def markdown(rep, out):
                      f"长视频后面的部分 judge 没有看到：{ex}" + ("等" if len(rep["uneven"]) > 5 else ""))
     if m.get("calib"):
         c = m["calib"]
-        lines.append(f"- **校准规则** `{c['name']}`（{c['sha']}）：评分标准后加了人工评测总结的检查（"
-                     + "，".join(f"{pairwise.ZH.get(d, d)}" for d in c["rules"]) + "），部分提示词加了额外检查项；"
-                     "结果只和同一规则的结果放在一起")
+        n_items = sum(len(v) for v in (c.get("items") or {}).values())
+        parts = []
+        if c["rules"]:
+            parts.append("评分标准后加了人工评测总结的检查（" + "，".join(pairwise.ZH.get(d, d) for d in c["rules"]) + "）")
+        if n_items:
+            parts.append(f"{len(c['items'])} 道题加了共 {n_items} 个额外检查项")
+        lines.append(f"- **人评规则** `{c['name']}`（{c['sha']}）：" + "，".join(parts)
+                     + "；结果只和同一套规则的结果放在一起")
     if not rep["calibrated"]:
         lines.append("- **未校准**：judge 的结论还没有和人工判断对照（需要人工标注若干对，写进 human.json），"
                      "在校准之前不宣布总体胜者，下表只说明 judge 的倾向")

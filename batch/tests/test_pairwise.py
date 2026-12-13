@@ -411,7 +411,14 @@ def check_calibration():
         for bad, why in (({**body, "name": "../x"}, "name"), ({**body, "rules": {"camera_style": "x"}}, "rule"),
                          ({**body, "rules": {"subject_fidelity": "x"}}, "rule"),  # an i2v dimension in a t2v set
                          ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": "Q"}] * 2}}, "twice"),
-                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": " "}]}}, "item")):
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": " "}]}}, "item"),
+                         ({"name": "x"}, "change nothing"), ({"name": "x", "rules": {}, "items": {"t09": []}}, "nothing"),
+                         ({"name": "x", "rule": {"physics": rule}}, "unknown keys"),  # a misspelt key
+                         ({**body, "rules": {"physics": "a\nb"}}, "one line"),
+                         ({**body, "items": {"t09": [{"id": " t09.h1", "dim": "action", "q": "Q"}]}}, "item"),
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": "Q\n- b: R"}]}}, "item"),
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": "Q", "zh": 5}]}}, "item"),
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": "Q", "camera": "x"}]}}, "item")):
             json.dump(bad, open(path, "w"))
             try:
                 pairwise.load_calib(path, "t2v")
@@ -425,6 +432,23 @@ def check_calibration():
                 raise AssertionError(f"estimate accepted a calibration: {why}")
             except ValueError as e:
                 assert why in str(e), (why, e)
+        no_action = {**ENTRIES["t09"], "items": [i for i in ENTRIES["t09"]["items"] if i["dim"] != "action"]}
+        try:  # a check on a dimension the prompt is not asked about would be judged in one comparison only
+            pairwise.calibrated(no_action, calib)
+            raise AssertionError("calibrated() added a dimension")
+        except ValueError as e:
+            assert "no checks for action" in str(e), e
+        est = pairwise.estimate(a, b, judge.load_judge(cfg), prompts={"t09"}, calib=calib)
+        assert est["calib"] == {"rules": ["physics"], "items": 1, "prompts": 1}, est
+        try:  # nothing of it in the selection: refused instead of paying for an unchanged comparison
+            pairwise.estimate(a, b, judge.load_judge(cfg), prompts={"t09"}, dims=["visual"], calib=calib)
+            raise AssertionError("estimate accepted a calibration that changes nothing here")
+        except ValueError as e:
+            assert "no rule or extra check applies" in str(e), e
+        # the rule hash: only what the rules add to the questions (stripped), not the items or their zh
+        json.dump({**body, "rules": {"physics": rule + "  "}, "items": {"t09": [{**body["items"]["t09"][0], "zh": "z"}]}},
+                  open(path, "w"))
+        assert pairwise.load_calib(path, "t2v")["sha"] == calib["sha"]
         cal = pairwise.calibrated(ENTRIES["t09"], calib)
         assert ENTRIES["t09"]["items"] is not cal["items"] and len(cal["items"]) == len(ENTRIES["t09"]["items"]) + 1
         q = pairwise.question(cal, "physics", 16)
@@ -448,11 +472,17 @@ def check_calibration():
         assert (h1["A"], h1["B"]) == (None, None)       # B in the other, so the orderings disagree on both
         assert h1["frames"] == {"A": [1, 2], "B": [1, 2]} and h1["zh"] == "球两次弹回手里"
         assert "t09.h1" not in r0["dims"]["action"]["items"]
-        assert json.load(open(os.path.join(cdir, "meta.json")))["calib"]["name"] == "human-v1"
+        mc = json.load(open(os.path.join(cdir, "meta.json")))["calib"]
+        assert mc["name"] == "human-v1" and mc["items"] == calib["items"]
         pairwise_report.write(cdir)
-        assert "校准规则** `human-v1`" in open(os.path.join(cdir, "report.md"), encoding="utf-8").read()
+        text = open(os.path.join(cdir, "report.md"), encoding="utf-8").read()
+        assert "人评规则** `human-v1`" in text and "1 道题加了共 1 个额外检查项" in text, text
         pairwise_report.write(plain)
-        assert "校准规则" not in open(os.path.join(plain, "report.md"), encoding="utf-8").read()
+        assert "人评规则" not in open(os.path.join(plain, "report.md"), encoding="utf-8").read()
+        # other rules under the same name are refused: the earlier results would drop out of the report
+        other = {**calib, "rules": {"physics": "something else."}, "sha": "0" * 12}
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["action", "physics"], log=lambda m: None,
+                                 calib=other) == 6
         # a second calibrated run reuses its own replies
         client.calls.clear()
         assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["action", "physics"], log=lambda m: None,

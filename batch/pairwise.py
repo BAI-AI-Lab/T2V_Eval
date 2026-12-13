@@ -262,7 +262,7 @@ def question(entry, dim, n_frames):
     counts = [i for i in items if i["kind"] == "count"]
     rule = (entry.get("calib_rules") or {}).get(dim)  # calibration rule for this dimension (load_calib)
     lines = [f"Dimension: {dim.replace('_', ' ')}. Compare the two videos on {CRITERIA[dim]}"
-             + (f" Also check: {rule}" if rule else "")]
+             + (CALIB_RULE.format(rule) if rule else "")]
     if dim in PROMPT_DIMS:
         lines.append(f"The request was: {entry.get('judge_prompt_en') or entry['prompt_en']}")
     elif dim in QUALITY and dim_items(entry, "camera_style"):  # a requested style, without the rest of the prompt
@@ -531,48 +531,80 @@ def out_dir(run_a, run_b, calib=None):
 
 
 # ---------------------------------------------------------------- calibration
+CALIB_RULE = " Also check: {}"  # how a calibration rule is appended to a dimension's criteria (part of the rule hash)
+CALIB_ID = r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}"
+
+
 def load_calib(path, suite):
     """A calibration file (JSON) written from human ratings: {"name": "<name>", "rules": {dim: text}, "items":
-    {prompt id: [{"id", "dim", "q", "zh"}]}}. A rule is appended to the dimension's criteria ("Also check: ...");
-    items are extra yes/no checks (kind judge) added to the prompt's checklist. Both are part of what the judge saw
-    (settings and checklist hash), so calibrated replies never mix with uncalibrated ones; a calibrated comparison
-    also has an output directory of its own (out_dir). Raises ValueError on anything malformed."""
-    c = json.load(open(path, encoding="utf-8"))
+    {prompt id: [{"id", "dim", "q", "zh"}]}}, with at least one rule or item. A rule is one line appended to the
+    dimension's criteria ("Also check: ..."). Items are extra yes/no checks (kind judge) added to the prompt's checklist
+    and, like every checklist item, are phrased as something the better video does: yes = pass ("The cup stays one cup
+    while it is handled", not "the cup doubles"); a dimension the prompt has no checks for cannot get one (it would be
+    judged in the calibrated comparison only). The rules are in the settings (sha) and the items in the prompt's
+    checklist hash, so calibrated replies never mix with uncalibrated ones; a calibrated comparison also has an output
+    directory of its own (out_dir). Raises ValueError on anything malformed."""
+    with open(path, encoding="utf-8") as f:
+        c = json.load(f)
     if not isinstance(c, dict):
         raise ValueError("calibration: not a JSON object")
+    extra = sorted(set(c) - {"name", "rules", "items", "note"})
+    if extra:
+        raise ValueError(f"calibration: unknown keys {', '.join(extra)} (name, rules, items, note)")
     name = c.get("name")
     if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,39}", name):
         raise ValueError("calibration: name must be 1-40 letters, digits, '_', '-', '.' (not starting with '.')")
-    rules, items = c.get("rules") or {}, c.get("items") or {}
+    rules, items = c.get("rules", {}), c.get("items", {})
     if not isinstance(rules, dict) or not isinstance(items, dict):
         raise ValueError("calibration: rules and items must be objects")
+    if not rules and not any(items.values()):
+        raise ValueError("calibration: no rules and no items (it would change nothing)")
     judged = [d for d in DIMS[suite] if d != "camera_style"]  # camera_style compares the requested style only
     for d, t in rules.items():
-        if d not in judged or not isinstance(t, str) or not t.strip():
-            raise ValueError(f"calibration: bad rule for {d!r} (dimensions: {', '.join(judged)})")
+        if d not in judged or not isinstance(t, str) or not t.strip() or "\n" in t.strip():
+            raise ValueError(f"calibration: bad rule for {d!r}: one line of text for one of {', '.join(judged)}")
     ids = set()
     for pid, its in items.items():
         if not isinstance(its, list):
             raise ValueError(f"calibration: items of {pid} must be a list")
         for it in its:
-            if not (isinstance(it, dict) and isinstance(it.get("id"), str) and it["id"] and it.get("dim") in judged
-                    and isinstance(it.get("q"), str) and it["q"].strip() and it.get("kind", "judge") == "judge"):
-                raise ValueError(f"calibration: bad item {str(it)[:120]} of {pid}")
+            ok = (isinstance(it, dict) and not set(it) - {"id", "dim", "kind", "q", "zh"}
+                  and isinstance(it.get("id"), str) and re.fullmatch(CALIB_ID, it["id"]) and it.get("dim") in judged
+                  and isinstance(it.get("q"), str) and it["q"].strip() and "\n" not in it["q"]
+                  and isinstance(it.get("zh", ""), str) and it.get("kind", "judge") == "judge")
+            if not ok:
+                raise ValueError(f"calibration: bad item {str(it)[:120]} of {pid} (keys id, dim, q, zh; id "
+                                 f"{CALIB_ID}; one-line q; kind judge)")
             if it["id"] in ids:
                 raise ValueError(f"calibration: item id {it['id']} twice")
             ids.add(it["id"])
-    sha = hashlib.sha1(json.dumps({"rules": rules, "items": items}, sort_keys=True).encode()).hexdigest()[:12]
-    return {"name": name, "rules": {d: t.strip() for d, t in rules.items()}, "items": items, "sha": sha}
+    rules = {d: t.strip() for d, t in rules.items()}
+    # the settings key: what the rules add to the questions (items change only their prompt's checklist hash)
+    sha = hashlib.sha1(json.dumps({"rules": rules, "template": CALIB_RULE}, sort_keys=True).encode()).hexdigest()[:12]
+    return {"name": name, "rules": rules, "items": {p: v for p, v in items.items() if v}, "sha": sha}
 
 
 def calibrated(entry, calib):
-    """The prompt's entry with the calibration's extra checks and rules (a new dict; the run's entry is unchanged)."""
-    extra = [{"id": it["id"], "dim": it["dim"], "kind": "judge", "q": it["q"].strip(), "zh": it.get("zh")}
+    """The prompt's entry with the calibration's extra checks and rules (a new dict; the run's entry is unchanged).
+    ValueError on an item id already in the checklist or a check for a dimension the prompt is not asked about."""
+    extra = [{"id": it["id"], "dim": it["dim"], "kind": "judge", "q": it["q"].strip(), "zh": it.get("zh") or it["q"]}
              for it in calib["items"].get(entry["id"], [])]
     clash = {i["id"] for i in entry["items"]} & {i["id"] for i in extra}
     if clash:
         raise ValueError(f"calibration: item ids already in the checklist of {entry['id']}: {', '.join(sorted(clash))}")
+    new = sorted({i["dim"] for i in extra if not asked(entry, i["dim"])})
+    if new:
+        raise ValueError(f"calibration: {entry['id']} has no checks for {', '.join(new)}; an extra check there would "
+                         f"make it a dimension only the calibrated comparison judges")
     return {**entry, "items": entry["items"] + extra, "calib_rules": calib["rules"]}
+
+
+def calib_summary(calib, entries, dims):
+    """What a calibration changes in this selection: (dimensions with a rule, number of extra checks, prompts with
+    one), counting only the selected dimensions and prompts."""
+    ruled = [d for d in dims if d in calib["rules"]]
+    its = [(p, it) for p in entries for it in calib["items"].get(p, []) if it["dim"] in dims]
+    return ruled, len(its), len({p for p, _ in its})
 
 
 def pairs_of(run_a, run_b, samples=None, prompts=None):
@@ -605,13 +637,19 @@ def pairs_of(run_a, run_b, samples=None, prompts=None):
 def estimate(run_a, run_b, cfg, samples=None, prompts=None, dims=None, calib=None):
     pairs, ma, _, entries = pairs_of(run_a, run_b, samples, prompts)
     dims = check_dims(dims, ma["suite"])
-    if calib:  # checked before anything is paid: extra checks for unknown prompts, ids already in a checklist
+    est = {"pairs": len(pairs), "dims": dims, "calls": 2 * len(pairs) * len(dims)}
+    if calib:  # checked before anything is paid: unknown prompts, ids already in a checklist, new dimensions
         unknown = sorted(set(calib["items"]) - set(entries))
         if unknown:
             raise ValueError(f"calibration: checks for prompts the runs do not have: {', '.join(unknown[:5])}")
         for e in entries.values():
             calibrated(e, calib)
-    return {"pairs": len(pairs), "dims": dims, "calls": 2 * len(pairs) * len(dims)}
+        sel = {p for p, _, _ in pairs}
+        ruled, n_items, n_prompts = calib_summary(calib, sel, dims)
+        if not ruled and not n_items:
+            raise ValueError("calibration: no rule or extra check applies to the selected prompts and dimensions")
+        est["calib"] = {"rules": ruled, "items": n_items, "prompts": n_prompts}
+    return est
 
 
 def check_dims(dims, suite):
@@ -625,7 +663,7 @@ def check_dims(dims, suite):
 def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=None, log=print, out=None, calib=None):
     """Judge every pair. Returns 0 when every pair has a verdict on every dimension, 1 when some do not, 3 on a key /
     balance error, 4 when stopped (STOP file in the output directory), 5 when another comparison of the same runs is
-    running. calib: a calibration (load_calib) applied to every prompt."""
+    running, 6 when the output directory holds a calibrated comparison with other rules under the same name. calib: a calibration (load_calib) applied to every prompt."""
     import fcntl
     out = out or out_dir(run_a, run_b, calib and calib["name"])
     os.makedirs(os.path.join(out, "pairs"), exist_ok=True)
@@ -642,14 +680,19 @@ def evaluate(run_a, run_b, judge_name=None, samples=None, prompts=None, dims=Non
     dims = check_dims(dims, ma["suite"])
     sett = settings(cfg)
     if calib:
+        old = judge.read_json(os.path.join(out, "meta.json")) or {}
+        if old.get("calib") and old["calib"].get("sha") != calib["sha"]:  # its results would drop out of the report
+            log(f"pairwise: {out} has results of other rules named {calib['name']}; give this calibration a new name")
+            return 6
         entries = {pid: calibrated(e, calib) for pid, e in entries.items()}
-        sett = {**sett, "calib": calib["sha"]}  # the rules (the items are in the checklist hash too)
+        sett = {**sett, "calib": calib["sha"]}  # the rules (the items are in each prompt's checklist hash)
     cams = {k: judge.read_json(os.path.join(r, "judge", "camera.json")) or {} for k, r in (("A", run_a), ("B", run_b))}
     meta = {"a": {"run": ma["run"], "model": ma["model"], "dir": os.path.abspath(run_a)},
             "b": {"run": mb["run"], "model": mb["model"], "dir": os.path.abspath(run_b)},
             "suite": ma["suite"], "prompts": suites.prompt_set_name(ma["full_info"]), "dims": dims,
             "samples": samples, "settings": sett, "judge": cfg["name"], "pairs": [pair_name(p, fa) for p, fa, _ in pairs],
-            "calib": {k: calib[k] for k in ("name", "sha", "rules")} if calib else None}
+            "calib": {"name": calib["name"], "sha": calib["sha"], "rules": calib["rules"],
+                      "items": {p: v for p, v in calib["items"].items() if p in entries}} if calib else None}
     judge.write_json(os.path.join(out, "meta.json"), meta)
     ledger_path = os.path.join(out, "usage.jsonl")
     state = {"judge": cfg["name"], "total": len(pairs), "done": 0, "errors": 0, "calls": 0, "cost": 0.0,

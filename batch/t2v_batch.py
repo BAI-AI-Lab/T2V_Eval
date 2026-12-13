@@ -37,6 +37,7 @@ request (STOP file or Ctrl-C), 5 another generate is already running on the same
 import argparse
 import json
 import os
+import re
 import signal
 import sys
 import time
@@ -379,10 +380,14 @@ def cmd_pairwise(args):
     try:
         calib = pairwise.load_calib(args.calib, json.load(open(os.path.join(a, "run.json")))["suite"]) if args.calib else None
         est = pairwise.estimate(a, b, cfg, samples, prompts, dims, calib)
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         sys.exit(str(e))
     print(f"pairwise: {est['pairs']} pairs x {len(est['dims'])} dimensions x 2 orderings = up to {est['calls']} judge "
           f"calls ({cfg['name']}, {cfg['model']})")
+    if calib:
+        c = est["calib"]
+        print(f"calibration {calib['name']} ({calib['sha']}): rules on {', '.join(c['rules']) or 'no dimension'}; "
+              f"{c['items']} extra checks on {c['prompts']} prompts")
     if args.estimate:
         return 0
     if est["calls"] > PAIRWISE_CONFIRM_CALLS and not args.yes:
@@ -403,6 +408,8 @@ def cmd_pairwise(args):
 def cmd_pairwise_report(args):
     import pairwise
     import pairwise_report
+    if args.calib_name and not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,39}", args.calib_name):
+        sys.exit("--calib-name: 1-40 letters, digits, '_', '-', '.' (not starting with '.')")
     out = pairwise.out_dir(run_dir(args.run), run_dir(args.vs), args.calib_name)
     pairwise_report.write(out)
     print(os.path.join(out, "report.md"))
@@ -477,8 +484,9 @@ def main():
     p.add_argument("--dims", default=None, help="comma-separated subset of dimensions")
     p.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
     p.add_argument("--yes", action="store_true", help=f"needed above {PAIRWISE_CONFIRM_CALLS} judge calls")
-    p.add_argument("--calib", default=None, help="calibration file (JSON: rules per dimension, extra checks per "
-                                                  "prompt) from human ratings; results go to <out>__calib-<name>")
+    p.add_argument("--calib", default=None, help="calibration file from human ratings (JSON: one-line rules per "
+                                                  "dimension, extra checks per prompt phrased so that yes = pass; see "
+                                                  "pairwise.load_calib); results go to <out>__calib-<name>")
     p = sub.add_parser("pairwise-report")
     p.add_argument("--run", required=True)
     p.add_argument("--vs", required=True)
