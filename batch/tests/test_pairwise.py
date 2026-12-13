@@ -171,11 +171,13 @@ def make_run(root, name, samples):
 
 
 def fake_aligned(pa, pb, n, side, bursts=False):
+    # bursts get indices and labels of their own (100 + i, "burst ..."), so a burst frame resolved as a still fails
     k = pairwise.BURSTS * pairwise.BURST_LEN if bursts else n
-    labels = [f"{i * 0.5:.1f} s" for i in range(k)]
+    labels = [f"burst {i // pairwise.BURST_LEN + 1}, {i * 0.1:.1f} s" if bursts else f"{i * 0.5:.1f} s" for i in range(k)]
+    idx = [100 + i if bursts else i for i in range(k)]
     meta = {"seconds": 9.9, "times": [i * 0.5 for i in range(k)], "fps": {"A": 24, "B": 25},
             "frames_total": {"A": 241, "B": 250}, "durations": {"A": 10.0, "B": 9.96},
-            "indices": {"A": list(range(k)), "B": list(range(k))}}
+            "indices": {"A": list(idx), "B": list(idx)}}
     return {"A": ["data:image/jpeg;base64,frameA"] * k, "B": ["data:image/jpeg;base64,frameB"] * k}, labels, meta
 
 
@@ -363,8 +365,9 @@ def check_temporal_and_style():
         # frame 16 + k of temporal is burst frame k; frame k < 16 is still k
         idx, labels = pairwise.frames_of(r["frames"], "both")
         assert len(idx["A"]) == len(labels) == 16 + n_burst
-        assert idx["A"][16 + 5] == r["frames"]["burst"]["indices"]["A"][5] and idx["A"][3] == r["frames"]["even"]["indices"]["A"][3]
-        assert labels[16].startswith("0.0") and pairwise_report.frame_ref(r, "temporal", "A", 20).startswith("帧 20（")
+        assert idx["A"][16 + 5] == r["frames"]["burst"]["indices"]["A"][5] == 105 and idx["A"][3] == r["frames"]["even"]["indices"]["A"][3] == 3
+        assert labels[16].startswith("burst 1") and labels[15] == "7.5 s"
+        assert pairwise_report.frame_ref(r, "temporal", "A", 20).startswith("帧 20（burst 2")
         entry = ENTRIES["t09"]
         ok = reply_for(entry, "temporal", "2", [{"video": 1, "frames": [20], "note": "x"},
                                                 {"video": 2, "frames": [21], "note": "y"}], 16 + n_burst)
