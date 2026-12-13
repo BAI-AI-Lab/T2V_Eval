@@ -377,7 +377,8 @@ def cmd_pairwise(args):
     dims = args.dims.split(",") if args.dims else None
     cfg = judge.load_judge(args.judge)
     try:
-        est = pairwise.estimate(a, b, cfg, samples, prompts, dims)
+        calib = pairwise.load_calib(args.calib, json.load(open(os.path.join(a, "run.json")))["suite"]) if args.calib else None
+        est = pairwise.estimate(a, b, cfg, samples, prompts, dims, calib)
     except ValueError as e:
         sys.exit(str(e))
     print(f"pairwise: {est['pairs']} pairs x {len(est['dims'])} dimensions x 2 orderings = up to {est['calls']} judge "
@@ -387,10 +388,11 @@ def cmd_pairwise(args):
     if est["calls"] > PAIRWISE_CONFIRM_CALLS and not args.yes:
         print(f"more than {PAIRWISE_CONFIRM_CALLS} judge calls: add --yes to start", file=sys.stderr)
         return 2
-    out = pairwise.out_dir(a, b)
+    out = pairwise.out_dir(a, b, calib and calib["name"])
     os.makedirs(out, exist_ok=True)
     print(f"to stop: touch {os.path.join(out, 'STOP')} (the pairs being judged finish first)")
-    rc = pairwise.evaluate(a, b, args.judge, samples, prompts, dims, logger(os.path.join(out, "pairwise.log")), out)
+    rc = pairwise.evaluate(a, b, args.judge, samples, prompts, dims, logger(os.path.join(out, "pairwise.log")), out,
+                           calib)
     if rc in (0, 1):
         import pairwise_report
         pairwise_report.write(out)
@@ -401,7 +403,7 @@ def cmd_pairwise(args):
 def cmd_pairwise_report(args):
     import pairwise
     import pairwise_report
-    out = pairwise.out_dir(run_dir(args.run), run_dir(args.vs))
+    out = pairwise.out_dir(run_dir(args.run), run_dir(args.vs), args.calib_name)
     pairwise_report.write(out)
     print(os.path.join(out, "report.md"))
 
@@ -475,9 +477,12 @@ def main():
     p.add_argument("--dims", default=None, help="comma-separated subset of dimensions")
     p.add_argument("--estimate", action="store_true", help="print the number of calls and stop")
     p.add_argument("--yes", action="store_true", help=f"needed above {PAIRWISE_CONFIRM_CALLS} judge calls")
+    p.add_argument("--calib", default=None, help="calibration file (JSON: rules per dimension, extra checks per "
+                                                  "prompt) from human ratings; results go to <out>__calib-<name>")
     p = sub.add_parser("pairwise-report")
     p.add_argument("--run", required=True)
     p.add_argument("--vs", required=True)
+    p.add_argument("--calib-name", default=None, help="report of the calibrated comparison of that name")
     sub.add_parser("list")
     args = ap.parse_args()
     if getattr(args, "prompts", None):

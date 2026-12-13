@@ -126,13 +126,14 @@ class ScriptedPairJudge:
     """Answers like a judge that can see which video is B (the fake frames say so): prefers B on `b_dims`, A on
     `a_dims`, always says Video 1 on `biased` (position bias), cites only one side on `lazy`, else tie."""
 
-    def __init__(self, b_dims=(), a_dims=(), biased=(), lazy=(), fail_o1=None):
+    def __init__(self, b_dims=(), a_dims=(), biased=(), lazy=(), fail_o1=None, entries=None):
         self.b_dims, self.a_dims, self.biased, self.lazy, self.calls = set(b_dims), set(a_dims), set(biased), set(lazy), []
+        self.entries = entries or ENTRIES  # the checklists it answers (calibrated ones have extra checks)
         self.fail_o1 = dict(fail_o1 or {})  # dim -> how many replies in ordering 1 are unusable before good ones
 
     def ask(self, messages, ledger, tag):
         pid, dim, o = tag.split()
-        entry = ENTRIES[pid]
+        entry = self.entries[pid]
         content = json.dumps(messages[1]["content"])
         first = "B" if content.index("frameB") < content.index("frameA") else "A"
         num = {first: "1", ("B" if first == "A" else "A"): "2"}
@@ -389,6 +390,78 @@ def check_temporal_and_style():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def check_calibration():
+    """A calibration file adds a rule to a dimension's criteria and extra checks to a prompt's checklist; the judge is
+    asked them, the results go to a directory of their own, never reuse uncalibrated replies, and the report says so.
+    Malformed files are refused before anything is paid."""
+    root = tempfile.mkdtemp(prefix="t2v_pairwise_calib_")
+    os.environ["T2V_RUNS_DIR"] = root
+    real_aligned, real_client = pairwise.aligned, judge.Client
+    try:
+        pairwise.aligned = fake_aligned
+        a, b = make_run(root, "A", 1), make_run(root, "B", 1)
+        cfg = judge_cfg(root)
+        rule = "when something lands or is caught, it slows down before contact."
+        body = {"name": "human-v1", "rules": {"physics": rule},
+                "items": {"t09": [{"id": "t09.h1", "dim": "action", "q": "The ball bounces back to the hand twice.",
+                                   "zh": "球两次弹回手里"}]}}
+        path = os.path.join(root, "calib.json")
+        json.dump(body, open(path, "w"))
+        calib = pairwise.load_calib(path, "t2v")
+        for bad, why in (({**body, "name": "../x"}, "name"), ({**body, "rules": {"camera_style": "x"}}, "rule"),
+                         ({**body, "rules": {"subject_fidelity": "x"}}, "rule"),  # an i2v dimension in a t2v set
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": "Q"}] * 2}}, "twice"),
+                         ({**body, "items": {"t09": [{"id": "a", "dim": "action", "q": " "}]}}, "item")):
+            json.dump(bad, open(path, "w"))
+            try:
+                pairwise.load_calib(path, "t2v")
+                raise AssertionError(f"accepted a calibration with a bad {why}")
+            except ValueError as e:
+                assert why in str(e), (why, e)
+        clash = {**calib, "items": {"t09": [{"id": ENTRIES["t09"]["items"][0]["id"], "dim": "action", "q": "Q"}]}}
+        for c, why in ((clash, "already"), ({**calib, "items": {"t99": calib["items"]["t09"]}}, "do not have")):
+            try:
+                pairwise.estimate(a, b, judge.load_judge(cfg), prompts={"t09"}, calib=c)
+                raise AssertionError(f"estimate accepted a calibration: {why}")
+            except ValueError as e:
+                assert why in str(e), (why, e)
+        cal = pairwise.calibrated(ENTRIES["t09"], calib)
+        assert ENTRIES["t09"]["items"] is not cal["items"] and len(cal["items"]) == len(ENTRIES["t09"]["items"]) + 1
+        q = pairwise.question(cal, "physics", 16)
+        assert q.count("Also check: " + rule) == 1 and "Also check" not in pairwise.question(ENTRIES["t09"], "physics", 16)
+        assert "t09.h1: The ball bounces back to the hand twice." in pairwise.question(cal, "action", 16)
+        assert "Also check" not in pairwise.question(cal, "action", 16)  # the rule is for physics only
+        # uncalibrated first, then calibrated: separate directories, different keys, the extra check answered
+        judge.Client = lambda c, log=print: ScriptedPairJudge(b_dims={"action"})
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["action", "physics"], log=lambda m: None) == 0
+        client = ScriptedPairJudge(b_dims={"action"}, entries={"t09": cal})
+        judge.Client = lambda c, log=print: client
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["action", "physics"], log=lambda m: None,
+                                 calib=calib) == 0
+        assert len(client.calls) == 4  # nothing reused from the uncalibrated comparison
+        plain, cdir = pairwise.out_dir(a, b), pairwise.out_dir(a, b, "human-v1")
+        assert cdir == plain + "__calib-human-v1"
+        r0 = json.load(open(os.path.join(plain, "pairs", "t09-0.json")))
+        r1 = json.load(open(os.path.join(cdir, "pairs", "t09-0.json")))
+        assert r0["key"] != r1["key"] and r1["settings"]["calib"] == calib["sha"] and "calib" not in r0["settings"]
+        h1 = r1["dims"]["action"]["items"]["t09.h1"]  # the scripted judge says yes for video 1: A in one ordering,
+        assert (h1["A"], h1["B"]) == (None, None)       # B in the other, so the orderings disagree on both
+        assert h1["frames"] == {"A": [1, 2], "B": [1, 2]} and h1["zh"] == "球两次弹回手里"
+        assert "t09.h1" not in r0["dims"]["action"]["items"]
+        assert json.load(open(os.path.join(cdir, "meta.json")))["calib"]["name"] == "human-v1"
+        pairwise_report.write(cdir)
+        assert "校准规则** `human-v1`" in open(os.path.join(cdir, "report.md"), encoding="utf-8").read()
+        pairwise_report.write(plain)
+        assert "校准规则" not in open(os.path.join(plain, "report.md"), encoding="utf-8").read()
+        # a second calibrated run reuses its own replies
+        client.calls.clear()
+        assert pairwise.evaluate(a, b, cfg, prompts={"t09"}, dims=["action", "physics"], log=lambda m: None,
+                                 calib=calib) == 0 and not client.calls
+    finally:
+        pairwise.aligned, judge.Client = real_aligned, real_client
+        shutil.rmtree(root, ignore_errors=True)
+
+
 def check_format_hash():
     # the instructions are part of the settings: changing them re-judges instead of mixing old and new replies
     s = pairwise.settings({"model": "m", "frames": 16, "side": 768})
@@ -451,6 +524,7 @@ if __name__ == "__main__":
     check_pipeline()
     check_one_ordering()
     check_temporal_and_style()
+    check_calibration()
     check_format_hash()
     check_thumbnails()
     print("pairwise: all checks passed")
