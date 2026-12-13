@@ -25,7 +25,7 @@ import stats
 ARROWS = "↑ 越高越好，↓ 越低越好；没有箭头的列是计数。"
 METHOD = ("方法：两个模型用同一提示词生成的视频组成一对，judge 同时看两段视频（匿名为「视频 1 / 视频 2」，缩放到同一尺寸，"
           "两段视频在相同时刻取帧），每个维度单独问一次，并且交换左右位置再问一次；两次结论合并（一次 A、一次平记 A；"
-          "一次 A、一次 B 记平，并计为「左右翻转」）。运动自然度用 4 段、每段 4 帧的连续帧判断。每个结论必须引用两段视频"
+          "一次 A、一次 B 记平，并计为「左右翻转」）。运动自然度用 4 段、每段 4 帧的连续帧判断；时序一致性先看 16 张均匀抽取的画面（帧 0–15），再看这些连续帧（帧 16 起，标注为 burst）。每个结论必须引用两段视频"
           "各自的帧作为证据，并对两段视频分别回答本维度的检查项，否则这次回答作废、重问一次。镜头运动不问 judge：由跟踪工具测量"
           "哪段视频做到了要求；要求了风格时 judge 只比较风格，两者合并。")
 CI_NOTE = ("B 胜率：B 胜记 1、平记 0.5、A 胜记 0，按提示词聚类 bootstrap（2000 次，固定种子）给 95% 区间；区间整体高于 50% "
@@ -172,7 +172,7 @@ def save_frames(out, r, meta):
         return {}
     want = set()
     for dim, v in r["dims"].items():
-        kind = "b" if dim in pairwise.BURST_DIMS else "e"
+        kind = pairwise.frame_kind(dim)
         for o in v.get("orderings") or []:
             for ob in (o or {}).get("observations", []):
                 want |= {(ob["video"], kind, k) for k in ob["frames"]}
@@ -186,10 +186,10 @@ def save_frames(out, r, meta):
         sha = (r.get("sha1") or {}).get(side) or ""
         vr, checked = None, False
         for (s, kind, k) in sorted(x for x in want if x[0] == side):
-            fm = r["frames"]["burst" if kind == "b" else "even"]
-            if not fm or k >= len(fm["indices"][side]):
+            shown = pairwise.frames_of(r["frames"], kind)[0][side]
+            if k >= len(shown):
                 continue
-            i = fm["indices"][side][k]
+            i = shown[k]
             rel = os.path.join("frames", r["pair"], f"{side}_{sha[:8]}_f{i}.jpg")
             path = os.path.join(out, rel)
             if not os.path.exists(path):
@@ -213,8 +213,7 @@ def save_frames(out, r, meta):
 
 
 def frame_ref(r, dim, side, k):
-    fm = r["frames"]["burst" if dim in pairwise.BURST_DIMS else "even"] or {}
-    labels = r["frames"]["labels_burst" if dim in pairwise.BURST_DIMS else "labels_even"] or []
+    labels = pairwise.frames_of(r["frames"], pairwise.frame_kind(dim))[1]
     return f"帧 {k}（{labels[k]}）" if k < len(labels) else f"帧 {k}"
 
 
@@ -252,9 +251,9 @@ def evidence_md(r, dim, paths):
                      f"（{'明显' if ordv['strength'] == 'clear' else '略'}）。理由：{ordv['reason']}")
         for ob in ordv["observations"]:
             refs = "、".join(frame_ref(r, dim, ob["video"], k) for k in ob["frames"])
-            imgs = " ".join(f"![{ob['video']}{k}]({paths[(ob['video'], 'b' if dim in pairwise.BURST_DIMS else 'e', k)]})"
-                            for k in ob["frames"][:3]
-                            if (ob["video"], "b" if dim in pairwise.BURST_DIMS else "e", k) in paths)
+            kind = pairwise.frame_kind(dim)
+            imgs = " ".join(f"![{ob['video']}{k}]({paths[(ob['video'], kind, k)]})"
+                            for k in ob["frames"][:3] if (ob["video"], kind, k) in paths)
             lines.append(f"  - 证据 {ob['video']} {refs}：{ob['note']}" + (f"<br>{imgs}" if imgs else ""))
     diffs = [(i, it) for i, it in (v.get("items") or {}).items() if it.get("A") != it.get("B")]
     if diffs:

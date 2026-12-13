@@ -14,7 +14,12 @@ How a pair is judged (and why):
 - One call per dimension, as in judge.py: the answer to one dimension does not colour the others, and all calls of
   one ordering share the same prefix (frames), which the provider caches.
 - Motion is judged on bursts of consecutive frames (4 bursts of 4 frames, 2 frames apart), not on the 16 evenly
-  spaced stills: stills 0.6 s apart do not show whether motion is smooth or natural.
+  spaced stills: stills 0.6 s apart do not show whether motion is smooth or natural. Temporal consistency sees the
+  stills and then the bursts (frames 0-15 and 16-31): on stills alone it read a fast camera move as a cut (12-08,
+  i05). The bursts cover about 1 s of a 10 s clip, so they show what continuous movement looks like but cannot
+  prove there is no cut elsewhere; a scan of all consecutive frames would.
+- Styles: every quality dimension judges within the requested style. Physics and structure do not see the prompt,
+  so they get the style item's text; on 12-08 the judge marked claymation splashes as a physics error (t09).
 - The evidence chain is checkable: every verdict comes with observations that name the video and the frames where
   they are visible (a verdict for one video must cite frames of both, what is better in one and what is worse in
   the other, or the reply is rejected); the dimension's checklist items are answered for both videos. The report
@@ -57,20 +62,27 @@ QUALITY = ["visual", "aesthetics", "realism", "temporal", "motion", "physics", "
 CRITERIA = {
     "visual": "image quality of the frames: sharpness and detail, noise, compression blocks, rendering artifacts "
               "(smeared or melted textures, color blotches, warped surfaces), exposure, judged within the requested style: "
-              "a style's own look (matte clay, flat anime colors, painterly strokes) is not a defect, blur and "
-              "artifacts are. Not composition, not content.",
+              "a style's own look (matte clay, flat anime colors, painterly strokes, and the way the style draws "
+              "water, smoke or fire) is not a defect, blur and artifacts are. Not composition, not content.",
     "aesthetics": "aesthetic quality as a cinematographer would judge it: composition and framing, lighting, color "
-                  "harmony, overall visual appeal. Not whether the prompt is followed.",
+                  "harmony, overall visual appeal, judged within the requested style: a photographic look is not better than "
+                  "the style that was asked for. Not whether the prompt is followed.",
     "realism": "how convincing the video looks: for a live-action prompt, how much it looks like real camera footage "
                "(no plastic or CG look, no uncanny faces or bodies); for a stylized prompt (watercolor, claymation, "
                "anime, oil painting, 3D cartoon), how fully and consistently the requested style is carried out.",
     "temporal": "consistency over the whole clip: subjects and background keep their identity, shape, color and "
-                "number; nothing appears, vanishes or changes abruptly without cause; no flicker, no cut.",
+                "number; nothing appears, vanishes or changes abruptly without cause; no flicker, no cut. The "
+                "evenly spaced stills are far apart in time, the bursts show consecutive frames: a large change "
+                "between two neighbouring stills while the camera or a subject moves fast is not a cut; call a cut "
+                "or jump only when no continuous movement could produce the change.",
     "motion": "the quality of the motion, seen in the bursts of consecutive frames: smooth and continuous, natural "
               "body mechanics and plausible speed, no jitter or stutter, no morphing limbs, sliding feet or rubbery "
-              "deformation, no subject frozen when it should move; and the amount of motion the prompt asks for.",
+              "deformation, no subject frozen when it should move; and the amount of motion the prompt asks for. Judged "
+              "within the requested style: how the style draws moving water, smoke or cloth is not unnatural motion.",
     "physics": "physical plausibility: gravity, contact and collisions, liquids, cloth, smoke, reflections and "
-               "shadows behave as they would in the real world.",
+               "shadows behave as they would in the real world. For a requested style, judge what happens (things "
+               "fall, collide, splash and float as they should), not how it is drawn: water, splashes or smoke "
+               "rendered in the requested style are not physics errors.",
     "structure": "structural integrity: hands, faces, limbs and animal bodies are anatomically correct; rigid objects "
                  "keep their shape; no extra, missing or fused parts.",
     "content": "the objects and subjects the prompt asks for are present and recognizable.",
@@ -85,7 +97,9 @@ CRITERIA = {
     "text_change": "the changes the prompt asks for (relative to the input image) actually happen.",
 }
 PROMPT_DIMS = {"visual", "aesthetics", "realism", "temporal", "motion"}  # see the module docstring
-BURST_DIMS = {"motion"}
+FRAME_KIND = {"motion": "burst", "temporal": "both"}  # the frames a dimension sees; every other dimension: "even"
+FRAME_PARTS = {"even": ("even",), "burst": ("burst",), "both": ("even", "burst")}  # stills first, then the bursts
+BURST_DIMS = {d for d, k in FRAME_KIND.items() if "burst" in FRAME_PARTS[k]}  # dimensions that need burst frames
 BURSTS, BURST_LEN, BURST_STEP = 4, 4, 2
 BURST_AT = [0.12, 0.37, 0.62, 0.87]  # burst starts as fractions of the shorter clip
 
@@ -162,20 +176,40 @@ def same_side(im, side):
     return im if s == 1 else im.resize((round(im.width * s), round(im.height * s)), Image.BICUBIC)
 
 
-def prefix(frames, labels, first, second, image=None, bursts=False):
-    """System + both videos' frames, `first` shown as Video 1. Shared by every dimension of one ordering."""
+def frame_kind(dim):
+    return FRAME_KIND.get(dim, "even")
+
+
+def frames_of(frames, kind):
+    """({"A": [video frame indices], "B": [...]}, [labels]) of the frames of `kind` as numbered for the judge, from a
+    pair record's "frames" (the frame numbers a reply cites are positions in these lists)."""
+    idx, labels = {"A": [], "B": []}, []
+    for part in FRAME_PARTS[kind]:
+        meta = frames.get(part) or {}
+        for side in ("A", "B"):
+            idx[side] += list((meta.get("indices") or {}).get(side) or [])
+        labels += list(frames.get("labels_" + part) or [])
+    return idx, labels
+
+
+def prefix(frames, labels, first, second, image=None, kind="even", n_stills=None):
+    """System + both videos' frames, `first` shown as Video 1. Shared by every dimension of one ordering that sees the
+    same kind of frames (FRAME_KIND). For "both", the first `n_stills` frames are the stills, the rest the bursts."""
+    n = len(labels)
+    span = {"even": "", "burst": f" ({BURSTS} bursts of {BURST_LEN} consecutive frames)",
+            "both": f": {n_stills} evenly spaced stills (0 to {(n_stills or 0) - 1}), then {BURSTS} bursts of "
+                    f"{BURST_LEN} consecutive frames ({n_stills} to {n - 1})"}[kind]
     content = []
     if image:
         content += [{"type": "text", "text": "[input image: the picture both videos were generated from; it is NOT a "
                                              "frame of either video]"}, {"type": "image_url", "image_url": {"url": image}}]
     for num, key in ((1, first), (2, second)):
-        content.append({"type": "text", "text": f"Video {num}: frames 0 to {len(labels) - 1}" +
-                        (f" ({BURSTS} bursts of {BURST_LEN} consecutive frames)" if bursts else "") + "."})
+        content.append({"type": "text", "text": f"Video {num}: frames 0 to {n - 1}{span}."})
         for k, (f, lab) in enumerate(zip(frames[key], labels)):
             content += [{"type": "text", "text": f"[Video {num}, frame {k}, {lab}]"},
                         {"type": "image_url", "image_url": {"url": f}}]
-    kind = "image-to-video generations from the input image above" if image else "text-to-video generations"
-    content.append({"type": "text", "text": f"Both are {kind} of the same request; frame k of Video 1 and frame k "
+    what = "image-to-video generations from the input image above" if image else "text-to-video generations"
+    content.append({"type": "text", "text": f"Both are {what} of the same request; frame k of Video 1 and frame k "
                                             f"of Video 2 are taken at the same moment."})
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": content},
             {"role": "assistant", "content": ACK}]
@@ -228,6 +262,9 @@ def question(entry, dim, n_frames):
     lines = [f"Dimension: {dim.replace('_', ' ')}. Compare the two videos on {CRITERIA[dim]}"]
     if dim in PROMPT_DIMS:
         lines.append(f"The request was: {entry.get('judge_prompt_en') or entry['prompt_en']}")
+    elif dim in QUALITY and dim_items(entry, "camera_style"):  # a requested style, without the rest of the prompt
+        lines.append("The request asks for a style: " + " ".join(i["q"] for i in dim_items(entry, "camera_style"))
+                     + " Judge within that style.")
     if judged:
         lines.append("Answer each check for both videos (yes only if clearly true in that video's frames):")
         lines += [f"- {i['id']}: {i['q']}" for i in judged]
@@ -393,10 +430,11 @@ def item_diff(entry, dim, r0, r1, camera):
 _SAMPLE = {"id": "x", "prompt_en": "P", "items": [
     {"id": f"{d}.{k}", "dim": d, "kind": k, "q": "Q", "expected": 2} for d in CRITERIA for k in ("judge", "event", "count")]}
 FORMAT = hashlib.sha1("\n".join([  # see settings(): instructions, questions, frame text, how frames are picked and sized
-    SYSTEM, ACK, json.dumps(sorted(PROMPT_DIMS)), json.dumps(sorted(BURST_DIMS)),
+    SYSTEM, ACK, json.dumps(sorted(PROMPT_DIMS)), json.dumps(FRAME_KIND, sort_keys=True),
     *[question(_SAMPLE, d, 16) for d in sorted(CRITERIA)],
     json.dumps(prefix({"A": ["F"], "B": ["G"]}, ["L"], "A", "B", "I")),
-    json.dumps(prefix({"A": ["F"], "B": ["G"]}, ["L"], "B", "A", None, bursts=True)),
+    json.dumps(prefix({"A": ["F"], "B": ["G"]}, ["L"], "B", "A", None, "burst")),
+    json.dumps(prefix({"A": ["F", "F"], "B": ["G", "G"]}, ["L", "M"], "B", "A", None, "both", 1)),
     json.dumps(times_even(10.0, 16)), json.dumps(burst_times(10.0, 24.0)), "same_side: exact long side"]).encode()
                       ).hexdigest()[:10]
 
@@ -411,18 +449,21 @@ def judge_pair(client, entry, video_a, video_b, image, cams, cfg, ledger, dims, 
     """All calls of one pair: dims x 2 orderings. Returns {"dims": {dim: {...}}, "calls": [...], "frames": meta}."""
     img = judge.load_image(image, cfg["side"]) if image else None
     even, labels_e, meta_e = aligned(video_a, video_b, cfg["frames"], cfg["side"])
-    need_burst = any(d in BURST_DIMS for d in dims)
+    need_burst = any(d in BURST_DIMS and asked(entry, d) for d in dims)
     burst, labels_b, meta_b = aligned(video_a, video_b, 0, cfg["side"], bursts=True) if need_burst else (None, [], None)
+    sets = {"even": (even, labels_e)}
+    if need_burst:
+        sets["burst"] = (burst, labels_b)
+        sets["both"] = ({k: even[k] + burst[k] for k in ("A", "B")}, labels_e + labels_b)
     camera, _ = camera_fact(entry, cams)
     calls, results = [], {}
     for o, first in enumerate(("A", "B")):
         second = "B" if first == "A" else "A"
-        pre_e = prefix(even, labels_e, first, second, img)
-        pre_b = prefix(burst, labels_b, first, second, img, bursts=True) if need_burst else None
+        pre = {kind: prefix(fr, lab, first, second, img, kind, len(labels_e)) for kind, (fr, lab) in sets.items()}
         for dim in dims:
             if not asked(entry, dim):
                 continue
-            n = len(labels_b) if dim in BURST_DIMS else len(labels_e)
+            n = len(sets[frame_kind(dim)][1])
             old = saved.get(dim, o) if saved else None
             parsed = None
             if old:
@@ -434,10 +475,9 @@ def judge_pair(client, entry, video_a, video_b, image, cams, cfg, ledger, dims, 
                     parsed = None
             if parsed is None:
                 q = question(entry, dim, n)
-                pre = pre_b if dim in BURST_DIMS else pre_e
                 err = None
                 for attempt in range(2):
-                    text, rec = client.ask(pre + [{"role": "user", "content": q}], ledger,
+                    text, rec = client.ask(pre[frame_kind(dim)] + [{"role": "user", "content": q}], ledger,
                                            f"{entry['id']} {dim} o{o}")
                     rec.update(dim=dim, ordering=o, reply=text)
                     try:
