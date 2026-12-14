@@ -11,7 +11,7 @@
  },
  "id_field": "output.task_id",
  "status_field": "output.task_status",
- "error_field": "output.message",
+ "error_field": "output",
  "result_url_field": "output.video_url",
  "code_field": "code",
  "status_failed": [
