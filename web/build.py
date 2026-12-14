@@ -910,7 +910,7 @@ def prompt_page(i, s, pid):
         ks = VONLY.get((m["id"], s, pid), [])
         if ks:
             cards = "".join(f"""<div class="vcard">{video_tag(m, s, f"{pid}-{k}.mp4", up='../')}
-<p class="vcap">{dot(m)} <b>{esc(m['name'])}</b> · 样本 {k} · v2 提示词 · {esc(m['short'])}</p></div>""" for k in ks)
+<p class="vcap">{dot(m)} <b>{esc(m['name'])}</b> · 样本 {k} · {m['prompt_version']} 提示词 · {esc(m['short'])}</p></div>""" for k in ks)
             blocks.append(f"""<h2 class="h2s">其他模型<span class="h3n">尚未评分，不参与上面的对比</span></h2>
 <div class="vgrid two">{cards}</div>""")
     rows = []
