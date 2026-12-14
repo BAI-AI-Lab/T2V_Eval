@@ -1,6 +1,5 @@
 """paper_data.json -> analysis.json. Bootstrap resamples prompts within each suite (B=2000, seed 0);
 sign tests are exact binomial at the prompt level, ties dropped. +: MAGI-2 better."""
-import collections
 import json, sys, os, random, math
 from collections import Counter
 D = os.path.dirname(os.path.abspath(__file__)) if len(sys.argv) < 2 else sys.argv[1]
@@ -105,7 +104,7 @@ for suite in SUITES:
             v += [a == b for i, a in enumerate(sg) for b in sg[i + 1:] if a and b]
         return v
     def h2h_rate(ids): v = h2h(ids); return sum(v) / len(v) if v else float("nan")
-    nr = collections.Counter(len(C[k]["human"]) for k in C)
+    nr = Counter(len(C[k]["human"]) for k in C)
     out["human_pairs"] = {"one_rater": nr[1], "two_raters": nr[2], "three_raters": nr[3],
                           "h2h_agree": sum(h2h(list(C))), "h2h_n": len(h2h(list(C))), "h2h_ci": boot(C, h2h_rate)}
     assert sum(nr.values()) == len(C) and max(nr) <= 3

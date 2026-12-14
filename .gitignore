@@ -17,3 +17,5 @@ evaluation_results/
 
 .DS_Store
 ._*
+*.bbl
+*.blg

@@ -49,7 +49,7 @@ for k, lab in KEYS:
 hh = [{"agree": A["suites"][s_]["human_pairs"]["h2h_agree"], "n": A["suites"][s_]["human_pairs"]["h2h_n"], "ci": A["suites"][s_]["human_pairs"]["h2h_ci"]} for s_ in ("t2v", "i2v")]
 rows.append(r"\midrule")
 H = A["pooled"]["human~human"]
-rows.append(f"人工与人工（同一对两名评审） & {cell(hh[0])} {ci(hh[0]['ci'])} & {cell(hh[1])} {ci(hh[1]['ci'])} & {cell(H)} {ci(H['ci'])} \\\\")
+rows.append(f"人工与人工（同一对两两） & {cell(hh[0])} {ci(hh[0]['ci'])} & {cell(hh[1])} {ci(hh[1]['ci'])} & {cell(H)} {ci(H['ci'])} \\\\")
 open(os.path.join(T, "agreement.tex"), "w").write("\\begin{tabular}{llll}\n\\toprule\n比较 & T2V $\\uparrow$ & I2V $\\uparrow$ & 合计 $\\uparrow$ \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
 mac("aghh", cell(H)); mac("aghhr", pct(H["rate"])); mac("aghhci", ci(H["ci"]))
 for s_, d in (("TV", hh[0]), ("IV", hh[1])): mac(s_ + "aghh", cell(d))

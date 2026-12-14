@@ -18,7 +18,6 @@ for suite in SUITES:
             d[k] = {"w": {"A": -1, "B": 1, "tie": 0}.get(w), "strength": v.get("strength"), "consistent": v.get("consistent"), "flip": v.get("flip")}
         rec(suite, pid)["claude"] = d
 # human blind vote: rater files p*.txt in name order; one duplicate rater file (link #4) is excluded; raters numbered 1.. in that order
-# (2026-12-13: p1, p2, p5 = raters 1-3; p6 = link #3, p7 = a second person on link #5 = raters 4-5)
 m = json.load(open(mapping))
 clip = {p["clips"][s].split(".")[0]: (p["pair_id"], s) for p in m["pairs"] for s in "AB"}   # A = Kling, B = MAGI-2
 files = [f for f in sorted(glob.glob(f"{vote_dir}/p*.txt")) if json.loads(open(f, encoding="utf-8-sig").readline().split(" ", 1)[1])["p"] != 4]
