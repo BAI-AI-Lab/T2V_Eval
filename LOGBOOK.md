@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-13 · 网站：成对盲评页与报告列表
+分支 `site/pairwise`。用户要求把三种评审的结果与报告放到网站上。
+- `web/build.py` 新增 `pairwise.html`（要点、流程图、胜率表、逐题倾向热图（链接到题目页）、一致率表、分项与位置偏好），数字全部读自三评审报告目录的 `analysis.json`、`paper_data.json` 与 `tables/numbers.tex`。
+- 导航加“成对盲评”，“报告”改为概览页的报告列表（三份 PDF）；MAGI-2 卡片链接到成对盲评；数据日期改为 2026-12-13。
+- 验证：两种版式都生成，45 页无缺失文件；题目页只有导航与页脚变化；本地 Chrome 截图检查。
+
 ## 2026-12-13 · 报告：MAGI-2 与 Kling 4.0 的成对盲评（人工、Claude Opus 5.5、GPT-6.3 Astra）
 分支 `report/three-judges`。用户要求把人工盲评、Claude 成对评审与 GPT-6.3 Astra 独立盲评的结果写成报告和 arXiv 格式的技术报告。
 

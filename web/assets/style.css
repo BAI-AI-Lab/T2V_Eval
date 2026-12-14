@@ -423,3 +423,8 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
   table.checks td:first-child { white-space: normal; min-width: 3.2em; }
   table.heat { font-size: 12px; }
 }
+
+/* report list on the overview */
+.rlist { list-style: none; padding: 0; margin: 16px 0 0; }
+.rlist li { padding: 14px 0; border-top: 1px solid var(--hairline); line-height: 1.6; }
+.rlist li:last-child { border-bottom: 1px solid var(--hairline); }
