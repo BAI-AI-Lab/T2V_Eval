@@ -375,7 +375,7 @@ def page(path, title_, body, desc):
         foot = f"""<footer class="ft"><div class="wrap">
 <div class="ft-top">
 <div class="ft-brand"><a class="brand" href="{up}index.html">{brand}</a>
-<p class="ft-slogan">逐项检查表评测视频生成模型<br><i>Itemized checklists · per-item verdicts · prompt-clustered intervals</i></p></div>
+<p class="ft-slogan">成对盲评对比 MAGI-2 与 Kling 4.0<br><i>Pairwise blind review · human, Claude, Astra</i></p></div>
 <div class="ft-col"><h4>页面</h4>{''.join(f'<a href="{up}{h}">{t}</a>' for h, t in NAV)}</div>
 <div class="ft-col"><h4>数据与代码</h4><a href="{up}{shared_link("data/results.json")}">data/results.json</a><a href="{REPO_URL}">T2V_Eval</a>{f'<a href="{up}{ALT}">Apple 风格版式</a>' if ALT else ''}</div>
 </div>
@@ -470,7 +470,9 @@ def compare_table():
         cells = []
         for s in SUITES:
             mg, kl = pw_wr(s, PWL[ev])
-            cells += [(f"<b>{mg}%</b>" if mg > kl else f"{mg}%", "n"), (f"<b>{kl}%</b>" if kl > mg else f"{kl}%", "n")]
+            lo, hi = PW["A"]["suites"][s]["lean"][f"{ev}/overall"]["ci"]
+            sig = lo > 0.5 or hi < 0.5  # 95% interval excludes 50%
+            cells += [(f"<b>{mg}%</b>" if sig and mg > kl else f"{mg}%", "n"), (f"<b>{kl}%</b>" if sig and kl > mg else f"{kl}%", "n")]
         rows.append([(name, "nw")] + cells)
     head = [("评审", "")] + [(f"{SN[s]} · {dot(m)} {esc(m['name'])}{UP}", "n") for s in SUITES for m in (M, K)]
     return table(head, rows)
@@ -523,7 +525,7 @@ def index():
 {kick("Head to head · 对比")}<h2>胜率对比</h2>
 <p class="sub">每对视频中被评审判为更好的一方得 1，持平各得 0.5；两个模型的胜率相加为 100%。比较集为样本 0、1 的 {n_pairs} 对（Kling 4.0 的样本 2 用的是 v1 提示词，只有 GPT-6.3 Astra 评过，见“结果”）。</p>
 {compare_table()}
-<p class="note">{LEGEND}；每格为该模型的胜率，粗体为较高的一方。胜率的 95% 区间与按题符号检验见<a href="results.html#who">结果</a>：文生视频上三种评审都偏向 MAGI-2，但在共同的 {n_pairs} 对上只有 Claude 的按题检验显著；图生视频上两者接近持平。</p>
+<p class="note">{LEGEND}；每格为该模型的胜率；粗体表示 95% 区间不含 50%，即这种评审下差别明显。胜率的 95% 区间与按题符号检验见<a href="results.html#who">结果</a>：文生视频上三种评审都偏向 MAGI-2，但在共同的 {n_pairs} 对上只有 Claude 的按题检验显著；图生视频上两者接近持平。</p>
 {''.join(cards)}
 <p class="note">两个模型的生成设置不同（MAGI-2 为 1080p、25 fps，Kling 4.0 为 720p、24 fps）。人工看的是原视频，AI 评审看到的帧缩放到相同尺寸；三种评审的判断方法见<a href="method.html">原理</a>。</p>
 </div></section>
@@ -615,8 +617,12 @@ def pw_prompt_lean(s, pid):
 
 def pw_verdict(lean):
     pos, neg = sum(v > 0 for v in lean), sum(v < 0 for v in lean)
-    return ("三种评审都偏向 MAGI-2" if pos == 3 else "三种评审都偏向 Kling 4.0" if neg == 3 else "评审之间有分歧" if pos and neg
-            else "偏向 MAGI-2" if pos else "偏向 Kling 4.0" if neg else "持平")
+    if pos and neg:
+        return "评审之间有分歧"
+    if pos or neg:
+        n, who = (pos, "MAGI-2") if pos else (neg, "Kling 4.0")
+        return f"三种评审都偏向 {who}" if n == 3 else f"{n} 种评审偏向 {who}，其余持平"
+    return "三种评审都持平"
 
 
 def pw_section(s, pid):
@@ -785,7 +791,7 @@ def prompts():
 <p class="note">I2V 的输入图取自 VBench-I2V 图集，覆盖其中 {KN['IVnimagetypes']} 个类别，画幅均为 16:9。全部提示词与检查项也在仓库的 <a href="{REPO_URL}/tree/main/batch/datasets">batch/datasets/</a> 中。</p>
 <div class="filters">{filters}</div>
 <div class="pgrid" id="plist">{''.join(cards)}</div>
-<p class="note">卡片上的结论按该题样本 0、1 两对视频计：每种评审把两对的整体判断相加（MAGI-2 更好 +1，Kling 4.0 更好 −1），大于 0 记为偏向 MAGI-2；三种评审方向相同时写“都偏向”，有正有负时写“有分歧”。下方三个色块依次为人工、Claude、Astra：蓝色偏向 MAGI-2，橙色偏向 Kling 4.0，灰色持平，颜色越深两对越一致。方法见<a href="method.html">原理</a>，汇总见<a href="results.html">结果</a>。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
+<p class="note">卡片上的结论按该题样本 0、1 两对视频计：每种评审把两对的整体判断相加（MAGI-2 更好 +1，Kling 4.0 更好 −1），大于 0 记为偏向 MAGI-2；三种评审都偏向同一方时写“都偏向”，一两种偏向一方、其余持平时写出偏向的评审数，有正有负时写“有分歧”。下方三个色块依次为人工、Claude、Astra：蓝色偏向 MAGI-2，橙色偏向 Kling 4.0，灰色持平，颜色越深两对越一致。方法见<a href="method.html">原理</a>，汇总见<a href="results.html">结果</a>。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
 </div></section>"""
     page("prompts.html", "题目 · 视频生成评测", body, "T2V_Eval 核心题库的 20 条 T2V 与 20 条 I2V 提示词、检查表与生成的视频")
 
@@ -911,7 +917,7 @@ def method():
 <figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/fig2_pipeline.png" alt="评测流程" loading="lazy"><figcaption>实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。</figcaption></figure>
 <ul class="list">
 <li><b>配对。</b>同一道题、同一样本号的 MAGI-2 视频与 Kling 4.0 视频为一对。Kling 4.0 的样本 2 生成时用 v1 提示词（没有“一镜到底”一句），因此三种评审的共同比较集是样本 0、1 的 {sum(PW["A"]["suites"][s]["n_pairs_common"] for s in SUITES)} 对；样本 2 的 40 对只有 GPT-6.3 Astra 评过，单独报告。</li>
-<li><b>人工盲评。</b>3 名评审在网页上看两个视频并排播放，不知道哪个是哪个模型，左右随机；对整体、画面质量、运动与物理、提示词遵循四项各打五档（一方明显更好、略好、差不多、另一方略好、明显更好），可写理由。评了样本 0、1 的 80 对，每对 1–2 人；每人另有 3 对左右互换的重复题，用来检查前后是否一致。</li>
+<li><b>人工盲评。</b>3 名评审在网页上看两个视频并排播放，不知道哪个是哪个模型，左右随机；对整体、画面质量、运动与物理、提示词遵循四项各打五档（一方明显更好、略好、差不多、另一方略好、明显更好），评了样本 0、1 的 80 对，每对 1–2 人；每人另有 3 对重复出现，用来检查同一个人前后是否一致。</li>
 <li><b>Claude Opus 5.5。</b>每对由一个独立的子代理判断，看不到模型名和人工评分。每段视频看 16 张静帧与 4 组连拍（I2V 另附输入图），在 12 个维度上逐一比较；每个维度两种左右顺序各问一次，同向或一方持平时取该方向，相反时记为持平。镜头运动由工具测量后计入“镜头与风格”。一对的整体倾向是 12 个维度判定之和的符号；分项时维度归入画面质量、运动与物理、提示词遵循三项。</li>
 <li><b>GPT-6.3 Astra。</b>单名评审，每段视频看 8 帧，按与人工相同的四项五档打分，只评一种顺序；评了全部 120 对（含样本 2）。</li>
 <li><b>胜率与统计。</b>胜率 = 判为更好的对数 + 一半持平，除以对数；两个模型的胜率相加为 100%。区间按提示词聚类 bootstrap（B = 2000），另按题做精确双侧符号检验。人工、Claude 与 Astra 之间的一致率只计双方都判出胜负的对，并与“总猜人工多数一方”的基线比较。</li>
@@ -964,7 +970,7 @@ def method():
 {kick("References · 参考文献")}<h2 class="mt">参考文献</h2>
 <ol class="refs">{''.join(f'<li id="ref-{i + 1}">{esc(BIB[k][0])}' + (f' <a href="{esc(BIB[k][1])}">{esc(BIB[k][1])}</a>' if BIB[k][1] else '') + '</li>' for i, k in enumerate(REF_ORDER))}</ol>
 </div></section>"""
-    page("method.html", "原理 · 视频生成评测", body, "T2V_Eval 核心题库的检查表设计、judge 调用、计分与统计方法")
+    page("method.html", "原理 · 视频生成评测", body, "MAGI-2 与 Kling 4.0 成对盲评的方法（人工、Claude Opus 5.5、GPT-6.3 Astra），以及 Kling 4.0 单模型检查表的设计与计分")
 
 
 # ---------------------------------------------------------------- 结果
