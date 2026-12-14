@@ -1,0 +1,79 @@
+{
+ "_comment": "happywan-prime (Qianwen MaaS, DashScope-style async video-synthesis API, https://www.qianwenai.com/models/happywan-prime). 720P 10 s 16:9, audio on (Kling/MAGI-2 also had audio). 0.9 CNY/s at 720P = 9 CNY a video; failed tasks not billed (docs). Parameter errors come back as FAILED tasks, not HTTP 400. No idempotency/lookup: a lost submit answer can be paid twice. X-DashScope-Async goes in submit_headers only: GET /tasks/{id} answers 403 AccessDenied when it is sent. Key in secrets.env as HAPPYWAN_API_KEY.",
+ "adapter": "openai",
+ "base_url": "https://cn-beijing.maas.qianwenaiapi.com/api/v1",
+ "api_key_env": "HAPPYWAN_API_KEY",
+ "model": "happywan-prime",
+ "request_format": "json",
+ "headers": {},
+ "paths": {
+  "retrieve": "/tasks/{id}"
+ },
+ "id_field": "output.task_id",
+ "status_field": "output.task_status",
+ "error_field": "output",
+ "result_url_field": "output.video_url",
+ "code_field": "code",
+ "status_failed": [
+  "failed",
+  "canceled",
+  "cancelled",
+  "unknown"
+ ],
+ "fatal_codes": [
+  "InvalidApiKey",
+  "Arrearage",
+  "AccessDenied",
+  "AccessDenied.Unpurchased",
+  "Model.AccessDenied"
+ ],
+ "concurrency": 5,
+ "poll_interval_s": 20,
+ "job_timeout_s": 3600,
+ "max_retries": 8,
+ "price_per_video": 9,
+ "avg_seconds_per_video": 300,
+ "timeout_s": 300,
+ "currency": "CNY",
+ "t2v": {
+  "path": "/services/aigc/video-generation/video-synthesis",
+  "body": {
+   "model": "happywan-prime",
+   "input": {
+    "prompt": "{prompt}"
+   },
+   "parameters": {
+    "reference_task_type": "auto",
+    "resolution": "720P",
+    "ratio": "16:9",
+    "duration": 10,
+    "audio": true
+   }
+  }
+ },
+ "i2v": {
+  "path": "/services/aigc/video-generation/video-synthesis",
+  "body": {
+   "model": "happywan-prime",
+   "input": {
+    "prompt": "{prompt}",
+    "media": [
+     {
+      "type": "first_frame",
+      "url": "{image_data_url}"
+     }
+    ]
+   },
+   "parameters": {
+    "reference_task_type": "auto",
+    "resolution": "720P",
+    "ratio": "16:9",
+    "duration": 10,
+    "audio": true
+   }
+  }
+ },
+ "submit_headers": {
+  "X-DashScope-Async": "enable"
+ }
+}

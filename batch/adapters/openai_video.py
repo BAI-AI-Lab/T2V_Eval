@@ -40,6 +40,7 @@ DEFAULTS = {
     "auth_header": "Authorization",
     "auth_scheme": "Bearer",
     "headers": {},
+    "submit_headers": {},          # sent only when creating a job (DashScope: X-DashScope-Async, which its GET /tasks rejects)
     "extra_fields": {},
     "t2v": {},
     "i2v": {},
@@ -153,7 +154,7 @@ class OpenAIVideo:
         kind_cfg = self.cfg[kind]
         fields = {"model": self.cfg["model"], "prompt": prompt, **self.cfg["extra_fields"],
                   **{k: v for k, v in kind_cfg.items() if k not in KIND_KEYS}}
-        headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
+        headers = {**self.cfg["submit_headers"], **({"Idempotency-Key": idempotency_key} if idempotency_key else {})}
         img_field = kind_cfg.get("image_field", "input_reference")
         mode = kind_cfg.get("image_mode", "file")
         create = self.base + kind_cfg["path"] if kind_cfg.get("path") else self._url("create")

@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-12-14 · 生成：接入 happywan-prime（千问 MaaS）
+分支 `feat/submit-headers`。用户给了 happywan-prime 的 key，要求先生成第一轮（每题 1 个视频，不重复采样），720P、10 秒。
+- 接口是 DashScope 风格的异步视频生成：提交必须带 `X-DashScope-Async: enable`，但查询 `GET /tasks/{id}` 带上这个头会返回 403 AccessDenied。第一次运行因此在轮询时停下（已提交的 10 个任务的 job id 都记在 manifest 里，重跑只轮询，不重复提交）。
+- 适配器新增 `submit_headers`：只在创建任务时发送。`models.example/happywan-prime.json` 为示例配置（16:9，有声音，¥0.9/秒 → 每个视频 ¥9）；参数错误会以 FAILED 任务返回而不是 HTTP 400；状态 UNKNOWN 视为失败。
+- 新测试 `batch/tests/test_dashscope_adapter.py`（离线），已加入 CI。
+
 ## 2026-12-13 · 网站：雷达图改为论文风格
 分支 `site/radar-v2`。用户反馈雷达图不好看，要求参考顶刊顶会的画法（VBench CVPR 2024、InternVL 等）。
 - 只保留两张 12 维图（T2V、I2V），去掉 6 张四轴小图（四项胜率在下方“分项”表里已有）。
