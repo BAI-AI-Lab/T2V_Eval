@@ -436,15 +436,19 @@ table.pwt td:nth-child(2), table.pwt th:nth-child(2) { text-align: left; }
 .hero .hsub { font-size: 28px; font-weight: 600; line-height: 1.2; margin: 10px 0 0; color: var(--text-2); }
 @media (max-width: 734px) { .hero .hsub { font-size: 22px; } }
 
-.radars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 8px 0 4px; }
-.radars.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.radars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 4px 0 0; }
 .rfig { margin: 0; }
-.rfig figcaption { text-align: center; font-size: 13px; color: var(--text-2); margin-top: -4px; }
-.chart.radar text.cat { font-size: 12px; }
-.chart.radar .ref { stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 4 3; }
-.chart.radar .rpoly { fill-opacity: 0.14; stroke-width: 2; stroke-linejoin: round; }
-.chart.radar .rpoly.dash { stroke-dasharray: 6 4; fill-opacity: 0.06; }
-.chart.radar circle { stroke: var(--card, #fff); stroke-width: 1.5; }
-@media (max-width: 734px) { .radars, .radars.three { grid-template-columns: 1fr; } }
-.radars.three .chart.radar text.cat { font-size: 17px; }
-.radars.three .chart.radar text { font-size: 14px; }
+.rfig figcaption { text-align: center; font-size: 15px; font-weight: 600; color: var(--text); margin: 8px 0 -6px; }
+.rlegend { justify-content: center; margin: 12px 0 0; }
+.rref-key { width: 18px !important; height: 0 !important; border-top: 1.5px dashed var(--text-2); background: none !important; border-radius: 0 !important; vertical-align: middle; }
+.chart.radar .rring { fill: none; stroke: var(--hairline); stroke-width: 1; }
+.chart.radar .rref { fill: none; stroke: var(--text-2); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.chart.radar .rspoke { stroke: var(--hairline); stroke-width: 1; }
+.chart.radar .rtick { font-size: 11px; fill: var(--text-3); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+.chart.radar .rpoly { fill-opacity: 0.22; stroke-width: 2; stroke-linejoin: round; }
+.chart.radar .rdot { stroke: none; }
+.chart.radar .rlab { font-size: 14px; fill: var(--text); font-weight: 500; }
+.chart.radar .rval { font-size: 12px; fill: var(--text-2); font-weight: 400; font-variant-numeric: tabular-nums; }
+.chart.radar .m1t { fill: var(--m1); }
+.chart.radar .m2t { fill: var(--m2); }
+@media (max-width: 734px) { .radars { grid-template-columns: 1fr; } }
