@@ -644,6 +644,71 @@ def pw_section(s, pid):
 <p class="note">人工与 GPT-6.3 Astra：M ≫ MAGI-2 明显更好，M ＞ 略好，＝ 差不多，K ＞ / K ≫ Kling 4.0 略好 / 明显更好。Claude Opus 5.5：每项为所含维度中判 MAGI-2 更好与判 Kling 4.0 更好的个数（整体为全部 12 个维度），颜色为多数一方；鼠标停留可看持平数。人工每对由三名评审评过；样本 2 只有 GPT-6.3 Astra 评过。</p>"""
 
 
+PW_DIM_ZH = dict(DIM_ZH, aesthetics="美感", realism="真实感")
+PW_DIM_ORDER = ["visual", "aesthetics", "realism", "structure", "temporal", "motion", "physics", "action", "camera_style",
+                "content", "attribute", "spatial", "subject_fidelity", "background_fidelity", "text_change"]
+
+
+def radar(axes, aria):
+    """axes: [(label, MAGI-2 win rate 0..1)]; Kling 4.0's is the complement. Inline SVG, rings at 25/50/75/100%."""
+    import math
+    W, H, cx, cy, R = 440, 330, 220, 165, 108
+    n = len(axes)
+    ang = [-math.pi / 2 + 2 * math.pi * i / n for i in range(n)]
+    pt = lambda i, v: (cx + R * v * math.cos(ang[i]), cy + R * v * math.sin(ang[i]))
+    out = []
+    for g in (0.25, 0.5, 0.75, 1.0):
+        ring = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, g) for i in range(n)))
+        out.append(f'<polygon class="{"ref" if g == 0.5 else "grid"}" points="{ring}" fill="none"/>')
+    for i, (lab, _) in enumerate(axes):
+        x, y = pt(i, 1.0)
+        out.append(f'<line class="grid" x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}"/>')
+        lx, ly = pt(i, 1.16)
+        c = math.cos(ang[i])
+        anchor = "middle" if abs(c) < 0.3 else ("start" if c > 0 else "end")
+        out.append(f'<text class="cat" x="{lx:.1f}" y="{ly + 4:.1f}" text-anchor="{anchor}">{esc(lab)}</text>')
+    out.append(f'<text x="{cx + 3}" y="{cy - R * 0.5 - 3:.1f}">50%</text>')
+    M = VIDEO_ONLY[0]
+    for m, vals, dash in ((K, [1 - v for _, v in axes], True), (M, [v for _, v in axes], False)):
+        poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, v) for i, v in enumerate(vals)))
+        out.append(f'<polygon class="{m["cls"]} rpoly{" dash" if dash else ""}" points="{poly}"/>')
+    for i, (lab, v) in enumerate(axes):
+        for m, val in ((K, 1 - v), (M, v)):
+            x, y = pt(i, val)
+            out.append(f'<circle class="{m["cls"]}" cx="{x:.1f}" cy="{y:.1f}" r="4"><title>{esc(lab)}：MAGI-2 {pw_pct(v)}%，Kling 4.0 {pw_pct(1 - v)}%</title></circle>')
+    return f'<svg class="chart radar" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(aria)}">' + "".join(out) + "</svg>"
+
+
+def radar_section():
+    M = VIDEO_ONLY[0]
+    legend = (f'<ul class="legend"><li><i class="{M["cls"]}-bg"></i>{esc(M["name"])}（实线）</li>'
+              f'<li><i class="{K["cls"]}-bg"></i>{esc(K["name"])}（虚线）</li><li>粗虚线圆为 50%：两者持平</li></ul>')
+    cl = []
+    for s in SUITES:
+        dims = PW["A"]["suites"][s]["claude_dims"]
+        axes = [(PW_DIM_ZH[d], (dims[d]["magi"] + dims[d]["tie"] / 2) / (dims[d]["magi"] + dims[d]["tie"] + dims[d]["kling"]))
+                for d in PW_DIM_ORDER if d in dims]
+        cl.append(f'<figure class="rfig">{radar(axes, f"{SN[s]}：Claude Opus 5.5 各维度上两个模型的胜率")}<figcaption>{SL[s]}</figcaption></figure>')
+    items = [("overall", "整体"), ("quality", "画面质量"), ("motion", "运动与物理"), ("prompt", "提示词遵循")]
+    ev3 = []
+    for s in SUITES:
+        for ev, name in PWE:
+            L = PW["A"]["suites"][s]["lean"]
+            axes = [(lab, L[f"{ev}/{k}"]["magi_winrate"]) for k, lab in items]
+            ev3.append(f'<figure class="rfig">{radar(axes, f"{SN[s]}：{name} 四项上两个模型的胜率")}<figcaption>{SN[s]} · {name}</figcaption></figure>')
+    return f"""<section class="section" id="radar"><div class="wrap">
+{kick("By dimension · 按维度")}<h2>按维度看</h2>
+<p class="sub">每个顶点是该模型在这一项上的胜率（被判为更好的对数加一半持平，除以对数），两个模型相加为 100%；越靠外越好，落在粗虚线圆上为持平。鼠标停在顶点上可看数字，全部数字与 95% 区间见下方各表。</p>
+<h3>Claude Opus 5.5 的 12 个维度</h3>
+<div class="radars">{''.join(cl)}</div>
+{legend}
+<h3>三种评审的四项（人工、Claude Opus 5.5、GPT-6.3 Astra）</h3>
+<div class="radars three">{''.join(ev3)}</div>
+{legend}
+<p class="note">共同的 80 对（样本 0、1）。Claude 的“镜头与风格”只在提示词要求镜头运动或画风时计入，对数较少。人工每对三名评审，取三人整体分之和的符号。各项的区间大多包含 50%，雷达图上的差别要结合区间看：文生视频上只有两个 AI 评审的部分项目区间不含 50%。</p>
+</div></section>"""
+
+
 def pw_findings():
     N = PW["N"]
     return f"""<section class="section tight"><div class="wrap">
@@ -698,31 +763,32 @@ def pairwise():
 {kick("Setup · 设置")}<h2>怎么评的</h2>
 {fig("fig2_pipeline.png", "评测流程：实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。Kling 4.0 的样本 2 生成时用 v1 提示词（没有一镜到底的要求），因此三种评审的共同比较集是样本 0、1 的 80 对。")}
 </div></section>
-<section class="section" id="who"><div class="wrap">
+{radar_section()}
+<section class="section alt" id="who"><div class="wrap">
 {kick("Who is better · 谁更好")}<h2>谁更好</h2>
 <p class="sub">胜率 = MAGI-2 更好的比例 + 一半持平，大于 50% 表示偏向 MAGI-2；区间按提示词聚类 bootstrap（B = 2000）；p 为按题的精确双侧符号检验，* 表示 p &lt; 0.05。</p>
 {lean_t}
 {fig("fig1_overview.png", "三种评审的逐对判定；黑点与横线为 MAGI-2 胜率与 95% 区间，虚线为 50%。")}
 </div></section>
-<section class="section alt" id="prompts"><div class="wrap">
+<section class="section" id="prompts"><div class="wrap">
 {kick("Per prompt · 逐题")}<h2>逐题倾向</h2>
 <p class="sub">每格为一道题样本 0、1 两对视频的整体倾向之和：+2 两对都是 MAGI-2 更好，−2 两对都是 Kling 4.0 更好。点击题号查看该题两个模型的视频。</p>
 <h3>{SL['t2v']}</h3>{pw_heat("t2v")}
 <h3>{SL['i2v']}</h3>{pw_heat("i2v")}
 </div></section>
-<section class="section" id="agree"><div class="wrap">
+<section class="section alt" id="agree"><div class="wrap">
 {kick("Agreement · 一致性")}<h2>评审之间是否一致</h2>
 <p class="sub">只计双方都判出胜负的对；方括号内为 95% 区间。每个 AI 评审与人工一行下方是基线：在同一批对上把每对都判给本套题库人工多数一方时的命中率。</p>
 {agree_t}
 {fig("fig3_agreement.png", "评审两两之间的一致率；柱上虚线段为同一批对的基线，斜线柱为同一对人工评审两两之间。")}
 </div></section>
-<section class="section alt" id="items"><div class="wrap">
+<section class="section" id="items"><div class="wrap">
 {kick("Items · 分项")}<h2>分项</h2>
 <p class="sub">Claude 的 12 个维度归入画面质量、运动与物理、提示词遵循三项后与人工、Astra 比较。文生视频的运动与物理是唯一一项两个 AI 评审的区间都不含 50%、而人工点估计在另一侧的项目。</p>
 {fig("fig5_items.png", "各项的 MAGI-2 胜率（共同的 80 对），误差线为 95% 区间。")}
 <p class="note">位置偏好：Claude 两种左右顺序给出相同判定的维度占 {N['cconsr']}%，判出相反胜负的占 {N['cflipr']}%。MAGI-2 放在不同位置时被选中的比例——Astra：T2V {N['TVapmt']} 与 {N['TVapmb']}（p = {N['TVapp']}），I2V {N['IVapmt']} 与 {N['IVapmb']}（p = {N['IVapp']}）；人工：T2V {N['TVhpmr']} 与 {N['TVhpml']}（p = {N['TVhpp']}），I2V {N['IVhpmr']} 与 {N['IVhpml']}（p = {N['IVhpp']}）。都不显著。</p>
 </div></section>
-<section class="section" id="single"><div class="wrap">
+<section class="section alt" id="single"><div class="wrap">
 {kick("Single model · 单模型")}<h2>附：Kling 4.0 的单模型检查表</h2>
 <p class="sub">成对盲评之前，Kling 4.0 先用逐项检查表单独评过分（DeepSeek judge，T2V {KN['TVtotal']}、I2V {KN['IVtotal']}）。这套分数只有 Kling 4.0 一个模型，不用于两模型对比；它指出了 Kling 4.0 做不到的具体要求，见<a href="kling.html">Kling 4.0 检查表</a>。</p>
 </div></section>"""
@@ -1161,7 +1227,7 @@ def results():
 {main_table("i2v")}
 <p class="note">{LEGEND}。得分为百分制（通过的检查项占比 × 100），方括号内为按提示词聚类 bootstrap 的 95% 区间（B = 2000）。题数与视频数只表示规模。时序一致性在两套题库上都在 96 以上，T2V 的属性绑定为 {KN['TVattribute']}；动作与事件、镜头与风格以及 I2V 的文本要求的变化区间较宽，失分集中在少数题目上。</p>
 </div></section>
-<section class="section alt" id="prompts"><div class="wrap">
+<section class="section" id="prompts"><div class="wrap">
 {kick("Per prompt · 逐题")}<h2>逐题得分</h2>
 <p class="sub">每格为该题 3 个视频在该维度得分的平均（↑ 越高越好），颜色越深失分越多；“–”表示该题没有这个维度的检查项。点题号查看视频与逐项判定。</p>
 <h3>文生视频（T2V）</h3>
