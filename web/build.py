@@ -104,7 +104,7 @@ VIDEO_ONLY = [{
     "short": "1080p · 10 秒",
 }, {
     "id": "happywan-prime",
-    "name": "happywan-prime",
+    "name": "HappyWan",
     "vendor": "千问 MaaS",
     "api": "happywan-prime",
     "cls": "m3",
@@ -890,29 +890,32 @@ def prompt_page(i, s, pid):
             ver = "v2 提示词" if kv[j]["ver"] == "v2" else "v1 提示词（无“一镜到底”）"
             cards.append(f"""<div class="vcard">{video_tag(K, s, kv[j]['v'], up='../')}
 <p class="vcap">{dot(K)} <b>{esc(K['name'])}</b> · 样本 {j} · {ver}</p></div>""")
+        for m in NEW:
+            if j in VONLY.get((m["id"], s, pid), []):
+                cards.append(f"""<div class="vcard">{video_tag(m, s, f"{pid}-{j}.mp4", up='../')}
+<p class="vcap">{dot(m)} <b>{esc(m['name'])}</b> · 样本 {j} · {m['prompt_version']} 提示词 · 尚未评分</p></div>""")
         q = PW["D"].get(f"{s}/{pid}-{j}")
         verd = []
         if q:
-            verd += [f"人工 · 评审 {r['rater']}&nbsp;{pw_chip(r['s'][0])}" for r in q.get("human", [])]
+            verd += [(f"人工 · 评审 {r['rater']}", pw_chip(r['s'][0])) for r in q.get("human", [])]
             if "claude" in q:
-                verd.append(f"Claude Opus 5.5&nbsp;{pw_claude_items(q)[0]}")
+                w = [v["w"] or 0 for v in q["claude"].values()]
+                mm, kk = w.count(1), w.count(-1)
+                verd.append(("Claude Opus 5.5", pw_chip((mm > kk) - (mm < kk), f"M {mm} : {kk} K",
+                                                         f"{len(w)} 个维度：{M['name']} 更好 {mm}，{K['name']} 更好 {kk}，持平 {len(w) - mm - kk}")))
             if "astra" in q:
-                verd.append(f"GPT-6.3 Astra&nbsp;{pw_chip(q['astra']['s'][0])}")
-        vline = f'<p class="note">整体判断：{"　".join(verd)}</p>' if verd else ""
+                verd.append(("GPT-6.3 Astra", pw_chip(q['astra']['s'][0])))
+        nn = f"{esc(M['name'])} vs {esc(K['name'])} " if any(j in VONLY.get((m["id"], s, pid), []) for m in NEW) else ""
+        vline = (f'<div class="pwv"><span class="pwv-k">{nn}整体判断</span>'
+                 + "".join(f'<span class="pwv-i">{a}{b}</span>' for a, b in verd) + "</div>") if verd else ""
         blocks.append(f"""<h3>样本 {j}{'<span class="h3n">Kling 4.0 用 v1 提示词，只有 GPT-6.3 Astra 评过</span>' if j == 2 else ''}</h3>
-<div class="vgrid two">{''.join(cards)}</div>
+<div class="vgrid{'' if len(cards) == 3 else ' two'}">{''.join(cards)}</div>
 {vline}""")
     lean = pw_prompt_lean(s, pid)
-    head = f"""<h2 class="h2s">两个模型的视频<span class="h3n">{pw_verdict(lean)}</span></h2>
-<p class="note">同号的两个视频为一对（左 {esc(M['name'])}，右 {esc(K['name'])}）。每对下方为三种评审的整体判断：M ≫ / M ＞ 表示 {esc(M['name'])} 明显 / 略好，K ＞ / K ≫ 表示 {esc(K['name'])} 略好 / 明显更好，＝ 差不多；Claude Opus 5.5 写成判 {esc(M['name'])} 更好与判 {esc(K['name'])} 更好的维度数。分项见下方的成对盲评表。</p>"""
+    new_note = "".join(f"；第三列为 {esc(m['name'])}（每题 {m['per']} 个视频，尚未评分，不参与对比）" for m in NEW if VONLY.get((m["id"], s, pid)))
+    head = f"""<h2 class="h2s">{'各模型' if new_note else '两个模型'}的视频<span class="h3n">{pw_verdict(lean)}</span></h2>
+<p class="note">同号的两个视频为一对（左 {esc(M['name'])}，{'中' if new_note else '右'} {esc(K['name'])}）{new_note}。每对下方为三种评审的整体判断：M ≫ / M ＞ 表示 {esc(M['name'])} 明显 / 略好，K ＞ / K ≫ 表示 {esc(K['name'])} 略好 / 明显更好，＝ 差不多；Claude Opus 5.5 写成判 {esc(M['name'])} 更好与判 {esc(K['name'])} 更好的维度数。分项见下方的成对盲评表。</p>"""
     blocks.insert(0, head)
-    for m in NEW:
-        ks = VONLY.get((m["id"], s, pid), [])
-        if ks:
-            cards = "".join(f"""<div class="vcard">{video_tag(m, s, f"{pid}-{k}.mp4", up='../')}
-<p class="vcap">{dot(m)} <b>{esc(m['name'])}</b> · 样本 {k} · {m['prompt_version']} 提示词 · {esc(m['short'])}</p></div>""" for k in ks)
-            blocks.append(f"""<h2 class="h2s">其他模型<span class="h3n">尚未评分，不参与上面的对比</span></h2>
-<div class="vgrid two">{cards}</div>""")
     rows = []
     items = e["items"]
     for d in DIMS[s]:
