@@ -49,7 +49,7 @@ for k, lab in KEYS:
 hh = [{"agree": A["suites"][s_]["human_pairs"]["h2h_agree"], "n": A["suites"][s_]["human_pairs"]["h2h_n"], "ci": A["suites"][s_]["human_pairs"]["h2h_ci"]} for s_ in ("t2v", "i2v")]
 rows.append(r"\midrule")
 H = A["pooled"]["human~human"]
-rows.append(f"人工与人工（同一对两名评审） & {cell(hh[0])} {ci(hh[0]['ci'])} & {cell(hh[1])} {ci(hh[1]['ci'])} & {cell(H)} {ci(H['ci'])} \\\\")
+rows.append(f"人工与人工（同一对两两） & {cell(hh[0])} {ci(hh[0]['ci'])} & {cell(hh[1])} {ci(hh[1]['ci'])} & {cell(H)} {ci(H['ci'])} \\\\")
 open(os.path.join(T, "agreement.tex"), "w").write("\\begin{tabular}{llll}\n\\toprule\n比较 & T2V $\\uparrow$ & I2V $\\uparrow$ & 合计 $\\uparrow$ \\\\\n\\midrule\n" + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n")
 mac("aghh", cell(H)); mac("aghhr", pct(H["rate"])); mac("aghhci", ci(H["ci"]))
 for s_, d in (("TV", hh[0]), ("IV", hh[1])): mac(s_ + "aghh", cell(d))
@@ -91,7 +91,7 @@ for s_ in ("t2v", "i2v"):
 hr_ = P["human_repeat"]; mac("hrep", hr_["agree"]); mac("hrepn", hr_["n"]); mac("hrepdec", hr_["agree"] - hr_["tie_tie"]); mac("hreptt", hr_["tie_tie"])
 for s in ("t2v", "i2v"):
     S = A["suites"][s]; hp = S["human_pairs"]
-    mac(L[s] + "two", hp["two_raters"]); mac(L[s] + "one", hp["one_rater"])
+    mac(L[s] + "two", hp["two_raters"]); mac(L[s] + "one", hp["one_rater"]); mac(L[s] + "three", hp["three_raters"])
     x = S["astra_sample2"]; mac(L[s] + "sm", x["magi"]); mac(L[s] + "st", x["tie"]); mac(L[s] + "sk", x["kling"])
     mac(L[s] + "blguess", "MAGI-2" if S["baseline_majority"]["guess"] == 1 else "Kling 4.0")
 # per-prompt agreement lists (prompt-level lean: sum over samples 0,1 of pair leans)

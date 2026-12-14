@@ -96,13 +96,18 @@ for suite in SUITES:
     for item, name in enumerate(ITEMS[1:], 1):
         out["agree_items"][f"astra~human/{name}"] = agree("astra", "human", item, item)
         out["agree_items"][f"claude~human/{name}"] = agree("claude", "human", item, item)
-    # ceiling: two raters on the same pair, both decisive
-    two = [k for k in C if len(C[k]["human"]) == 2]
-    dec = [k for k in two if all(sgn(r["s"][0]) for r in C[k]["human"])]
-    h2h = lambda ids: [sgn(S[k]["human"][0]["s"][0]) == sgn(S[k]["human"][1]["s"][0]) for k in ids if k in dec]
+    # ceiling: every two raters on the same pair, both decisive (a pair with 3 raters gives 3 rater pairs)
+    def h2h(ids):
+        v = []
+        for k in ids:
+            sg = [sgn(r["s"][0]) for r in S[k].get("human", [])]
+            v += [a == b for i, a in enumerate(sg) for b in sg[i + 1:] if a and b]
+        return v
     def h2h_rate(ids): v = h2h(ids); return sum(v) / len(v) if v else float("nan")
-    out["human_pairs"] = {"two_raters": len(two), "one_rater": sum(len(C[k]["human"]) == 1 for k in C),
-                          "h2h_agree": sum(h2h(dec)), "h2h_n": len(dec), "h2h_ci": boot(C, h2h_rate)}
+    nr = Counter(len(C[k]["human"]) for k in C)
+    out["human_pairs"] = {"one_rater": nr[1], "two_raters": nr[2], "three_raters": nr[3],
+                          "h2h_agree": sum(h2h(list(C))), "h2h_n": len(h2h(list(C))), "h2h_ci": boot(C, h2h_rate)}
+    assert sum(nr.values()) == len(C) and max(nr) <= 3
     rep = [r for k in S for r in S[k].get("human_repeat", [])]
     out["human_repeat"] = {"n": len(rep), "same_sign": sum(sgn(r["first"][0]) == sgn(r["second"][0]) for r in rep),
                            "tie_tie": sum(sgn(r["first"][0]) == sgn(r["second"][0]) == 0 for r in rep)}
@@ -156,7 +161,10 @@ def agree_rate(e1, e2):
     return st
 for key in ("claude~human", "astra~human", "claude~astra"): POOL[key]["ci"] = boot_pooled(agree_rate(*key.split("~")))
 def h2h_pooled(ids):
-    v = [sgn(P[k]["human"][0]["s"][0]) == sgn(P[k]["human"][1]["s"][0]) for k in ids if len(P[k]["human"]) == 2 and all(sgn(r["s"][0]) for r in P[k]["human"])]
+    v = []
+    for k in ids:
+        sg = [sgn(r["s"][0]) for r in P[k].get("human", [])]
+        v += [a == b for i, a in enumerate(sg) for b in sg[i + 1:] if a and b]
     return sum(v) / len(v) if v else float("nan")
 POOL["human~human"]["ci"] = boot_pooled(h2h_pooled)
 A["pooled"] = POOL

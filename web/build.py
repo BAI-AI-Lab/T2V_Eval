@@ -41,7 +41,7 @@ ARGS = _ap.parse_args()
 OUT = os.path.abspath(ARGS.out)
 THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
 assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
-DATE = "2026-12-13"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08; pairwise blind review 2026-12-13)
+DATE = "2026-12-13"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08; pairwise blind review 2026-12-13, 5 human raters)
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
 # One entry per evaluated model, in the order of evaluation.
@@ -650,7 +650,7 @@ def pw_section(s, pid):
     return f"""<h2 class="h2s" id="pairwise">成对盲评<span class="h3n">MAGI-2 vs Kling 4.0</span></h2>
 <p class="note">同题同号的两个视频配成一对，三种评审独立判断哪个更好（方法与汇总见<a href="../results.html">结果</a>）。本题样本 0、1 两对的整体倾向之和：{summ}。</p>
 {t}
-<p class="note">人工与 GPT-6.3 Astra：M ≫ MAGI-2 明显更好，M ＞ 略好，＝ 差不多，K ＞ / K ≫ Kling 4.0 略好 / 明显更好。Claude Opus 5.5：每项为所含维度中判 MAGI-2 更好与判 Kling 4.0 更好的个数（整体为全部 12 个维度），颜色为多数一方；鼠标停留可看持平数。人工每对由一到两名评审评过；样本 2 只有 GPT-6.3 Astra 评过。</p>"""
+<p class="note">人工与 GPT-6.3 Astra：M ≫ MAGI-2 明显更好，M ＞ 略好，＝ 差不多，K ＞ / K ≫ Kling 4.0 略好 / 明显更好。Claude Opus 5.5：每项为所含维度中判 MAGI-2 更好与判 Kling 4.0 更好的个数（整体为全部 12 个维度），颜色为多数一方；鼠标停留可看持平数。人工每对由两到三名评审评过；样本 2 只有 GPT-6.3 Astra 评过。</p>"""
 
 
 def pw_findings():
@@ -663,11 +663,11 @@ def pw_findings():
 <div class="card"><p class="k">图生视频：接近持平</p><p class="v">{N['IVAwr']}–{N['IVCwr']}%</p>
 <p>三种评审的 MAGI-2 胜率都在这个范围内，区间都包含 50%，按题检验都不显著。</p></div>
 <div class="card"><p class="k">逐对一致率低，人工之间也一样</p><p class="v">{N['agCHr']} / {N['agAHr']} / {N['aghhr']}%</p>
-<p>Claude 与人工、Astra 与人工、同一对两名人工评审之间的一致率。同一批对上“总猜人工多数”的命中率为 {N['blCHr']}% 与 {N['blAHr']}%：Claude 与它相当，Astra 略高但区间包含它。</p></div>
+<p>Claude 与人工、Astra 与人工、同一对人工评审两两之间的一致率。同一批对上“总猜人工多数”的命中率为 {N['blCHr']}% 与 {N['blAHr']}%：Claude 略高但区间 {N['agCHci']} 包含它，Astra 与它相当。</p></div>
 <div class="card"><p class="k">分歧最大：文生视频的运动与物理</p><p class="v">{N['TVHMwr']} vs {N['TVCMwr']} / {N['TVAMwr']}%</p>
-<p>人工的 MAGI-2 胜率 {N['TVHMci']} 点估计偏向 Kling（区间含 50%）；两个 AI 评审都显著偏向 MAGI-2。AI 评审只看抽帧与短连拍，看不到连续播放的运动。</p></div>
+<p>人工的 MAGI-2 胜率 {N['TVHMci']} 点估计偏向 Kling（区间上端约为 50%）；两个 AI 评审都显著偏向 MAGI-2。AI 评审只看抽帧与短连拍，看不到连续播放的运动。</p></div>
 <div class="card wide"><p class="k">结论</p>
-<p>文生视频上三种评审方向一致，都偏向 MAGI-2，但只有 Claude 的按题检验在共同的 80 对上显著；图生视频上两者接近持平。逐对的判断三种评审都不可靠：AI 评审与人工的一致率不比“总猜人工多数”高多少，而同一对的两名人工评审也只有约一半一致。比较水平接近的视频模型时，AI 评审能给出与人工方向相同的题库层面结论；运动相关的判断应以观看视频的人工结果为准。</p></div>
+<p>文生视频上三种评审方向一致，都偏向 MAGI-2，但只有 Claude 的按题检验在共同的 80 对上显著；图生视频上两者接近持平。逐对的判断三种评审都不可靠：AI 评审与人工的一致率不比“总猜人工多数”明显更高，而同一对的人工评审两两之间也只有约一半一致。比较水平接近的视频模型时，AI 评审能给出与人工方向相同的题库层面结论；运动相关的判断应以观看视频的人工结果为准。</p></div>
 </div>
 </div></section>"""
 
@@ -693,13 +693,13 @@ def pairwise():
         if "baseline" in t:
             arows.append([("　总猜人工多数（同一批对）", "nw sec"), (ag(t, "baseline"), "n sec"), (ag(i, "baseline"), "n sec"), (ag(P[key], "baseline"), "n sec")])
     hh = [A["suites"][s]["human_pairs"] for s in SUITES]; H = P["human~human"]
-    arows.append([("同一对两名人工评审", "nw"), *[(f'{h["h2h_agree"]}/{h["h2h_n"]}（{pw_pct(h["h2h_agree"] / h["h2h_n"])}%） {pw_ci(h["h2h_ci"])}', "n") for h in hh],
+    arows.append([("同一对人工评审两两", "nw"), *[(f'{h["h2h_agree"]}/{h["h2h_n"]}（{pw_pct(h["h2h_agree"] / h["h2h_n"])}%） {pw_ci(h["h2h_ci"])}', "n") for h in hh],
                   (f"{ag(H)} {pw_ci(H['ci'])}", "n")])
     agree_t = table([("比较", ""), ("T2V" + UP, "n"), ("I2V" + UP, "n"), ("合计" + UP, "n")], arows)
     fig = lambda f, cap: f'<figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/{f}" alt="{esc(cap)}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Results · 结果")}<h1>结果</h1>
-<p class="lead">MAGI-2 与 Kling 4.0 的对比。同题同号的两个视频配成一对，由三种评审独立判断哪个更好：3 名人工评审在网页上并排观看（80 对），Claude Opus 5.5 按 12 个维度、两种左右顺序逐一比较（同样 80 对），GPT-6.3 Astra 按与人工相同的四项盲评（120 对，含样本 2）。</p>
+<p class="lead">MAGI-2 与 Kling 4.0 的对比。同题同号的两个视频配成一对，由三种评审独立判断哪个更好：5 名人工评审在网页上并排观看（80 对，每对 2–3 人），Claude Opus 5.5 按 12 个维度、两种左右顺序逐一比较（同样 80 对），GPT-6.3 Astra 按与人工相同的四项盲评（120 对，含样本 2）。</p>
 <div class="ctas"><a class="btn" href="{SHARED}{PW['pdf']}">技术报告（PDF）</a><a class="more" href="{REPO_URL}/tree/main/reports/2026-12-13_magi-2_vs_kling-4.0_three_judges">数据与代码</a></div>
 </div></section>
 {pw_findings()}
@@ -723,7 +723,7 @@ def pairwise():
 {kick("Agreement · 一致性")}<h2>评审之间是否一致</h2>
 <p class="sub">只计双方都判出胜负的对；方括号内为 95% 区间。每个 AI 评审与人工一行下方是基线：在同一批对上把每对都判给本套题库人工多数一方时的命中率。</p>
 {agree_t}
-{fig("fig3_agreement.png", "评审两两之间的一致率；柱上虚线段为同一批对的基线，斜线柱为同一对两名人工评审。")}
+{fig("fig3_agreement.png", "评审两两之间的一致率；柱上虚线段为同一批对的基线，斜线柱为同一对人工评审两两之间。")}
 </div></section>
 <section class="section alt" id="items"><div class="wrap">
 {kick("Items · 分项")}<h2>分项</h2>
@@ -917,7 +917,7 @@ def method():
 <figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/fig2_pipeline.png" alt="评测流程" loading="lazy"><figcaption>实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。</figcaption></figure>
 <ul class="list">
 <li><b>配对。</b>同一道题、同一样本号的 MAGI-2 视频与 Kling 4.0 视频为一对。Kling 4.0 的样本 2 生成时用 v1 提示词（没有“一镜到底”一句），因此三种评审的共同比较集是样本 0、1 的 {sum(PW["A"]["suites"][s]["n_pairs_common"] for s in SUITES)} 对；样本 2 的 40 对只有 GPT-6.3 Astra 评过，单独报告。</li>
-<li><b>人工盲评。</b>3 名评审在网页上看两个视频并排播放，不知道哪个是哪个模型，左右随机；对整体、画面质量、运动与物理、提示词遵循四项各打五档（一方明显更好、略好、差不多、另一方略好、明显更好），评了样本 0、1 的 80 对，每对 1–2 人；每人另有 3 对重复出现，用来检查同一个人前后是否一致。</li>
+<li><b>人工盲评。</b>5 名评审在网页上看两个视频并排播放，不知道哪个是哪个模型，左右随机；对整体、画面质量、运动与物理、提示词遵循四项各打五档（一方明显更好、略好、差不多、另一方略好、明显更好），评了样本 0、1 的 80 对，每对 2–3 人；每人另有 3 对重复出现，用来检查同一个人前后是否一致。</li>
 <li><b>Claude Opus 5.5。</b>每对由一个独立的子代理判断，看不到模型名和人工评分。每段视频看 16 张静帧与 4 组连拍（I2V 另附输入图），在 12 个维度上逐一比较；每个维度两种左右顺序各问一次，同向或一方持平时取该方向，相反时记为持平。镜头运动由工具测量后计入“镜头与风格”。一对的整体倾向是 12 个维度判定之和的符号；分项时维度归入画面质量、运动与物理、提示词遵循三项。</li>
 <li><b>GPT-6.3 Astra。</b>单名评审，每段视频看 8 帧，按与人工相同的四项五档打分，只评一种顺序；评了全部 120 对（含样本 2）。</li>
 <li><b>胜率与统计。</b>胜率 = 判为更好的对数 + 一半持平，除以对数；两个模型的胜率相加为 100%。区间按提示词聚类 bootstrap（B = 2000），另按题做精确双侧符号检验。人工、Claude 与 Astra 之间的一致率只计双方都判出胜负的对，并与“总猜人工多数一方”的基线比较。</li>
