@@ -25,7 +25,9 @@ for ri, f in enumerate(files, 1):
     L = open(f, encoding="utf-8-sig").read().splitlines()
     seen = {}
     for l in L[3:]:
-        x = l.split("\t"); pl, sl = clip[x[1]]; pr, sr = clip[x[2]]
+        x = l.split("\t")
+        if x[9] != "-": continue              # skipped by the rater (e.g. "play": the video would not play) = not rated
+        pl, sl = clip[x[1]]; pr, sr = clip[x[2]]
         assert pl == pr and sl != sr
         s = 1 if sr == "B" else -1            # slider +2 = right better; right = MAGI-2 -> positive = MAGI-2
         v = [s * int(t) for t in x[5:9]]
