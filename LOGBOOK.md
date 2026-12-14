@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-13 · 报告：MAGI-2 与 Kling 4.0 的成对盲评（人工、Claude Opus 5.5、GPT-6.3 Astra）
+分支 `report/three-judges`。用户要求把人工盲评、Claude 成对评审与 GPT-6.3 Astra 独立盲评的结果写成报告和 arXiv 格式的技术报告。
+
+**内容**（`reports/2026-12-13_magi-2_vs_kling-4.0_three_judges/`）
+- 三种评审的共同比较集是样本 0、1 的 80 对；Astra 另评了样本 2（Kling 的样本 2 用 v1 提示词，单独列出）。
+- 结论：T2V 三种评审都偏向 MAGI-2（人工 59%，Claude 78%，Astra 70%），80 对上只有 Claude 的按题检验显著（Astra 120 对 p = 0.041）；I2V 都接近持平。逐对一致率 Claude–人工 53%（同批基线 54%）、Astra–人工 62%（同批基线 57%，区间包含）；同一对两名人工评审 48%。T2V 的运动与物理上两个 AI 评审显著偏向 MAGI-2，人工点估计偏向 Kling（区间含 50%）。
+- 独立 Opus 审稿后修正：基线改为同批对计算、人工–人工加区间、位置检验改为按模型所在位置的 2×2、`paper_data.json` 去掉逐对位置字段（只留按题库汇总的计数）、四舍五入改为 half-up。
+- 流水线：`server_collect.py` → `paper_data.json`（只有配对编号与分数）→ `analysis.py` → `make_figures.py` / `make_tables.py` → `build.sh`。
+
+**验证**：正文数字全部来自 `tables/numbers.tex`；`paper_data.json` 中没有视频路径、评审姓名、盲评密钥与逐对左右位置；引用逐条在原始页面核对；PDF 逐页检查。
+
 ## 2026-12-12 · 横评：`--calib`，把人工盲评里看到的问题加进 judge 的提问
 分支 `feat/pairwise-calib`。用户要求用人工盲评校准 judge：人看到了、judge 没看到的问题，作为 judge 输入的一部分。
 
