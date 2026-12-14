@@ -357,8 +357,10 @@ def report_href():
     return "index.html#pdfs"
 
 
-NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "原理"), ("results.html", "结果"),
-       ("pairwise.html", "成对盲评"), (report_href(), "报告")]
+NAV = [("index.html", "概览"), ("results.html", "结果"), ("prompts.html", "题目"), ("method.html", "原理"),
+       (report_href(), "报告")]
+# results.html is the MAGI-2 vs Kling 4.0 comparison (three blind evaluators); pairwise.html, its old address, redirects
+# there; kling.html keeps the single-model checklist analysis of Kling 4.0 (linked from results and method, not the nav).
 
 
 def page(path, title_, body, desc):
@@ -373,7 +375,7 @@ def page(path, title_, body, desc):
         foot = f"""<footer class="ft"><div class="wrap">
 <div class="ft-top">
 <div class="ft-brand"><a class="brand" href="{up}index.html">{brand}</a>
-<p class="ft-slogan">逐项检查表评测视频生成模型<br><i>Itemized checklists · per-item verdicts · prompt-clustered intervals</i></p></div>
+<p class="ft-slogan">成对盲评对比 MAGI-2 与 Kling 4.0<br><i>Pairwise blind review · human, Claude, Astra</i></p></div>
 <div class="ft-col"><h4>页面</h4>{''.join(f'<a href="{up}{h}">{t}</a>' for h, t in NAV)}</div>
 <div class="ft-col"><h4>数据与代码</h4><a href="{up}{shared_link("data/results.json")}">data/results.json</a><a href="{REPO_URL}">T2V_Eval</a>{f'<a href="{up}{ALT}">Apple 风格版式</a>' if ALT else ''}</div>
 </div>
@@ -451,92 +453,86 @@ def cuts_line():
 
 
 # ---------------------------------------------------------------- 概览
-def index():
-    cards = []
-    for m in MODELS:
-        big = "".join(
-            f'<div><div class="big">{p1(main_of(m, s)["totals"]["total"]["score"])}</div>'
-            f'<div class="cap">{SN[s]} 总分{UP} {ci1(main_of(m, s)["totals"]["total"]["ci"])}</div></div>' for s in SUITES)
-        it = m["A"]["total"]
-        sp = []
+def pw_wr(s, ev, part=""):
+    """MAGI-2 win rate in % (ties count half) from numbers.tex, and Kling 4.0's as its complement (they sum to 100)"""
+    m = int(PW["N"][f"{NP[s]}{ev}{part}wr"])
+    return m, 100 - m
+
+
+PWL = {"human": "H", "claude": "C", "astra": "A"}  # numbers.tex letters of the three evaluators
+
+
+def compare_table():
+    """win rates of both models per suite and evaluator (common 80 pairs, samples 0 and 1)"""
+    M = VIDEO_ONLY[0]
+    rows = []
+    for ev, name in PWE:
+        cells = []
         for s in SUITES:
-            t = main_of(m, s)["totals"]
-            sp += [(p1(t["quality"]["score"]), f"{SN[s]} 质量分{UP}"), (p1(t["adherence"]["score"]), f"{SN[s]} 遵循分{UP}")]
-        sp += [(str(it["videos"]), "视频数（每题 3 个）"), (f"{m['N']['klingcny']} 元", "生成费用（官方价）"),
-               (f"{m['N']['TVgenmed']} / {m['N']['IVgenmed']} 秒", "生成时间中位数（T2V / I2V）"),
-               (f"${m['N']['jcost']}", f"judge 评分费用（{m['N']['calls']} 次调用）")]
+            mg, kl = pw_wr(s, PWL[ev])
+            lo, hi = PW["A"]["suites"][s]["lean"][f"{ev}/overall"]["ci"]
+            sig = lo > 0.5 or hi < 0.5  # 95% interval excludes 50%
+            cells += [(f"<b>{mg}%</b>" if sig and mg > kl else f"{mg}%", "n"), (f"<b>{kl}%</b>" if sig and kl > mg else f"{kl}%", "n")]
+        rows.append([(name, "nw")] + cells)
+    head = [("评审", "")] + [(f"{SN[s]} · {dot(m)} {esc(m['name'])}{UP}", "n") for s in SUITES for m in (M, K)]
+    return table(head, rows)
+
+
+def index():
+    M = VIDEO_ONLY[0]
+    nM = M["n"]
+    cards = []
+    for m, n_vid, per, ver in ((M, nM["t2v"] + nM["i2v"], f"{M['per']}", "样本 0、1、2 都用 v2"),
+                               (K, int(KN["videos"]), "3", "样本 0、1 用 v2，样本 2 用 v1")):
+        sp = [(str(n_vid), "视频数"), (per, "每题视频数"), (esc(m["settings"].split("；")[0].split("（")[0]), "生成设置"),
+              (esc(ver), "提示词版本"), (esc(m["generated"]), "生成时间")]
         cards.append(f"""<div class="mcard">
-<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 评测于 {m["date"]}</div></div>
-<div class="bigs">{big}</div>
+<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span></div></div>
 {specs(sp)}
-<p class="mlinks"><a class="more" href="results.html">结果</a><a class="more" href="{pdf(m)}">技术报告（PDF）</a></p>
 </div>""")
-    for m in VIDEO_ONLY:
-        n = m["n"]
-        cards.append(f"""<div class="mcard">
-<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 生成于 {esc(m["generated"])}</div></div>
-<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{f"每题 {m['per']} 个" if m["per_min"] == m["per"] else f"每题最多 {m['per']} 个"}。检查表评分尚未完成，下面的得分与要点只针对 {esc(K["name"])}；它与 {esc(K["name"])} 的成对盲评（人工、Claude Opus 5.5 与 GPT-6.3 Astra）见<a href="pairwise.html">成对盲评</a>。</p>
-{specs([(f'{m["np"]["t2v"]} / {len(E2["t2v"])}', "有视频的 T2V 题"), (f'{m["np"]["i2v"]} / {len(E2["i2v"])}', "有视频的 I2V 题"), (esc(m["short"]), "生成设置"), (esc(m["prompt_version"]), "提示词版本")])}
-<p class="mlinks"><a class="more" href="pairwise.html">成对盲评</a><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
-</div>""")
-    show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
+    show = [("t2v", "t01"), ("i2v", "i01")]
     gal = []
     for s, pid in show:
-        v = VID[K["id"], s, pid][0]
-        gal.append(f'<a class="vcard" href="p/{pid}.html">{video_tag(K, s, v["v"], autoplay=True)}'
-                   f'<p class="vcap"><b>{pid}</b> {esc(E2[s][pid]["prompt_zh"])}</p></a>')
-    n_items = KN["nitems"]
-    lead = (f"20 条文生视频与 20 条图生视频提示词，每条附一份逐项的是/否检查表，共 {n_items} 项：不只给一个分数，"
-            "还指出视频没做到提示词里的哪一条要求。")
+        for m, name in ((M, f"{pid}-0.mp4"), (K, VID[K["id"], s, pid][0]["v"])):
+            gal.append(f'<a class="vcard" href="p/{pid}.html">{video_tag(m, s, name, autoplay=True)}'
+                       f'<p class="vcap"><b>{pid} · {esc(m["name"])}</b> {esc(E2[s][pid]["prompt_zh"])}</p></a>')
+    n_pairs = sum(PW["A"]["suites"][s]["n_pairs_common"] for s in SUITES)
+    lead = (f"同一套 40 条提示词（20 条文生视频、20 条图生视频），两个模型各生成 3 个视频；同题同号的两个视频配成一对，"
+            f"由人工、Claude Opus 5.5 与 GPT-6.3 Astra 三种评审分别盲评哪个更好（共同比较 {n_pairs} 对）。")
     if THEME == "bai":
-        n_vid = int(KN["videos"]) + sum(sum(m["n"].values()) for m in VIDEO_ONLY)
-        cells = [("40", "提示词 · Prompts"), (n_items, "检查项 · Checklist items"), (n_vid, "视频 · Videos"),
-                 (f"{len(MODELS) + len(VIDEO_ONLY):02d}", "收录模型 · Models")]
+        cells = [("40", "提示词 · Prompts"), (str(n_pairs), "成对比较 · Pairs"), ("03", "评审 · Evaluators"), ("02", "模型 · Models")]
         hero = f"""<section class="hero"><div class="wrap hero-inner">
 <p class="eyebrow"><i></i>BAI AI Lab · Video Generation Bench · {DATE}</p>
-<h1>逐项看清<br>视频生成<span class="hl">做到了什么</span></h1>
+<h1>MAGI-2 vs Kling 4.0<br><span class="hl">谁的视频更好</span></h1>
 <p class="lead">{lead}</p>
-<div class="ctas"><a class="btn" href="results.html">查看结果 →</a><a class="btn ghost" href="prompts.html">浏览题目与视频</a><a class="more" href="pairwise.html">MAGI-2 vs Kling 4.0 成对盲评</a></div>
+<div class="ctas"><a class="btn" href="results.html">查看对比结果 →</a><a class="btn ghost" href="prompts.html">逐题看两个模型的视频</a></div>
 </div>
 <div class="hero-stats"><div class="wrap"><div class="hero-stats-inner">{''.join(f'<div class="cell"><div class="num">{v}</div><div class="lab">{t}</div></div>' for v, t in cells)}</div></div></div>
 </section>"""
     else:
         hero = f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">T2V_Eval 核心题库 · {DATE}</p>
-<h1>视频生成评测</h1>
+<h1>MAGI-2 vs Kling 4.0</h1>
 <p class="lead">{lead}</p>
-<div class="ctas"><a class="btn" href="results.html">查看结果</a><a class="more" href="prompts.html">浏览题目与视频</a><a class="more" href="pairwise.html">MAGI-2 vs Kling 4.0 成对盲评</a></div>
+<div class="ctas"><a class="btn" href="results.html">查看对比结果</a><a class="more" href="prompts.html">逐题看两个模型的视频</a></div>
 </div></section>"""
     body = f"""{hero}
 <section class="section tight"><div class="wrap">
 <div class="vgrid four">{''.join(gal)}</div>
-<p class="note center">{esc(K["name"])} 生成的视频（每题样本 0），点击查看该题的全部视频与逐项判定。</p>
+<p class="note center">同一道题两个模型的样本 0（左 MAGI-2，右 Kling 4.0），点击查看该题全部视频与三种评审的判断。</p>
 </div></section>
-<section class="section alt" id="reports"><div class="wrap">
-{kick("Models · 模型")}<h2>收录的模型</h2>
-<p class="sub">{esc(K["name"])} 每条提示词生成 3 个视频，judge 为 DeepSeek Flash V4.1-1017，区间按提示词聚类 bootstrap；分数只与同一题库、同一 judge 设置下的其他运行比较。{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 目前只有视频，尚未评分。</p>
+<section class="section alt" id="compare"><div class="wrap">
+{kick("Head to head · 对比")}<h2>胜率对比</h2>
+<p class="sub">每对视频中被评审判为更好的一方得 1，持平各得 0.5；两个模型的胜率相加为 100%。比较集为样本 0、1 的 {n_pairs} 对（Kling 4.0 的样本 2 用的是 v1 提示词，只有 GPT-6.3 Astra 评过，见“结果”）。</p>
+{compare_table()}
+<p class="note">{LEGEND}；每格为该模型的胜率；粗体表示 95% 区间不含 50%，即这种评审下差别明显。胜率的 95% 区间与按题符号检验见<a href="results.html#who">结果</a>：文生视频上三种评审都偏向 MAGI-2，但在共同的 {n_pairs} 对上只有 Claude 的按题检验显著；图生视频上两者接近持平。</p>
 {''.join(cards)}
-<p class="note">{LEGEND}。总分为十个维度的平均，质量分为画面质量、时序一致性、运动质量、物理合理性与结构保真的平均，遵循分为其余五个维度的平均；方括号内为 95% 区间。T2V 与 I2V 的题目和维度不同，两套的总分不直接比较。</p>
+<p class="note">两个模型的生成设置不同（MAGI-2 为 1080p、25 fps，Kling 4.0 为 720p、24 fps）。人工看的是原视频，AI 评审看到的帧缩放到相同尺寸；三种评审的判断方法见<a href="method.html">原理</a>。</p>
 </div></section>
-{pdf_list()}
-<section class="section"><div class="wrap">
-{kick("Key findings · 要点")}<h2>要点</h2>
-<p class="sub">{esc(K["name"])} 的结果，数字均来自本次评测记录，计算方法见“原理”，完整分析见技术报告。</p>
-<div class="tiles">
-<a class="card" href="results.html#kind"><p class="k">五类检查项中通过率最低：顺序项</p><p class="v">{KN['TVkindorder']}%</p>
-<p>T2V 中要求事件按先后顺序发生的检查项通过率，I2V 为 {KN['IVkindorder']}%；事件项为 {KN['TVkindevent']}% 与 {KN['IVkindevent']}%。事件本身常能出现，多步事件的先后与完成度更难满足。</p></a>
-<a class="card" href="results.html#main"><p class="k">I2V 要求的小幅变化</p><p class="v">{KN['IVtextchange']}</p>
-<p>I2V“文本要求的变化”维度的得分，I2V 十个维度中最低。低运动幅度的题中，通用的运动质量项“描述中的小幅运动看得见，其余画面保持平静”也只通过 {KN['IVgensmall']}%。</p></a>
-<a class="card" href="results.html#cuts"><p class="k">一句话去掉了切镜</p><p class="v">{KN['TVvisvone']}/{KN['TVnvone']} → {KN['TVvisvtwo']}/{KN['TVnvtwo']}</p>
-<p>{esc(K["name"])} 默认开启智能分镜，接口没有开关。{cuts_line()}</p></a>
-<a class="card" href="results.html#spread"><p class="k">同一提示词的视频之间</p><p class="v">{KN['TVabsdiffvtwo']} / {KN['IVabsdiffvtwo']} 分</p>
-<p>同一题两个 v2 视频的总分相差中位数（T2V / I2V），三个视频的极差最大为 {KN['TVrangemax']} 与 {KN['IVrangemax']} 分。组内相关系数为 {KN['TViccvtwo']} 与 {KN['IViccvtwo']}；T2V 更低，是因为它的题目之间差别更小，而不是同一题目的视频差别更大。</p></a>
-<div class="card wide"><p class="k">结论</p>
-<p>{esc(K["name"])} 的 T2V 总分为 {KN['TVtotal']}，I2V 为 {KN['IVtotal']}。它的长处是 T2V 的时序一致性、运动质量、属性绑定与内容完整，以及 I2V 的时序一致性与首帧主体保真（均在 95 分以上）；短处是多步事件的完成与先后顺序，以及 I2V 中提示词要求的小幅变化。同一提示词的视频之间差别很大，评测这类模型应为每条提示词生成多个视频并报告区间。生成 {KN['videos']} 个视频按官方价计 {KN['klingcny']} 元，judge 评分约 {KN['jcostcny']} 元，只占约 {KN['jshare']}%。</p></div>
-</div>
-</div></section>"""
-    page("index.html", "视频生成评测 · BAI AI Lab", body,
-         f"T2V_Eval 核心题库（20 条 T2V 与 20 条 I2V 提示词，{n_items} 个逐项检查项）上的视频生成模型评测：{', '.join(m['name'] for m in MODELS)}")
+{pw_findings()}
+{pdf_list()}"""
+    page("index.html", "MAGI-2 vs Kling 4.0 · 视频生成评测 · BAI AI Lab", body,
+         f"MAGI-2 与 Kling 4.0 在 T2V_Eval 核心题库（20 条 T2V 与 20 条 I2V 提示词）上的成对盲评对比：人工、Claude Opus 5.5 与 GPT-6.3 Astra")
 
 
 # ---------------------------------------------------------------- 成对盲评 (MAGI-2 vs Kling 4.0, three evaluators)
@@ -615,8 +611,18 @@ def pw_claude_items(p):
 
 
 def pw_prompt_lean(s, pid):
-    """prompt-level lean of each evaluator (sum of the pair leans over samples 0 and 1), as on pairwise.html"""
+    """prompt-level lean of each evaluator (sum of the pair leans over samples 0 and 1), as on results.html"""
     return [sum(pw_lean(PW["D"][f"{s}/{pid}-{j}"], ev) for j in (0, 1)) for ev, _ in PWE]
+
+
+def pw_verdict(lean):
+    pos, neg = sum(v > 0 for v in lean), sum(v < 0 for v in lean)
+    if pos and neg:
+        return "评审之间有分歧"
+    if pos or neg:
+        n, who = (pos, "MAGI-2") if pos else (neg, "Kling 4.0")
+        return f"三种评审都偏向 {who}" if n == 3 else f"{n} 种评审偏向 {who}，其余持平"
+    return "三种评审都持平"
 
 
 def pw_section(s, pid):
@@ -642,9 +648,28 @@ def pw_section(s, pid):
     summ = "；".join(f"{name}{word(v)}（{v:+d}）" if v else f"{name}持平（0）" for (_, name), v in zip(PWE, lean))
     t = table([("对", ""), ("评审", ""), ("整体", "c"), ("画面质量", "c"), ("运动与物理", "c"), ("提示词遵循", "c")], rows, cls="heat pwt")
     return f"""<h2 class="h2s" id="pairwise">成对盲评<span class="h3n">MAGI-2 vs Kling 4.0</span></h2>
-<p class="note">同题同号的两个视频配成一对，三种评审独立判断哪个更好（方法与全部结果见<a href="../pairwise.html">成对盲评</a>）。本题样本 0、1 两对的整体倾向之和：{summ}。</p>
+<p class="note">同题同号的两个视频配成一对，三种评审独立判断哪个更好（方法与汇总见<a href="../results.html">结果</a>）。本题样本 0、1 两对的整体倾向之和：{summ}。</p>
 {t}
 <p class="note">人工与 GPT-6.3 Astra：M ≫ MAGI-2 明显更好，M ＞ 略好，＝ 差不多，K ＞ / K ≫ Kling 4.0 略好 / 明显更好。Claude Opus 5.5：每项为所含维度中判 MAGI-2 更好与判 Kling 4.0 更好的个数（整体为全部 12 个维度），颜色为多数一方；鼠标停留可看持平数。人工每对由一到两名评审评过；样本 2 只有 GPT-6.3 Astra 评过。</p>"""
+
+
+def pw_findings():
+    N = PW["N"]
+    return f"""<section class="section tight"><div class="wrap">
+{kick("Key findings · 要点")}<h2>要点</h2>
+<div class="tiles">
+<div class="card"><p class="k">文生视频：三种评审都偏向 MAGI-2</p><p class="v">{N['TVHwr']} / {N['TVCwr']} / {N['TVAwr']}%</p>
+<p>MAGI-2 胜率（平局计半），依次为人工、Claude、Astra。人工的区间 {N['TVHci']} 包含 50%；共同的 80 对上只有 Claude 的按题符号检验显著（p = {N['TVCpp']}），Astra 加上样本 2 后达到 p = {N['TVAApp']}。</p></div>
+<div class="card"><p class="k">图生视频：接近持平</p><p class="v">{N['IVAwr']}–{N['IVCwr']}%</p>
+<p>三种评审的 MAGI-2 胜率都在这个范围内，区间都包含 50%，按题检验都不显著。</p></div>
+<div class="card"><p class="k">逐对一致率低，人工之间也一样</p><p class="v">{N['agCHr']} / {N['agAHr']} / {N['aghhr']}%</p>
+<p>Claude 与人工、Astra 与人工、同一对两名人工评审之间的一致率。同一批对上“总猜人工多数”的命中率为 {N['blCHr']}% 与 {N['blAHr']}%：Claude 与它相当，Astra 略高但区间包含它。</p></div>
+<div class="card"><p class="k">分歧最大：文生视频的运动与物理</p><p class="v">{N['TVHMwr']} vs {N['TVCMwr']} / {N['TVAMwr']}%</p>
+<p>人工的 MAGI-2 胜率 {N['TVHMci']} 点估计偏向 Kling（区间含 50%）；两个 AI 评审都显著偏向 MAGI-2。AI 评审只看抽帧与短连拍，看不到连续播放的运动。</p></div>
+<div class="card wide"><p class="k">结论</p>
+<p>文生视频上三种评审方向一致，都偏向 MAGI-2，但只有 Claude 的按题检验在共同的 80 对上显著；图生视频上两者接近持平。逐对的判断三种评审都不可靠：AI 评审与人工的一致率不比“总猜人工多数”高多少，而同一对的两名人工评审也只有约一半一致。比较水平接近的视频模型时，AI 评审能给出与人工方向相同的题库层面结论；运动相关的判断应以观看视频的人工结果为准。</p></div>
+</div>
+</div></section>"""
 
 
 def pairwise():
@@ -673,25 +698,11 @@ def pairwise():
     agree_t = table([("比较", ""), ("T2V" + UP, "n"), ("I2V" + UP, "n"), ("合计" + UP, "n")], arows)
     fig = lambda f, cap: f'<figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/{f}" alt="{esc(cap)}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
     body = f"""<section class="hero small"><div class="wrap">
-{kick("Pairwise · 成对盲评")}<h1>MAGI-2 vs Kling 4.0 成对盲评</h1>
-<p class="lead">同题同号的两个视频配成一对，由三种评审独立判断哪个更好：3 名人工评审在网页上并排观看（80 对），Claude Opus 5.5 按 12 个维度、两种左右顺序逐一比较（同样 80 对），GPT-6.3 Astra 按与人工相同的四项盲评（120 对，含样本 2）。</p>
+{kick("Results · 结果")}<h1>结果</h1>
+<p class="lead">MAGI-2 与 Kling 4.0 的对比。同题同号的两个视频配成一对，由三种评审独立判断哪个更好：3 名人工评审在网页上并排观看（80 对），Claude Opus 5.5 按 12 个维度、两种左右顺序逐一比较（同样 80 对），GPT-6.3 Astra 按与人工相同的四项盲评（120 对，含样本 2）。</p>
 <div class="ctas"><a class="btn" href="{SHARED}{PW['pdf']}">技术报告（PDF）</a><a class="more" href="{REPO_URL}/tree/main/reports/2026-12-13_magi-2_vs_kling-4.0_three_judges">数据与代码</a></div>
 </div></section>
-<section class="section tight"><div class="wrap">
-{kick("Key findings · 要点")}<h2>要点</h2>
-<div class="tiles">
-<div class="card"><p class="k">文生视频：三种评审都偏向 MAGI-2</p><p class="v">{N['TVHwr']} / {N['TVCwr']} / {N['TVAwr']}%</p>
-<p>MAGI-2 胜率（平局计半），依次为人工、Claude、Astra。人工的区间 {N['TVHci']} 包含 50%；共同的 80 对上只有 Claude 的按题符号检验显著（p = {N['TVCpp']}），Astra 加上样本 2 后达到 p = {N['TVAApp']}。</p></div>
-<div class="card"><p class="k">图生视频：接近持平</p><p class="v">{N['IVAwr']}–{N['IVCwr']}%</p>
-<p>三种评审的 MAGI-2 胜率都在这个范围内，区间都包含 50%，按题检验都不显著。</p></div>
-<div class="card"><p class="k">逐对一致率低，人工之间也一样</p><p class="v">{N['agCHr']} / {N['agAHr']} / {N['aghhr']}%</p>
-<p>Claude 与人工、Astra 与人工、同一对两名人工评审之间的一致率。同一批对上“总猜人工多数”的命中率为 {N['blCHr']}% 与 {N['blAHr']}%：Claude 与它相当，Astra 略高但区间包含它。</p></div>
-<div class="card"><p class="k">分歧最大：文生视频的运动与物理</p><p class="v">{N['TVHMwr']} vs {N['TVCMwr']} / {N['TVAMwr']}%</p>
-<p>人工的 MAGI-2 胜率 {N['TVHMci']} 点估计偏向 Kling（区间含 50%）；两个 AI 评审都显著偏向 MAGI-2。AI 评审只看抽帧与短连拍，看不到连续播放的运动。</p></div>
-<div class="card wide"><p class="k">结论</p>
-<p>文生视频上三种评审方向一致，都偏向 MAGI-2，但只有 Claude 的按题检验在共同的 80 对上显著；图生视频上两者接近持平。逐对的判断三种评审都不可靠：AI 评审与人工的一致率不比“总猜人工多数”高多少，而同一对的两名人工评审也只有约一半一致。比较水平接近的视频模型时，AI 评审能给出与人工方向相同的题库层面结论；运动相关的判断应以观看视频的人工结果为准。</p></div>
-</div>
-</div></section>
+{pw_findings()}
 <section class="section alt"><div class="wrap">
 {kick("Setup · 设置")}<h2>怎么评的</h2>
 {fig("fig2_pipeline.png", "评测流程：实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。Kling 4.0 的样本 2 生成时用 v1 提示词（没有一镜到底的要求），因此三种评审的共同比较集是样本 0、1 的 80 对。")}
@@ -719,8 +730,12 @@ def pairwise():
 <p class="sub">Claude 的 12 个维度归入画面质量、运动与物理、提示词遵循三项后与人工、Astra 比较。文生视频的运动与物理是唯一一项两个 AI 评审的区间都不含 50%、而人工点估计在另一侧的项目。</p>
 {fig("fig5_items.png", "各项的 MAGI-2 胜率（共同的 80 对），误差线为 95% 区间。")}
 <p class="note">位置偏好：Claude 两种左右顺序给出相同判定的维度占 {N['cconsr']}%，判出相反胜负的占 {N['cflipr']}%。MAGI-2 放在不同位置时被选中的比例——Astra：T2V {N['TVapmt']} 与 {N['TVapmb']}（p = {N['TVapp']}），I2V {N['IVapmt']} 与 {N['IVapmb']}（p = {N['IVapp']}）；人工：T2V {N['TVhpmr']} 与 {N['TVhpml']}（p = {N['TVhpp']}），I2V {N['IVhpmr']} 与 {N['IVhpml']}（p = {N['IVhpp']}）。都不显著。</p>
+</div></section>
+<section class="section" id="single"><div class="wrap">
+{kick("Single model · 单模型")}<h2>附：Kling 4.0 的单模型检查表</h2>
+<p class="sub">成对盲评之前，Kling 4.0 先用逐项检查表单独评过分（DeepSeek judge，T2V {KN['TVtotal']}、I2V {KN['IVtotal']}）。这套分数只有 Kling 4.0 一个模型，不用于两模型对比；它指出了 Kling 4.0 做不到的具体要求，见<a href="kling.html">Kling 4.0 检查表</a>。</p>
 </div></section>"""
-    page("pairwise.html", "MAGI-2 vs Kling 4.0 成对盲评 · BAI AI Lab", body,
+    page("results.html", "结果 · MAGI-2 vs Kling 4.0 · BAI AI Lab", body,
          "MAGI-2 与 Kling 4.0 的成对盲评：人工、Claude Opus 5.5 与 GPT-6.3 Astra 三种评审的结论与一致性")
 
 
@@ -743,14 +758,14 @@ def prompts():
         e = E2[s][pid]
         v0 = VID[K["id"], s, pid][0]
         poster = need(media(K, s, v0["v"], "jpg"))
-        score = "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} {p1(prompt_total(m, s, pid))}</span>' for m in MODELS)
         has = [m for m in VIDEO_ONLY if (m["id"], s, pid) in VONLY]
-        score += "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} 视频</span>' for m in has)
         lean = pw_prompt_lean(s, pid)
-        pos, neg = sum(v > 0 for v in lean), sum(v < 0 for v in lean)
-        verdict = "三种评审都偏向 MAGI-2" if pos == 3 else "三种评审都偏向 Kling 4.0" if neg == 3 else "评审之间有分歧" if pos and neg \
-            else "偏向 MAGI-2" if pos else "偏向 Kling 4.0" if neg else "持平"
-        score += f'<span class="pill" title="成对盲评（人工 / Claude / Astra）：{" / ".join(f"{v:+d}" for v in lean)}">盲评：{verdict}</span>'
+        verdict = pw_verdict(lean)
+        word = lambda v: "偏向 MAGI-2" if v > 0 else "偏向 Kling 4.0" if v < 0 else "持平"
+        score = (f'<span class="pill"><b>{verdict}</b></span><span class="pwc">'
+                 + "".join(pw_chip(v, name, f"{full}：{word(v)}（{v:+d}）")
+                           for v, name, full in zip(lean, ("人工", "Claude", "Astra"), (n for _, n in PWE)))
+                 + "</span>")
         extra = "".join(f' data-{m["id"].replace("-", "")}="{"yes" if m in has else "no"}"' for m in VIDEO_ONLY)
         cards.append(f"""<a class="pcard" href="p/{pid}.html" data-suite="{s}" data-cam="{cam_family(e['camera'])}" data-motion="{e['motion_level']}"{extra}>
 <img src="{poster}" alt="" loading="lazy" width="640" height="360">
@@ -769,14 +784,14 @@ def prompts():
                          for m in VIDEO_ONLY if not m["all"]))  # no filter once every prompt has its videos
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Prompts · 题目")}<h1>题目</h1>
-<p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频、它在每一项上的判定，以及 MAGI-2 与 Kling 4.0 成对盲评中三种评审对这道题的判断。</p>
+<p class="lead">T2V_Eval 核心题库的 40 条提示词，每题 MAGI-2 与 Kling 4.0 各 3 个视频。卡片上是三种评审在这道题上偏向哪个模型；点开一道题，可以并排看两个模型的每对视频，以及每位评审在整体、画面质量、运动与物理、提示词遵循上的判断。</p>
 </div></section>
 <section class="section tight"><div class="wrap">
 {composition()}
 <p class="note">I2V 的输入图取自 VBench-I2V 图集，覆盖其中 {KN['IVnimagetypes']} 个类别，画幅均为 16:9。全部提示词与检查项也在仓库的 <a href="{REPO_URL}/tree/main/batch/datasets">batch/datasets/</a> 中。</p>
 <div class="filters">{filters}</div>
 <div class="pgrid" id="plist">{''.join(cards)}</div>
-<p class="note">卡片上的分数为该题 {esc(K["name"])} 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}；{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 只标出有没有视频，检查表尚未评分；“盲评”为 MAGI-2 与 Kling 4.0 成对盲评中三种评审（人工、Claude Opus 5.5、GPT-6.3 Astra）在该题样本 0、1 上的倾向，详见<a href="pairwise.html">成对盲评</a>。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
+<p class="note">卡片上的结论按该题样本 0、1 两对视频计：每种评审把两对的整体判断相加（MAGI-2 更好 +1，Kling 4.0 更好 −1），大于 0 记为偏向 MAGI-2；三种评审都偏向同一方时写“都偏向”，一两种偏向一方、其余持平时写出偏向的评审数，有正有负时写“有分歧”。下方三个色块依次为人工、Claude、Astra：蓝色偏向 MAGI-2，橙色偏向 Kling 4.0，灰色持平，颜色越深两对越一致。方法见<a href="method.html">原理</a>，汇总见<a href="results.html">结果</a>。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
 </div></section>"""
     page("prompts.html", "题目 · 视频生成评测", body, "T2V_Eval 核心题库的 20 条 T2V 与 20 条 I2V 提示词、检查表与生成的视频")
 
@@ -794,28 +809,36 @@ def prompt_page(i, s, pid):
     img = ""
     if s == "i2v":
         img = f"""<figure class="inimg"><img src="../{need(f'img/{pid}.jpg')}" alt="输入图" width="960" height="540"><figcaption>输入图（第一帧）：VBench-I2V 图集，类别“{esc(IMG_ZH.get(e.get('image_type'), e.get('image_type')))}”</figcaption></figure>"""
-    blocks, heads, cols = [], [], []
-    for m in MODELS:
-        vids = VID[m["id"], s, pid]
+    M = VIDEO_ONLY[0]
+    kv = {v["s"]: v for v in VID[K["id"], s, pid]}
+    heads = [(f"样本 {v['s']}", "c") for v in kv.values()]
+    cols = list(kv.values())
+    blocks = []
+    for j in sorted(set(kv) | set(VONLY.get((M["id"], s, pid), []))):
         cards = []
-        for v in vids:
-            ver = "v2 提示词" if v["ver"] == "v2" else "v1 提示词（无“一镜到底”）"
-            cards.append(f"""<div class="vcard">{video_tag(m, s, v['v'], up='../')}
-<p class="vcap"><b>样本 {v['s']}</b> · {ver}<span class="vscore">{p1(v['total'])}</span></p></div>""")
-            heads.append((f"{esc(m['name']) if len(MODELS) > 1 else ''} 样本 {v['s']}", "c"))
-            cols.append(v)
-        blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">该题总分 {p1(prompt_total(m, s, pid))}</span></h2>
-<div class="vgrid">{''.join(cards)}</div>
-<p class="note">视频下方右侧的数字为该视频的总分（它在各维度的通过占比的平均）{UP}。{esc(m['sampling'])}。</p>""")
-    for m in VIDEO_ONLY:
-        smp = VONLY.get((m["id"], s, pid))
-        if not smp:
-            continue
-        cards = [f"""<div class="vcard">{video_tag(m, s, f"{pid}-{k}.mp4", up='../')}
-<p class="vcap"><b>样本 {k}</b> · {m["prompt_version"]} 提示词<span class="vscore na">未评分</span></p></div>""" for k in smp]
-        blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">未评分</span></h2>
-<div class="vgrid">{''.join(cards)}</div>
-<p class="note">{esc(m['name'])} 的检查表评分尚未完成，下方的检查表只有 {esc(K['name'])} 的判定；它与 {esc(K['name'])} 的成对盲评见<a href="#pairwise">下方</a>。{esc(m['sampling'])}。</p>""")
+        if j in VONLY.get((M["id"], s, pid), []):
+            cards.append(f"""<div class="vcard">{video_tag(M, s, f"{pid}-{j}.mp4", up='../')}
+<p class="vcap">{dot(M)} <b>{esc(M['name'])}</b> · 样本 {j} · v2 提示词</p></div>""")
+        if j in kv:
+            ver = "v2 提示词" if kv[j]["ver"] == "v2" else "v1 提示词（无“一镜到底”）"
+            cards.append(f"""<div class="vcard">{video_tag(K, s, kv[j]['v'], up='../')}
+<p class="vcap">{dot(K)} <b>{esc(K['name'])}</b> · 样本 {j} · {ver}</p></div>""")
+        q = PW["D"].get(f"{s}/{pid}-{j}")
+        verd = []
+        if q:
+            verd += [f"人工 · 评审 {r['rater']}&nbsp;{pw_chip(r['s'][0])}" for r in q.get("human", [])]
+            if "claude" in q:
+                verd.append(f"Claude Opus 5.5&nbsp;{pw_claude_items(q)[0]}")
+            if "astra" in q:
+                verd.append(f"GPT-6.3 Astra&nbsp;{pw_chip(q['astra']['s'][0])}")
+        vline = f'<p class="note">整体判断：{"　".join(verd)}</p>' if verd else ""
+        blocks.append(f"""<h3>样本 {j}{'<span class="h3n">Kling 4.0 用 v1 提示词，只有 GPT-6.3 Astra 评过</span>' if j == 2 else ''}</h3>
+<div class="vgrid two">{''.join(cards)}</div>
+{vline}""")
+    lean = pw_prompt_lean(s, pid)
+    head = f"""<h2 class="h2s">两个模型的视频<span class="h3n">{pw_verdict(lean)}</span></h2>
+<p class="note">同号的两个视频为一对（左 {esc(M['name'])}，右 {esc(K['name'])}）。每对下方为三种评审的整体判断：M ≫ / M ＞ 表示 {esc(M['name'])} 明显 / 略好，K ＞ / K ≫ 表示 {esc(K['name'])} 略好 / 明显更好，＝ 差不多；Claude Opus 5.5 写成判 {esc(M['name'])} 更好与判 {esc(K['name'])} 更好的维度数。分项见下方的成对盲评表。</p>"""
+    blocks.insert(0, head)
     rows = []
     items = e["items"]
     for d in DIMS[s]:
@@ -849,8 +872,8 @@ def prompt_page(i, s, pid):
 {img}
 {''.join(blocks)}
 {pw_section(s, pid)}
-<h2 class="h2s">检查表与逐项判定{f'<span class="h3n">{esc(K["name"])}</span>' if VIDEO_ONLY else ''}</h2>
-<p class="note">每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
+<h2 class="h2s">附：Kling 4.0 单模型检查表</h2>
+<p class="note">这是成对盲评之前只给 {esc(K['name'])} 做的逐项检查（DeepSeek judge），不参与两个模型的对比，列出来是为了看清这道题的具体要求。每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
 {checklist}
 <div class="pager">{pager}</div>
 </div></section>"""
@@ -881,16 +904,31 @@ def method():
         set_rows.append([(f"{dot(m)} {esc(m['name'])}", "nw"), (f'<span class="mono">{esc(m["api"])}</span>', "nw"),
                          (esc(m["settings"]), ""), (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
     for m in VIDEO_ONLY:
-        set_rows.append([(f"{dot(m)} {esc(m['name'])}<span class=\"sec\">（未评分）</span>", "nw"),
+        set_rows.append([(f"{dot(m)} {esc(m['name'])}", "nw"),
                          (f'<span class="mono">{esc(m["api"])}</span>', "nw"), (esc(m["settings"]), ""),
                          (esc(m["sampling"]), ""), (esc(m["generated"]), "nw")])
     sett = table([("模型", ""), ("API 模型名", ""), ("生成设置", ""), ("采样", ""), ("生成时间", "")], set_rows)
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Method · 原理")}<h1>原理</h1>
-<p class="lead">逐项的是/否检查表、每个维度一次 judge 调用、工具测量的镜头运动，以及按提示词聚类的区间。</p>
+<p class="lead">两个模型用同一套题目各生成 3 个视频，同题同号的两个视频配成一对，由三种评审分别盲评；下半页是只用于 Kling 4.0 单模型评分的逐项检查表。</p>
 </div></section>
 <section class="section tight"><div class="wrap">
-{kick("Why · 为什么")}<h2>为什么要逐项检查</h2>
+{kick("Pairwise · 成对盲评")}<h2>成对盲评</h2>
+<figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/fig2_pipeline.png" alt="评测流程" loading="lazy"><figcaption>实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。</figcaption></figure>
+<ul class="list">
+<li><b>配对。</b>同一道题、同一样本号的 MAGI-2 视频与 Kling 4.0 视频为一对。Kling 4.0 的样本 2 生成时用 v1 提示词（没有“一镜到底”一句），因此三种评审的共同比较集是样本 0、1 的 {sum(PW["A"]["suites"][s]["n_pairs_common"] for s in SUITES)} 对；样本 2 的 40 对只有 GPT-6.3 Astra 评过，单独报告。</li>
+<li><b>人工盲评。</b>3 名评审在网页上看两个视频并排播放，不知道哪个是哪个模型，左右随机；对整体、画面质量、运动与物理、提示词遵循四项各打五档（一方明显更好、略好、差不多、另一方略好、明显更好），评了样本 0、1 的 80 对，每对 1–2 人；每人另有 3 对重复出现，用来检查同一个人前后是否一致。</li>
+<li><b>Claude Opus 5.5。</b>每对由一个独立的子代理判断，看不到模型名和人工评分。每段视频看 16 张静帧与 4 组连拍（I2V 另附输入图），在 12 个维度上逐一比较；每个维度两种左右顺序各问一次，同向或一方持平时取该方向，相反时记为持平。镜头运动由工具测量后计入“镜头与风格”。一对的整体倾向是 12 个维度判定之和的符号；分项时维度归入画面质量、运动与物理、提示词遵循三项。</li>
+<li><b>GPT-6.3 Astra。</b>单名评审，每段视频看 8 帧，按与人工相同的四项五档打分，只评一种顺序；评了全部 120 对（含样本 2）。</li>
+<li><b>胜率与统计。</b>胜率 = 判为更好的对数 + 一半持平，除以对数；两个模型的胜率相加为 100%。区间按提示词聚类 bootstrap（B = 2000），另按题做精确双侧符号检验。人工、Claude 与 Astra 之间的一致率只计双方都判出胜负的对，并与“总猜人工多数一方”的基线比较。</li>
+</ul>
+{kick("Setup · 设置")}<h2 class="mt">被测模型与设置</h2>
+{sett}
+</div></section>
+<section class="section alt"><div class="wrap">
+{kick("Checklist · 检查表")}<h2>附：逐项检查表（Kling 4.0 单模型评分）</h2>
+<p class="sub">在成对盲评之前，Kling 4.0 先用下面的逐项检查表单独评过分，结果见<a href="kling.html">Kling 4.0 检查表</a>；两个模型的对比不使用这套分数。</p>
+<h3>为什么要逐项检查</h3>
 <p>现有的视频生成评测大多用专门模型逐维度打连续分 {cite("vbench", "vbenchpp", "evalcrafter")}，或给整段视频一个总分 {cite("videoscore", "uve")}。这样评测新模型至少有三个不足：</p>
 <ul class="list">
 <li><b>定位不到失败。</b>连续分或整段分数降低时，看不出是哪一条要求没做到：是事件没发生、顺序错了、镜头没按要求运动，还是手指多了一根。</li>
@@ -898,7 +936,7 @@ def method():
 <li><b>没有区间。</b>同一条提示词多次生成的视频差别很大，只给点估计时，模型之间的差距和抽样波动混在一起 {cite("miller2024")}。</li>
 </ul>
 
-{kick("Benchmark · 题库")}<h2 class="mt">题库</h2>
+<h3>题库与检查表</h3>
 <p class="sub">20 条 T2V 与 20 条 I2V 提示词，每条附一份逐项的检查表，共 {KN['nitems']} 项。</p>
 <ul class="list">
 <li><b>一项一事实，一项一维度。</b>每个检查项只陈述一件可以从画面判断的事，并只属于一个维度；一处错误（例如多出一根手指）只在一个维度扣分。</li>
@@ -927,14 +965,12 @@ def method():
 <h3>统计方法</h3>
 <p>区间采用按提示词聚类的 Poisson bootstrap {cite("efron1979")}：每次重抽样给每条提示词一个 Poisson(1) 权重，按权重重算各维度的加权平均，共 B = 2000 次，随机种子固定为 0，取 2.5% 与 97.5% 分位数。权重只取决于提示词，同一提示词在各维度中权重相同，因此总分的区间计入了维度之间通过共享提示词产生的相关。比较两版提示词时，同一提示词在两组中使用同一组权重，得到配对差值的区间；另按题做精确双侧符号检验，相差不到 0.05 分记为持平。同一提示词几个视频之间的一致程度用单因素随机效应的组内相关系数 ICC(1) 衡量。</p>
 
-{kick("Setup · 设置")}<h2 class="mt">被测模型与设置</h2>
-{sett}
-<p class="note">judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，评分的模型用同一组 judge 设置。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
+<p class="note">检查表的 judge 为 DeepSeek Flash V4.1-1017（API 模型名 <span class="mono">deepseek-flash</span>）{cite("deepseekapi", "deepseekvision")}，评分的模型用同一组 judge 设置。{esc(K['name'])} 默认开启智能分镜，接口没有关闭的开关 {cite("klingguide")}；它的 T2V 与 I2V 接口也没有音频参数 {cite("klingapi")}；judge 只看画面。</p>
 
 {kick("References · 参考文献")}<h2 class="mt">参考文献</h2>
 <ol class="refs">{''.join(f'<li id="ref-{i + 1}">{esc(BIB[k][0])}' + (f' <a href="{esc(BIB[k][1])}">{esc(BIB[k][1])}</a>' if BIB[k][1] else '') + '</li>' for i, k in enumerate(REF_ORDER))}</ol>
 </div></section>"""
-    page("method.html", "原理 · 视频生成评测", body, "T2V_Eval 核心题库的检查表设计、judge 调用、计分与统计方法")
+    page("method.html", "原理 · 视频生成评测", body, "MAGI-2 与 Kling 4.0 成对盲评的方法（人工、Claude Opus 5.5、GPT-6.3 Astra），以及 Kling 4.0 单模型检查表的设计与计分")
 
 
 # ---------------------------------------------------------------- 结果
@@ -1114,8 +1150,8 @@ def results():
 </div>"""
     T, I = main_of(K, "t2v")["totals"], main_of(K, "i2v")["totals"]
     body = f"""<section class="hero small"><div class="wrap">
-{kick("Results · 结果")}<h1>结果</h1>
-<p class="lead">{esc(K['name'])} 在核心题库上的得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 尚未评分，不在本页。</p>
+{kick("Single model · 单模型")}<h1>Kling 4.0 检查表</h1>
+<p class="lead">{esc(K['name'])} 单独用逐项检查表评分的结果：得分、最常做不到的要求、镜头运动、“一镜到底”的影响、同一提示词视频之间的差别与评测成本。两个模型的对比见<a href="results.html">结果</a>。</p>
 <div class="ctas"><a class="more" href="{pdf(K)}">技术报告（PDF）</a></div>
 </div></section>
 <section class="section tight" id="main"><div class="wrap">
@@ -1196,7 +1232,7 @@ def results():
 <li><b>设置范围。</b>只评测了 720p、10 秒、SDR 的视频；音频、更长时长、多参考生成与编辑不在范围内。</li>
 </ul>
 </div></section>"""
-    page("results.html", "结果 · 视频生成评测", body,
+    page("kling.html", "Kling 4.0 检查表 · 视频生成评测", body,
          f"{K['name']} 在 T2V_Eval 核心题库上的得分（T2V {KN['TVtotal']}，I2V {KN['IVtotal']}）、逐题得分、检查项类型、一镜到底、同题差异与成本")
 
 
@@ -1222,7 +1258,7 @@ def data(prompt_rows):
     models = []
     for m in MODELS:
         models.append({
-            "id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "scored": True, "evaluated": m["date"],
+            "id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "checklist_scored": True, "evaluated": m["date"],
             "settings": m["settings"], "sampling": m["sampling"], "report": m["pdf"],
             "scores": {s: {"totals": main_of(m, s)["totals"], "dims": main_of(m, s)["dims"]} for s in SUITES},
             "videos": [{"suite": s, "prompt": pid, "sample": v["s"], "prompt_version": v["ver"],
@@ -1230,14 +1266,26 @@ def data(prompt_rows):
                        for s, pid in ORDER for v in VID[m["id"], s, pid]],
         })
     for m in VIDEO_ONLY:
-        models.append({"id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "scored": False,
+        models.append({"id": m["id"], "name": m["name"], "vendor": m["vendor"], "api_model": m["api"], "checklist_scored": False,
                        "settings": m["settings"], "sampling": m["sampling"], "generated": m["generated"],
                        "videos": [{"suite": s, "prompt": pid, "sample": k, "prompt_version": m["prompt_version"],
                                    "file": media(m, s, f"{pid}-{k}.mp4", "mp4")}
                                   for s, pid in ORDER for k in VONLY.get((m["id"], s, pid), [])]})
-    out = {"date": DATE, "benchmark": "T2V_Eval core suites: 20 T2V + 20 I2V prompts with itemized yes/no checklists",
-           "judge": "DeepSeek Flash V4.1-1017 (deepseek-flash), 16 frames, one call per dimension; camera items by CoTracker + RANSAC",
-           "scoring": "video dim score = share of passed items; dim score = mean over videos; total = mean over dims; 95% CI = prompt-clustered Poisson bootstrap, B=2000, seed 0",
+    comparison = {s: {ev: {"pairs": d["n"], "magi2_better": d["magi"], "tie": d["tie"], "kling40_better": d["kling"],
+                           "magi2_winrate": d["magi_winrate"], "kling40_winrate": round(1 - d["magi_winrate"], 6),
+                           "magi2_winrate_ci95": d["ci"]}
+                      for ev in ("human", "claude", "astra", "astra120") for d in [PW["A"]["suites"][s]["lean"][f"{ev}/overall"]]}
+                  for s in SUITES}
+    out = {"date": DATE, "benchmark": "T2V_Eval core suites: 20 T2V + 20 I2V prompts",
+           "comparison": {"models": ["magi-2", "kling-4.0"],
+                          "method": "pairwise blind review of same-prompt same-sample video pairs by human raters, Claude Opus 5.5 "
+                                    "(12 dimensions, both orders) and GPT-6.3 Astra (4 items); win rate = (better + tie/2) / pairs; "
+                                    "common set = samples 0 and 1 (80 pairs); astra120 adds sample 2 (Kling 4.0 on the v1 prompt); "
+                                    "95% CI = prompt-clustered bootstrap, B=2000",
+                          "overall": comparison, "report": PW["pdf"]},
+           "kling40_checklist": {"note": "single-model checklist scores of Kling 4.0 only (models[0].scores); not used for the comparison",
+                                 "judge": "DeepSeek Flash V4.1-1017 (deepseek-flash), 16 frames, one call per dimension; camera items by CoTracker + RANSAC",
+                                 "scoring": "video dim score = share of passed items; dim score = mean over videos; total = mean over dims; 95% CI = prompt-clustered Poisson bootstrap, B=2000, seed 0"},
            "prompts": prompt_rows, "models": models}
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
     json.dump(out, open(os.path.join(OUT, "data", "results.json"), "w"), ensure_ascii=False, indent=1)
@@ -1269,6 +1317,10 @@ def main():
     prompts()
     results()
     pairwise()
+    open(os.path.join(OUT, "pairwise.html"), "w").write(  # old address of the comparison, linked from chats and the report
+        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>结果</title>'
+        '<meta http-equiv="refresh" content="0; url=results.html"><link rel="canonical" href="results.html"></head>'
+        '<body><p><a href="results.html">结果</a></p></body></html>\n')
     rows = [prompt_page(i, s, pid) for i, (s, pid) in enumerate(ORDER)]
     if not SHARED:  # a theme in a subfolder uses the root's data, PDFs and media
         data(rows)
