@@ -429,3 +429,6 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
 .rlist li { padding: 14px 0; border-top: 1px solid var(--hairline); line-height: 1.6; }
 .rlist li:last-child { border-bottom: 1px solid var(--hairline); }
 table.pwt td:nth-child(2), table.pwt th:nth-child(2) { text-align: left; }
+
+.pwc { display: flex; gap: 4px; margin-top: 6px; }
+.pwc .hm { min-width: 0; padding: 1px 7px; font-size: 12px; }
