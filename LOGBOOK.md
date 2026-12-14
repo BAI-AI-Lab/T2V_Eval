@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-13 · 网站：题目页补上成对盲评
+分支 `site/prompt-pairwise`。用户要求“题目”页也补充完整。
+- 每道题的页面在视频与检查表之间加“成对盲评”表：样本 0、1、2 每对的人工（逐名评审四项）、Claude（四项各自的维度计数）与 Astra（四项）判定，及本题三种评审的倾向之和；题目卡片加“盲评：…”标签；`data/results.json` 每题加 `pairwise_magi2_vs_kling40`。
+- 数字读自三评审报告的 `paper_data.json`，不含左右位置。
+
 ## 2026-12-13 · 网站：成对盲评页与报告列表
 分支 `site/pairwise`。用户要求把三种评审的结果与报告放到网站上。
 - `web/build.py` 新增 `pairwise.html`（要点、流程图、胜率表、逐题倾向热图（链接到题目页）、一致率表、分项与位置偏好），数字全部读自三评审报告目录的 `analysis.json`、`paper_data.json` 与 `tables/numbers.tex`。

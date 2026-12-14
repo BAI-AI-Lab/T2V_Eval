@@ -589,6 +589,64 @@ def pw_heat(s):
     return table(head, rows, cls="heat")
 
 
+PW_QUALITY = {"aesthetics", "visual", "realism", "structure"}  # same grouping as the report's analysis.py
+PW_MOTION = {"temporal", "motion", "physics"}
+PW_COL = {2: ("#0072B2", "#fff"), 1: ("#8CC0E0", "#111"), 0: ("#EEEEEE", "#111"), -1: ("#F0B48C", "#111"), -2: ("#D55E00", "#fff")}
+PW_TXT = {2: "M ≫", 1: "M ＞", 0: "＝", -1: "K ＞", -2: "K ≫"}
+
+
+def pw_chip(v, txt=None, title=""):
+    bg, fg = PW_COL[max(-2, min(2, v))]
+    t = f' title="{esc(title)}"' if title else ""
+    return f'<span class="hm" style="background:{bg};color:{fg}"{t}>{txt if txt is not None else PW_TXT[v]}</span>'
+
+
+def pw_claude_items(p):
+    sgn = lambda x: (x > 0) - (x < 0)
+    dims = p["claude"]
+    groups = [dims, {k: v for k, v in dims.items() if k in PW_QUALITY}, {k: v for k, v in dims.items() if k in PW_MOTION},
+              {k: v for k, v in dims.items() if k not in PW_QUALITY | PW_MOTION}]
+    out = []
+    for g in groups:
+        w = [v["w"] or 0 for v in g.values()]
+        m, k = w.count(1), w.count(-1)
+        out.append(pw_chip(sgn(m - k), f"{m} : {k}", f"{len(w)} 个维度：MAGI-2 更好 {m}，Kling 4.0 更好 {k}，持平 {len(w) - m - k}"))
+    return out
+
+
+def pw_prompt_lean(s, pid):
+    """prompt-level lean of each evaluator (sum of the pair leans over samples 0 and 1), as on pairwise.html"""
+    return [sum(pw_lean(PW["D"][f"{s}/{pid}-{j}"], ev) for j in (0, 1)) for ev, _ in PWE]
+
+
+def pw_section(s, pid):
+    rows = []
+    for j in (0, 1, 2):
+        p = PW["D"].get(f"{s}/{pid}-{j}")
+        if not p:
+            continue
+        lab = f"样本 {j}" + ("<br><span class=\"sec\">Kling 用 v1 提示词</span>" if j == 2 else "")
+        sub = []
+        for r in p.get("human", []):
+            sub.append([(f"人工 · 评审 {r['rater']}", "nw")] + [(pw_chip(v), "c") for v in r["s"]])
+        if "claude" in p:
+            sub.append([("Claude Opus 5.5", "nw")] + [(c, "c") for c in pw_claude_items(p)])
+        if "astra" in p:
+            sub.append([("GPT-6.3 Astra", "nw")] + [(pw_chip(v), "c") for v in p["astra"]["s"]])
+        for k, row in enumerate(sub):
+            rows.append((' class="grp"' if k == len(sub) - 1 else "", [(lab if k == 0 else "", "nw")] + row))
+    if not rows:
+        return ""
+    lean = pw_prompt_lean(s, pid)
+    word = lambda v: "偏向 MAGI-2" if v > 0 else "偏向 Kling 4.0" if v < 0 else "持平"
+    summ = "；".join(f"{name}{word(v)}（{v:+d}）" if v else f"{name}持平（0）" for (_, name), v in zip(PWE, lean))
+    t = table([("对", ""), ("评审", ""), ("整体", "c"), ("画面质量", "c"), ("运动与物理", "c"), ("提示词遵循", "c")], rows, cls="heat pwt")
+    return f"""<h2 class="h2s" id="pairwise">成对盲评<span class="h3n">MAGI-2 vs Kling 4.0</span></h2>
+<p class="note">同题同号的两个视频配成一对，三种评审独立判断哪个更好（方法与全部结果见<a href="../pairwise.html">成对盲评</a>）。本题样本 0、1 两对的整体倾向之和：{summ}。</p>
+{t}
+<p class="note">人工与 GPT-6.3 Astra：M ≫ MAGI-2 明显更好，M ＞ 略好，＝ 差不多，K ＞ / K ≫ Kling 4.0 略好 / 明显更好。Claude Opus 5.5：每项为所含维度中判 MAGI-2 更好与判 Kling 4.0 更好的个数（整体为全部 12 个维度），颜色为多数一方；鼠标停留可看持平数。人工每对由一到两名评审评过；样本 2 只有 GPT-6.3 Astra 评过。</p>"""
+
+
 def pairwise():
     A, N = PW["A"], PW["N"]
     rows = []
@@ -688,6 +746,11 @@ def prompts():
         score = "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} {p1(prompt_total(m, s, pid))}</span>' for m in MODELS)
         has = [m for m in VIDEO_ONLY if (m["id"], s, pid) in VONLY]
         score += "".join(f'<span class="pill">{dot(m)} {esc(m["name"])} 视频</span>' for m in has)
+        lean = pw_prompt_lean(s, pid)
+        pos, neg = sum(v > 0 for v in lean), sum(v < 0 for v in lean)
+        verdict = "三种评审都偏向 MAGI-2" if pos == 3 else "三种评审都偏向 Kling 4.0" if neg == 3 else "评审之间有分歧" if pos and neg \
+            else "偏向 MAGI-2" if pos else "偏向 Kling 4.0" if neg else "持平"
+        score += f'<span class="pill" title="成对盲评（人工 / Claude / Astra）：{" / ".join(f"{v:+d}" for v in lean)}">盲评：{verdict}</span>'
         extra = "".join(f' data-{m["id"].replace("-", "")}="{"yes" if m in has else "no"}"' for m in VIDEO_ONLY)
         cards.append(f"""<a class="pcard" href="p/{pid}.html" data-suite="{s}" data-cam="{cam_family(e['camera'])}" data-motion="{e['motion_level']}"{extra}>
 <img src="{poster}" alt="" loading="lazy" width="640" height="360">
@@ -706,14 +769,14 @@ def prompts():
                          for m in VIDEO_ONLY if not m["all"]))  # no filter once every prompt has its videos
     body = f"""<section class="hero small"><div class="wrap">
 {kick("Prompts · 题目")}<h1>题目</h1>
-<p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频和它在每一项上的判定。</p>
+<p class="lead">T2V_Eval 核心题库的 40 条提示词。每道题有英文与中文两版提示词（生成用英文版）和一份逐项的是/否检查表；点开一道题，可以看到每个视频、它在每一项上的判定，以及 MAGI-2 与 Kling 4.0 成对盲评中三种评审对这道题的判断。</p>
 </div></section>
 <section class="section tight"><div class="wrap">
 {composition()}
 <p class="note">I2V 的输入图取自 VBench-I2V 图集，覆盖其中 {KN['IVnimagetypes']} 个类别，画幅均为 16:9。全部提示词与检查项也在仓库的 <a href="{REPO_URL}/tree/main/batch/datasets">batch/datasets/</a> 中。</p>
 <div class="filters">{filters}</div>
 <div class="pgrid" id="plist">{''.join(cards)}</div>
-<p class="note">卡片上的分数为该题 {esc(K["name"])} 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}；{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 只标出有没有视频，尚未评分。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
+<p class="note">卡片上的分数为该题 {esc(K["name"])} 3 个视频的总分（各维度先对 3 个视频求平均，再对维度求平均）{UP}；{"、".join(esc(m["name"]) for m in VIDEO_ONLY)} 只标出有没有视频，检查表尚未评分；“盲评”为 MAGI-2 与 Kling 4.0 成对盲评中三种评审（人工、Claude Opus 5.5、GPT-6.3 Astra）在该题样本 0、1 上的倾向，详见<a href="pairwise.html">成对盲评</a>。封面为 {esc(K["name"])} 样本 0 的第 1 秒。</p>
 </div></section>"""
     page("prompts.html", "题目 · 视频生成评测", body, "T2V_Eval 核心题库的 20 条 T2V 与 20 条 I2V 提示词、检查表与生成的视频")
 
@@ -752,7 +815,7 @@ def prompt_page(i, s, pid):
 <p class="vcap"><b>样本 {k}</b> · {m["prompt_version"]} 提示词<span class="vscore na">未评分</span></p></div>""" for k in smp]
         blocks.append(f"""<h2 class="h2s">{dot(m)} {esc(m['name'])}<span class="h3n">未评分</span></h2>
 <div class="vgrid">{''.join(cards)}</div>
-<p class="note">{esc(m['name'])} 的视频评分尚未完成，下方的检查表只有 {esc(K['name'])} 的判定。{esc(m['sampling'])}。</p>""")
+<p class="note">{esc(m['name'])} 的检查表评分尚未完成，下方的检查表只有 {esc(K['name'])} 的判定；它与 {esc(K['name'])} 的成对盲评见<a href="#pairwise">下方</a>。{esc(m['sampling'])}。</p>""")
     rows = []
     items = e["items"]
     for d in DIMS[s]:
@@ -785,6 +848,7 @@ def prompt_page(i, s, pid):
 <p class="note">{v1_note}</p>
 {img}
 {''.join(blocks)}
+{pw_section(s, pid)}
 <h2 class="h2s">检查表与逐项判定{f'<span class="h3n">{esc(K["name"])}</span>' if VIDEO_ONLY else ''}</h2>
 <p class="note">每一项只属于一个维度，“是”总表示通过；事件项由 judge 给出事件首次出现的帧，顺序项由各事件的首帧推出，镜头项由工具测量。✓ 通过，✗ 未通过，– 无判定。</p>
 {checklist}
@@ -795,7 +859,12 @@ def prompt_page(i, s, pid):
             "prompt_zh": e["prompt_zh"], "camera": e["camera"], "motion_level": e["motion_level"],
             "style": e.get("style"), "events_ordered": e.get("events_ordered"), "image_type": e.get("image_type"),
             "items": [{k: it[k] for k in ("id", "dim", "kind", "source", "q", "zh", "target", "expected", "camera")
-                       if it.get(k) is not None} for it in items]}
+                       if it.get(k) is not None} for it in items],
+            "pairwise_magi2_vs_kling40": {  # +: MAGI-2 better; items = overall, quality, motion & physics, prompt adherence
+                f"sample_{j}": {"human": [{"rater": r["rater"], "scores": r["s"]} for r in q.get("human", [])],
+                                "claude_dims": {d: v["w"] for d, v in q["claude"].items()} if "claude" in q else None,
+                                "astra": q["astra"]["s"] if "astra" in q else None}
+                for j in (0, 1, 2) for q in [PW["D"].get(f"{s}/{pid}-{j}")] if q}}
 
 
 # ---------------------------------------------------------------- 原理

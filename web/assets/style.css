@@ -428,3 +428,4 @@ table.heat th.rot { white-space: normal; min-width: 44px; }
 .rlist { list-style: none; padding: 0; margin: 16px 0 0; }
 .rlist li { padding: 14px 0; border-top: 1px solid var(--hairline); line-height: 1.6; }
 .rlist li:last-child { border-bottom: 1px solid var(--hairline); }
+table.pwt td:nth-child(2), table.pwt th:nth-child(2) { text-align: left; }
