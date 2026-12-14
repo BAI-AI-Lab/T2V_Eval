@@ -593,3 +593,16 @@ table.pwt td:nth-child(2), table.pwt th:nth-child(2) { text-align: left; }
 .pwc .hm { min-width: 0; padding: 1px 7px; font-size: 12px; }
 
 .hero .hsub { color: #ff7a8f; font-size: clamp(22px, 2.8vw, 32px); font-weight: 700; line-height: 1.25; margin: 14px 0 0; }
+
+.radars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; margin: 8px 0 4px; }
+.radars.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rfig { margin: 0; }
+.rfig figcaption { text-align: center; font-size: 13px; color: var(--text-2); margin-top: -4px; }
+.chart.radar text.cat { font-size: 12px; }
+.chart.radar .ref { stroke: var(--text-2); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.chart.radar .rpoly { fill-opacity: 0.14; stroke-width: 2; stroke-linejoin: round; }
+.chart.radar .rpoly.dash { stroke-dasharray: 6 4; fill-opacity: 0.06; }
+.chart.radar circle { stroke: var(--card, #fff); stroke-width: 1.5; }
+@media (max-width: 734px) { .radars, .radars.three { grid-template-columns: 1fr; } }
+.radars.three .chart.radar text.cat { font-size: 17px; }
+.radars.three .chart.radar text { font-size: 14px; }
