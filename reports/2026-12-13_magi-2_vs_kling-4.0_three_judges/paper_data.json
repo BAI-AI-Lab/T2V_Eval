@@ -1,0 +1,8576 @@
+{
+ "astra_dense_frames": 5,
+ "pairs": {
+  "i2v/i01-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      0,
+      1
+     ]
+    }
+   ],
+   "prompt": "i01",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i01-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      -1,
+      0,
+      -1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      2,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      0,
+      -1,
+      0,
+      -1
+     ],
+     "rater": 1,
+     "second": [
+      0,
+      0,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i01",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i01-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "prompt": "i01",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i02-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     -1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      -1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i02",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i02-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      0,
+      1,
+      0,
+      0
+     ],
+     "rater": 3,
+     "second": [
+      1,
+      1,
+      1,
+      -1
+     ]
+    }
+   ],
+   "prompt": "i02",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i02-2": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     1,
+     -1
+    ]
+   },
+   "prompt": "i02",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i03-0": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i03",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i03-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      -1,
+      0,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i03",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i03-2": {
+   "astra": {
+    "s": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "prompt": "i03",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i04-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i04",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i04-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i04",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i04-2": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     0,
+     1
+    ]
+   },
+   "prompt": "i04",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i05-0": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     -1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i05",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i05-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      0,
+      -1,
+      2
+     ]
+    }
+   ],
+   "prompt": "i05",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i05-2": {
+   "astra": {
+    "s": [
+     2,
+     0,
+     1,
+     2
+    ]
+   },
+   "prompt": "i05",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i06-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      0,
+      -2,
+      0
+     ]
+    }
+   ],
+   "prompt": "i06",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i06-1": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      -2
+     ]
+    }
+   ],
+   "prompt": "i06",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i06-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "prompt": "i06",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i07-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i07",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i07-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -2,
+      -1,
+      -2,
+      0
+     ]
+    }
+   ],
+   "prompt": "i07",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i07-2": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     -1,
+     1
+    ]
+   },
+   "prompt": "i07",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i08-0": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i08",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i08-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i08",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i08-2": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "prompt": "i08",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i09-0": {
+   "astra": {
+    "s": [
+     0,
+     -1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
+   "prompt": "i09",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i09-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i09",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i09-2": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "prompt": "i09",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i10-0": {
+   "astra": {
+    "s": [
+     -2,
+     -1,
+     -2,
+     -2
+    ]
+   },
+   "claude": {
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -2,
+      0,
+      -2,
+      -2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      0,
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      -2,
+      0,
+      -2,
+      -2
+     ],
+     "rater": 1,
+     "second": [
+      -2,
+      0,
+      -2,
+      -2
+     ]
+    }
+   ],
+   "prompt": "i10",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i10-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i10",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i10-2": {
+   "astra": {
+    "s": [
+     -2,
+     0,
+     -1,
+     -2
+    ]
+   },
+   "prompt": "i10",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i11-0": {
+   "astra": {
+    "s": [
+     0,
+     -1,
+     1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      1,
+      2,
+      2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i11",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i11-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i11",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i11-2": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     -1
+    ]
+   },
+   "prompt": "i11",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i12-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i12",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i12-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      0,
+      0,
+      2
+     ]
+    }
+   ],
+   "prompt": "i12",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i12-2": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     0,
+     1
+    ]
+   },
+   "prompt": "i12",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i13-0": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      0,
+      -1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i13",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i13-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i13",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i13-2": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     -1
+    ]
+   },
+   "prompt": "i13",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i14-0": {
+   "astra": {
+    "s": [
+     -2,
+     0,
+     -1,
+     -2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -2,
+      0,
+      -2,
+      -2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      -1,
+      0,
+      -1
+     ]
+    }
+   ],
+   "prompt": "i14",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i14-1": {
+   "astra": {
+    "s": [
+     -2,
+     0,
+     -1,
+     -2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i14",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i14-2": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "prompt": "i14",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i15-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -2,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i15",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i15-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     -1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -2,
+      -1,
+      -2,
+      -1
+     ]
+    }
+   ],
+   "prompt": "i15",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i15-2": {
+   "astra": {
+    "s": [
+     -2,
+     0,
+     -1,
+     -2
+    ]
+   },
+   "prompt": "i15",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i16-0": {
+   "astra": {
+    "s": [
+     -2,
+     -1,
+     -1,
+     -2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      1,
+      -2,
+      -1
+     ]
+    }
+   ],
+   "prompt": "i16",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i16-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i16",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i16-2": {
+   "astra": {
+    "s": [
+     -2,
+     -1,
+     -1,
+     -2
+    ]
+   },
+   "prompt": "i16",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i17-0": {
+   "astra": {
+    "s": [
+     0,
+     1,
+     -1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i17",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i17-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i17",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i17-2": {
+   "astra": {
+    "s": [
+     -2,
+     -1,
+     -2,
+     -2
+    ]
+   },
+   "prompt": "i17",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i18-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i18",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i18-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      2,
+      0,
+      1,
+      2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i18",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i18-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "prompt": "i18",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i19-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i19",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i19-1": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i19",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i19-2": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "prompt": "i19",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "i2v/i20-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "text_change": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "i20",
+   "sample": 0,
+   "suite": "i2v"
+  },
+  "i2v/i20-1": {
+   "astra": {
+    "s": [
+     -2,
+     -1,
+     -1,
+     -2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "background_fidelity": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "subject_fidelity": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "text_change": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      2,
+      0,
+      2,
+      2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "i20",
+   "sample": 1,
+   "suite": "i2v"
+  },
+  "i2v/i20-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     -1,
+     1
+    ]
+   },
+   "prompt": "i20",
+   "sample": 2,
+   "suite": "i2v"
+  },
+  "t2v/t01-0": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     -1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      2,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t01",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t01-1": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t01",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t01-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     0
+    ]
+   },
+   "prompt": "t01",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t02-0": {
+   "astra": {
+    "s": [
+     2,
+     2,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      0,
+      -1
+     ]
+    }
+   ],
+   "prompt": "t02",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t02-1": {
+   "astra": {
+    "s": [
+     -1,
+     1,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      1,
+      -2,
+      0
+     ]
+    }
+   ],
+   "prompt": "t02",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t02-2": {
+   "astra": {
+    "s": [
+     2,
+     2,
+     1,
+     2
+    ]
+   },
+   "prompt": "t02",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t03-0": {
+   "astra": {
+    "s": [
+     -1,
+     0,
+     -1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -2,
+      0,
+      -2,
+      -2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t03",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t03-1": {
+   "astra": {
+    "s": [
+     -1,
+     1,
+     -1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t03",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t03-2": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "prompt": "t03",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t04-0": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "spatial": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      1,
+      0,
+      1,
+      1
+     ],
+     "rater": 1,
+     "second": [
+      1,
+      0,
+      -1,
+      1
+     ]
+    }
+   ],
+   "prompt": "t04",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t04-1": {
+   "astra": {
+    "s": [
+     2,
+     2,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      2,
+      1,
+      0,
+      2
+     ]
+    }
+   ],
+   "prompt": "t04",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t04-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "prompt": "t04",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t05-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t05",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t05-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "rater": 2,
+     "second": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t05",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t05-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "prompt": "t05",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t06-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t06",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t06-1": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     -1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      0,
+      -1,
+      -1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      1,
+      0,
+      1,
+      1
+     ],
+     "rater": 2,
+     "second": [
+      -1,
+      1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t06",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t06-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "prompt": "t06",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t07-0": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -2,
+      -1,
+      -1,
+      -1
+     ]
+    }
+   ],
+   "prompt": "t07",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t07-1": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t07",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t07-2": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     0
+    ]
+   },
+   "prompt": "t07",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t08-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      0,
+      1
+     ]
+    }
+   ],
+   "prompt": "t08",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t08-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t08",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t08-2": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "prompt": "t08",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t09-0": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -1,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t09",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t09-1": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      -1,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      1,
+      1,
+      0,
+      0
+     ],
+     "rater": 2,
+     "second": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t09",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t09-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "prompt": "t09",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t10-0": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": null,
+     "flip": null,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      0,
+      -1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t10",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t10-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t10",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t10-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     2,
+     2
+    ]
+   },
+   "prompt": "t10",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t11-0": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      -1,
+      -2,
+      0
+     ]
+    }
+   ],
+   "prompt": "t11",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t11-1": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      2,
+      2,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t11",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t11-2": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "prompt": "t11",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t12-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     2,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      1,
+      -1,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t12",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t12-1": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t12",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t12-2": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "prompt": "t12",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t13-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -2,
+      0,
+      -2,
+      -2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      -1,
+      1,
+      1
+     ]
+    }
+   ],
+   "prompt": "t13",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t13-1": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      0,
+      2
+     ]
+    }
+   ],
+   "prompt": "t13",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t13-2": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "prompt": "t13",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t14-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      0,
+      -1,
+      -1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      2,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t14",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t14-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t14",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t14-2": {
+   "astra": {
+    "s": [
+     2,
+     -1,
+     2,
+     2
+    ]
+   },
+   "prompt": "t14",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t15-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -2,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      -2,
+      -1,
+      -1,
+      0
+     ],
+     "rater": 3,
+     "second": [
+      0,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t15",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t15-1": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     -1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -1,
+      -1,
+      0,
+      0
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      -1,
+      1,
+      -2,
+      -1
+     ]
+    }
+   ],
+   "prompt": "t15",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t15-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "prompt": "t15",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t16-0": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      -2,
+      -1,
+      -1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t16",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t16-1": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      -2,
+      -2,
+      -1,
+      -1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      -1,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t16",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t16-2": {
+   "astra": {
+    "s": [
+     -1,
+     -1,
+     0,
+     -1
+    ]
+   },
+   "prompt": "t16",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t17-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      2,
+      -1,
+      2,
+      2
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      2,
+      1,
+      2,
+      0
+     ]
+    }
+   ],
+   "prompt": "t17",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t17-1": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "camera_style": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      2,
+      0,
+      1,
+      2
+     ]
+    }
+   ],
+   "prompt": "t17",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t17-2": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   "prompt": "t17",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t18-0": {
+   "astra": {
+    "s": [
+     1,
+     1,
+     0,
+     -1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "visual": {
+     "consistent": false,
+     "flip": true,
+     "strength": null,
+     "w": 0
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      0,
+      -1,
+      0,
+      0
+     ]
+    }
+   ],
+   "human_repeat": [
+    {
+     "first": [
+      0,
+      -1,
+      0,
+      0
+     ],
+     "rater": 3,
+     "second": [
+      -1,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t18",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t18-1": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     1,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      -1,
+      0,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      2,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t18",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t18-2": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     -1,
+     1
+    ]
+   },
+   "prompt": "t18",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t19-0": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     0
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      1,
+      2,
+      1,
+      0
+     ]
+    }
+   ],
+   "prompt": "t19",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t19-1": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "structure": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      2,
+      1,
+      1,
+      1
+     ]
+    }
+   ],
+   "prompt": "t19",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t19-2": {
+   "astra": {
+    "s": [
+     1,
+     -1,
+     1,
+     1
+    ]
+   },
+   "prompt": "t19",
+   "sample": 2,
+   "suite": "t2v"
+  },
+  "t2v/t20-0": {
+   "astra": {
+    "s": [
+     1,
+     0,
+     1,
+     1
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": -1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "motion": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "realism": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 1,
+     "s": [
+      1,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "rater": 2,
+     "s": [
+      2,
+      1,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t20",
+   "sample": 0,
+   "suite": "t2v"
+  },
+  "t2v/t20-1": {
+   "astra": {
+    "s": [
+     2,
+     1,
+     2,
+     2
+    ]
+   },
+   "claude": {
+    "action": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "aesthetics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "attribute": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "content": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "motion": {
+     "consistent": false,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "physics": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "realism": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    },
+    "spatial": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "structure": {
+     "consistent": true,
+     "flip": false,
+     "strength": null,
+     "w": 0
+    },
+    "temporal": {
+     "consistent": true,
+     "flip": false,
+     "strength": "clear",
+     "w": 1
+    },
+    "visual": {
+     "consistent": true,
+     "flip": false,
+     "strength": "slight",
+     "w": 1
+    }
+   },
+   "human": [
+    {
+     "rater": 3,
+     "s": [
+      1,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "prompt": "t20",
+   "sample": 1,
+   "suite": "t2v"
+  },
+  "t2v/t20-2": {
+   "astra": {
+    "s": [
+     2,
+     0,
+     2,
+     2
+    ]
+   },
+   "prompt": "t20",
+   "sample": 2,
+   "suite": "t2v"
+  }
+ },
+ "position": {
+  "i2v": {
+   "astra": {
+    "kling_top": [
+     28,
+     13
+    ],
+    "magi_top": [
+     28,
+     8
+    ]
+   },
+   "human": {
+    "magi_left": [
+     19,
+     13
+    ],
+    "magi_right": [
+     25,
+     15
+    ]
+   }
+  },
+  "t2v": {
+   "astra": {
+    "kling_top": [
+     30,
+     10
+    ],
+    "magi_top": [
+     30,
+     24
+    ]
+   },
+   "human": {
+    "magi_left": [
+     23,
+     10
+    ],
+    "magi_right": [
+     33,
+     21
+    ]
+   }
+  }
+ }
+}

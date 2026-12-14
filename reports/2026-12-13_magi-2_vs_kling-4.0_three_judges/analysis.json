@@ -1,0 +1,1086 @@
+{
+ "suites": {
+  "t2v": {
+   "n_pairs_all": 60,
+   "n_pairs_common": 40,
+   "lean": {
+    "human/overall": {
+     "magi": 20,
+     "tie": 7,
+     "kling": 13,
+     "n": 40,
+     "magi_winrate": 0.5875,
+     "ci": [
+      0.425,
+      0.7375
+     ]
+    },
+    "human/quality": {
+     "magi": 19,
+     "tie": 12,
+     "kling": 9,
+     "n": 40,
+     "magi_winrate": 0.625,
+     "ci": [
+      0.4625,
+      0.775
+     ]
+    },
+    "human/motion": {
+     "magi": 9,
+     "tie": 16,
+     "kling": 15,
+     "n": 40,
+     "magi_winrate": 0.425,
+     "ci": [
+      0.3,
+      0.55
+     ]
+    },
+    "human/prompt": {
+     "magi": 13,
+     "tie": 20,
+     "kling": 7,
+     "n": 40,
+     "magi_winrate": 0.575,
+     "ci": [
+      0.4625,
+      0.7
+     ]
+    },
+    "claude/overall": {
+     "magi": 29,
+     "tie": 4,
+     "kling": 7,
+     "n": 40,
+     "magi_winrate": 0.775,
+     "ci": [
+      0.65,
+      0.9
+     ]
+    },
+    "claude/quality": {
+     "magi": 26,
+     "tie": 6,
+     "kling": 8,
+     "n": 40,
+     "magi_winrate": 0.725,
+     "ci": [
+      0.5875,
+      0.85
+     ]
+    },
+    "claude/motion": {
+     "magi": 26,
+     "tie": 6,
+     "kling": 8,
+     "n": 40,
+     "magi_winrate": 0.725,
+     "ci": [
+      0.575,
+      0.8625
+     ]
+    },
+    "claude/prompt": {
+     "magi": 25,
+     "tie": 9,
+     "kling": 6,
+     "n": 40,
+     "magi_winrate": 0.7375,
+     "ci": [
+      0.5875,
+      0.875
+     ]
+    },
+    "astra/overall": {
+     "magi": 28,
+     "tie": 0,
+     "kling": 12,
+     "n": 40,
+     "magi_winrate": 0.7,
+     "ci": [
+      0.525,
+      0.875
+     ]
+    },
+    "astra/quality": {
+     "magi": 21,
+     "tie": 4,
+     "kling": 15,
+     "n": 40,
+     "magi_winrate": 0.575,
+     "ci": [
+      0.4125,
+      0.7375
+     ]
+    },
+    "astra/motion": {
+     "magi": 25,
+     "tie": 9,
+     "kling": 6,
+     "n": 40,
+     "magi_winrate": 0.7375,
+     "ci": [
+      0.6,
+      0.8625
+     ]
+    },
+    "astra/prompt": {
+     "magi": 23,
+     "tie": 2,
+     "kling": 15,
+     "n": 40,
+     "magi_winrate": 0.6,
+     "ci": [
+      0.425,
+      0.7875
+     ]
+    },
+    "astra120/overall": {
+     "magi": 44,
+     "tie": 0,
+     "kling": 16,
+     "n": 60,
+     "magi_winrate": 0.7333333333333333,
+     "ci": [
+      0.5833333333333334,
+      0.8833333333333333
+     ]
+    },
+    "astra120/quality": {
+     "magi": 30,
+     "tie": 6,
+     "kling": 24,
+     "n": 60,
+     "magi_winrate": 0.55,
+     "ci": [
+      0.39166666666666666,
+      0.7166666666666667
+     ]
+    },
+    "astra120/motion": {
+     "magi": 42,
+     "tie": 11,
+     "kling": 7,
+     "n": 60,
+     "magi_winrate": 0.7916666666666666,
+     "ci": [
+      0.6916666666666667,
+      0.8916666666666667
+     ]
+    },
+    "astra120/prompt": {
+     "magi": 35,
+     "tie": 7,
+     "kling": 18,
+     "n": 60,
+     "magi_winrate": 0.6416666666666667,
+     "ci": [
+      0.49166666666666664,
+      0.7916666666666666
+     ]
+    }
+   },
+   "prompt": {
+    "human": {
+     "magi": 10,
+     "tie": 5,
+     "kling": 5,
+     "n": 20,
+     "p_sign": 0.3017578125,
+     "per_prompt": {
+      "t01": 0,
+      "t02": 0,
+      "t03": -1,
+      "t04": 1,
+      "t05": 1,
+      "t06": -1,
+      "t07": -1,
+      "t08": 0,
+      "t09": 0,
+      "t10": 1,
+      "t11": 1,
+      "t12": 1,
+      "t13": 0,
+      "t14": 1,
+      "t15": -1,
+      "t16": -1,
+      "t17": 1,
+      "t18": 1,
+      "t19": 1,
+      "t20": 1
+     }
+    },
+    "claude": {
+     "magi": 12,
+     "tie": 6,
+     "kling": 2,
+     "n": 20,
+     "p_sign": 0.012939453125,
+     "per_prompt": {
+      "t01": 0,
+      "t02": 1,
+      "t03": 1,
+      "t04": 1,
+      "t05": 1,
+      "t06": 1,
+      "t07": 0,
+      "t08": -1,
+      "t09": 1,
+      "t10": 0,
+      "t11": 1,
+      "t12": 1,
+      "t13": 0,
+      "t14": -1,
+      "t15": 1,
+      "t16": 0,
+      "t17": 1,
+      "t18": 0,
+      "t19": 1,
+      "t20": 1
+     }
+    },
+    "astra": {
+     "magi": 12,
+     "tie": 4,
+     "kling": 4,
+     "n": 20,
+     "p_sign": 0.076812744140625,
+     "per_prompt": {
+      "t01": 1,
+      "t02": 0,
+      "t03": -1,
+      "t04": 1,
+      "t05": -1,
+      "t06": 1,
+      "t07": 1,
+      "t08": 0,
+      "t09": 1,
+      "t10": 0,
+      "t11": 1,
+      "t12": 1,
+      "t13": 1,
+      "t14": -1,
+      "t15": 0,
+      "t16": -1,
+      "t17": 1,
+      "t18": 1,
+      "t19": 1,
+      "t20": 1
+     }
+    },
+    "astra120": {
+     "magi": 15,
+     "tie": 0,
+     "kling": 5,
+     "n": 20,
+     "p_sign": 0.04138946533203125,
+     "per_prompt": {
+      "t01": 1,
+      "t02": 1,
+      "t03": -1,
+      "t04": 1,
+      "t05": -1,
+      "t06": 1,
+      "t07": 1,
+      "t08": 1,
+      "t09": 1,
+      "t10": 1,
+      "t11": 1,
+      "t12": 1,
+      "t13": 1,
+      "t14": -1,
+      "t15": -1,
+      "t16": -1,
+      "t17": 1,
+      "t18": 1,
+      "t19": 1,
+      "t20": 1
+     }
+    }
+   },
+   "baseline_majority": {
+    "guess": 1,
+    "agree": 20,
+    "n": 33,
+    "rate": 0.6060606060606061
+   },
+   "agree": {
+    "claude~human": {
+     "agree": 16,
+     "n": 29,
+     "rate": 0.5517241379310345,
+     "ci": [
+      0.36,
+      0.75
+     ],
+     "baseline": 18
+    },
+    "astra~human": {
+     "agree": 21,
+     "n": 33,
+     "rate": 0.6363636363636364,
+     "ci": [
+      0.4411764705882353,
+      0.8181818181818182
+     ],
+     "baseline": 20
+    },
+    "claude~astra": {
+     "agree": 25,
+     "n": 36,
+     "rate": 0.6944444444444444,
+     "ci": [
+      0.5277777777777778,
+      0.8484848484848485
+     ]
+    }
+   },
+   "agree_items": {
+    "astra~human/quality": {
+     "agree": 14,
+     "n": 25,
+     "rate": 0.56,
+     "ci": [
+      0.34615384615384615,
+      0.782608695652174
+     ]
+    },
+    "claude~human/quality": {
+     "agree": 14,
+     "n": 23,
+     "rate": 0.6086956521739131,
+     "ci": [
+      0.4,
+      0.8
+     ]
+    },
+    "astra~human/motion": {
+     "agree": 9,
+     "n": 20,
+     "rate": 0.45,
+     "ci": [
+      0.2,
+      0.6956521739130435
+     ]
+    },
+    "claude~human/motion": {
+     "agree": 10,
+     "n": 21,
+     "rate": 0.47619047619047616,
+     "ci": [
+      0.23076923076923078,
+      0.7272727272727273
+     ]
+    },
+    "astra~human/prompt": {
+     "agree": 12,
+     "n": 19,
+     "rate": 0.631578947368421,
+     "ci": [
+      0.4,
+      0.8571428571428571
+     ]
+    },
+    "claude~human/prompt": {
+     "agree": 11,
+     "n": 17,
+     "rate": 0.6470588235294118,
+     "ci": [
+      0.4,
+      0.8695652173913043
+     ]
+    }
+   },
+   "human_pairs": {
+    "two_raters": 20,
+    "one_rater": 20,
+    "h2h_agree": 9,
+    "h2h_n": 18,
+    "h2h_ci": [
+     0.25,
+     0.7333333333333333
+    ]
+   },
+   "human_repeat": {
+    "n": 6,
+    "same_sign": 3,
+    "tie_tie": 0
+   },
+   "claude_consistent": {
+    "n": 450,
+    "consistent": 335,
+    "flip": 11
+   },
+   "astra_sample2": {
+    "magi": 16,
+    "tie": 0,
+    "kling": 4,
+    "n": 20
+   },
+   "claude_dims": {
+    "action": {
+     "magi": 16,
+     "tie": 15,
+     "kling": 9
+    },
+    "aesthetics": {
+     "magi": 21,
+     "tie": 1,
+     "kling": 18
+    },
+    "attribute": {
+     "magi": 12,
+     "tie": 22,
+     "kling": 6
+    },
+    "camera_style": {
+     "magi": 8,
+     "tie": 10,
+     "kling": 0
+    },
+    "content": {
+     "magi": 12,
+     "tie": 28,
+     "kling": 0
+    },
+    "motion": {
+     "magi": 23,
+     "tie": 11,
+     "kling": 6
+    },
+    "physics": {
+     "magi": 22,
+     "tie": 11,
+     "kling": 7
+    },
+    "realism": {
+     "magi": 30,
+     "tie": 5,
+     "kling": 5
+    },
+    "spatial": {
+     "magi": 12,
+     "tie": 24,
+     "kling": 4
+    },
+    "structure": {
+     "magi": 17,
+     "tie": 18,
+     "kling": 5
+    },
+    "temporal": {
+     "magi": 22,
+     "tie": 10,
+     "kling": 8
+    },
+    "visual": {
+     "magi": 21,
+     "tie": 11,
+     "kling": 8
+    }
+   },
+   "astra_position": {
+    "magi_top": [
+     30,
+     24
+    ],
+    "kling_top": [
+     30,
+     10
+    ],
+    "picked_magi_when_top": 24,
+    "picked_magi_when_bottom": 20,
+    "top_rate_balanced": 0.5666666666666667,
+    "p": 0.38165411884707
+   },
+   "human_position": {
+    "magi_right": [
+     33,
+     21
+    ],
+    "magi_left": [
+     23,
+     10
+    ],
+    "picked_magi_when_right": 21,
+    "picked_magi_when_left": 13,
+    "right_rate_balanced": 0.5355731225296443,
+    "p": 0.781391897056389
+   },
+   "astra_strength": {
+    "1": 44,
+    "2": 16
+   }
+  },
+  "i2v": {
+   "n_pairs_all": 60,
+   "n_pairs_common": 40,
+   "lean": {
+    "human/overall": {
+     "magi": 15,
+     "tie": 8,
+     "kling": 17,
+     "n": 40,
+     "magi_winrate": 0.475,
+     "ci": [
+      0.3375,
+      0.625
+     ]
+    },
+    "human/quality": {
+     "magi": 13,
+     "tie": 11,
+     "kling": 16,
+     "n": 40,
+     "magi_winrate": 0.4625,
+     "ci": [
+      0.325,
+      0.6125
+     ]
+    },
+    "human/motion": {
+     "magi": 10,
+     "tie": 12,
+     "kling": 18,
+     "n": 40,
+     "magi_winrate": 0.4,
+     "ci": [
+      0.275,
+      0.5375
+     ]
+    },
+    "human/prompt": {
+     "magi": 11,
+     "tie": 24,
+     "kling": 5,
+     "n": 40,
+     "magi_winrate": 0.575,
+     "ci": [
+      0.4875,
+      0.6625
+     ]
+    },
+    "claude/overall": {
+     "magi": 18,
+     "tie": 5,
+     "kling": 17,
+     "n": 40,
+     "magi_winrate": 0.5125,
+     "ci": [
+      0.3375,
+      0.6875
+     ]
+    },
+    "claude/quality": {
+     "magi": 17,
+     "tie": 8,
+     "kling": 15,
+     "n": 40,
+     "magi_winrate": 0.525,
+     "ci": [
+      0.3875,
+      0.675
+     ]
+    },
+    "claude/motion": {
+     "magi": 18,
+     "tie": 3,
+     "kling": 19,
+     "n": 40,
+     "magi_winrate": 0.4875,
+     "ci": [
+      0.3125,
+      0.6625
+     ]
+    },
+    "claude/prompt": {
+     "magi": 13,
+     "tie": 12,
+     "kling": 15,
+     "n": 40,
+     "magi_winrate": 0.475,
+     "ci": [
+      0.3,
+      0.65
+     ]
+    },
+    "astra/overall": {
+     "magi": 15,
+     "tie": 3,
+     "kling": 22,
+     "n": 40,
+     "magi_winrate": 0.4125,
+     "ci": [
+      0.25,
+      0.5875
+     ]
+    },
+    "astra/quality": {
+     "magi": 4,
+     "tie": 26,
+     "kling": 10,
+     "n": 40,
+     "magi_winrate": 0.425,
+     "ci": [
+      0.325,
+      0.525
+     ]
+    },
+    "astra/motion": {
+     "magi": 13,
+     "tie": 11,
+     "kling": 16,
+     "n": 40,
+     "magi_winrate": 0.4625,
+     "ci": [
+      0.325,
+      0.6
+     ]
+    },
+    "astra/prompt": {
+     "magi": 13,
+     "tie": 7,
+     "kling": 20,
+     "n": 40,
+     "magi_winrate": 0.4125,
+     "ci": [
+      0.2625,
+      0.5625
+     ]
+    },
+    "astra120/overall": {
+     "magi": 23,
+     "tie": 4,
+     "kling": 33,
+     "n": 60,
+     "magi_winrate": 0.4166666666666667,
+     "ci": [
+      0.25,
+      0.5916666666666667
+     ]
+    },
+    "astra120/quality": {
+     "magi": 6,
+     "tie": 38,
+     "kling": 16,
+     "n": 60,
+     "magi_winrate": 0.4166666666666667,
+     "ci": [
+      0.3333333333333333,
+      0.5083333333333333
+     ]
+    },
+    "astra120/motion": {
+     "magi": 20,
+     "tie": 17,
+     "kling": 23,
+     "n": 60,
+     "magi_winrate": 0.475,
+     "ci": [
+      0.3333333333333333,
+      0.6166666666666667
+     ]
+    },
+    "astra120/prompt": {
+     "magi": 19,
+     "tie": 9,
+     "kling": 32,
+     "n": 60,
+     "magi_winrate": 0.39166666666666666,
+     "ci": [
+      0.25833333333333336,
+      0.5416666666666666
+     ]
+    }
+   },
+   "prompt": {
+    "human": {
+     "magi": 6,
+     "tie": 4,
+     "kling": 10,
+     "n": 20,
+     "p_sign": 0.454498291015625,
+     "per_prompt": {
+      "i01": 1,
+      "i02": -1,
+      "i03": 1,
+      "i04": -1,
+      "i05": 1,
+      "i06": -1,
+      "i07": 0,
+      "i08": -1,
+      "i09": 1,
+      "i10": -1,
+      "i11": -1,
+      "i12": 0,
+      "i13": 1,
+      "i14": -1,
+      "i15": -1,
+      "i16": -1,
+      "i17": -1,
+      "i18": 1,
+      "i19": 0,
+      "i20": 0
+     }
+    },
+    "claude": {
+     "magi": 8,
+     "tie": 3,
+     "kling": 9,
+     "n": 20,
+     "p_sign": 1.0,
+     "per_prompt": {
+      "i01": 1,
+      "i02": 1,
+      "i03": 1,
+      "i04": -1,
+      "i05": 1,
+      "i06": -1,
+      "i07": -1,
+      "i08": 1,
+      "i09": -1,
+      "i10": 0,
+      "i11": 0,
+      "i12": -1,
+      "i13": 1,
+      "i14": 0,
+      "i15": -1,
+      "i16": 1,
+      "i17": 1,
+      "i18": -1,
+      "i19": -1,
+      "i20": -1
+     }
+    },
+    "astra": {
+     "magi": 5,
+     "tie": 5,
+     "kling": 10,
+     "n": 20,
+     "p_sign": 0.3017578125,
+     "per_prompt": {
+      "i01": 1,
+      "i02": -1,
+      "i03": 0,
+      "i04": 1,
+      "i05": 1,
+      "i06": 0,
+      "i07": 0,
+      "i08": 1,
+      "i09": -1,
+      "i10": -1,
+      "i11": -1,
+      "i12": 0,
+      "i13": 1,
+      "i14": -1,
+      "i15": 0,
+      "i16": -1,
+      "i17": -1,
+      "i18": -1,
+      "i19": -1,
+      "i20": -1
+     }
+    },
+    "astra120": {
+     "magi": 7,
+     "tie": 2,
+     "kling": 11,
+     "n": 20,
+     "p_sign": 0.480682373046875,
+     "per_prompt": {
+      "i01": 1,
+      "i02": -1,
+      "i03": 0,
+      "i04": 1,
+      "i05": 1,
+      "i06": -1,
+      "i07": 1,
+      "i08": 1,
+      "i09": -1,
+      "i10": -1,
+      "i11": 0,
+      "i12": 1,
+      "i13": 1,
+      "i14": -1,
+      "i15": -1,
+      "i16": -1,
+      "i17": -1,
+      "i18": -1,
+      "i19": -1,
+      "i20": -1
+     }
+    }
+   },
+   "baseline_majority": {
+    "guess": -1,
+    "agree": 17,
+    "n": 32,
+    "rate": 0.53125
+   },
+   "agree": {
+    "claude~human": {
+     "agree": 14,
+     "n": 28,
+     "rate": 0.5,
+     "ci": [
+      0.2692307692307692,
+      0.7241379310344828
+     ],
+     "baseline": 13
+    },
+    "astra~human": {
+     "agree": 18,
+     "n": 30,
+     "rate": 0.6,
+     "ci": [
+      0.4074074074074074,
+      0.78125
+     ],
+     "baseline": 16
+    },
+    "claude~astra": {
+     "agree": 19,
+     "n": 32,
+     "rate": 0.59375,
+     "ci": [
+      0.4,
+      0.7714285714285715
+     ]
+    }
+   },
+   "agree_items": {
+    "astra~human/quality": {
+     "agree": 6,
+     "n": 12,
+     "rate": 0.5,
+     "ci": [
+      0.2,
+      0.8333333333333334
+     ]
+    },
+    "claude~human/quality": {
+     "agree": 8,
+     "n": 24,
+     "rate": 0.3333333333333333,
+     "ci": [
+      0.14285714285714285,
+      0.55
+     ]
+    },
+    "astra~human/motion": {
+     "agree": 14,
+     "n": 20,
+     "rate": 0.7,
+     "ci": [
+      0.52,
+      0.8823529411764706
+     ]
+    },
+    "claude~human/motion": {
+     "agree": 12,
+     "n": 25,
+     "rate": 0.48,
+     "ci": [
+      0.2857142857142857,
+      0.6666666666666666
+     ]
+    },
+    "astra~human/prompt": {
+     "agree": 8,
+     "n": 14,
+     "rate": 0.5714285714285714,
+     "ci": [
+      0.3076923076923077,
+      0.8181818181818182
+     ]
+    },
+    "claude~human/prompt": {
+     "agree": 6,
+     "n": 10,
+     "rate": 0.6,
+     "ci": [
+      0.2727272727272727,
+      0.9
+     ]
+    }
+   },
+   "human_pairs": {
+    "two_raters": 20,
+    "one_rater": 20,
+    "h2h_agree": 4,
+    "h2h_n": 9,
+    "h2h_ci": [
+     0.1111111111111111,
+     0.7777777777777778
+    ]
+   },
+   "human_repeat": {
+    "n": 3,
+    "same_sign": 2,
+    "tie_tie": 1
+   },
+   "claude_consistent": {
+    "n": 438,
+    "consistent": 312,
+    "flip": 8
+   },
+   "astra_sample2": {
+    "magi": 8,
+    "tie": 1,
+    "kling": 11,
+    "n": 20
+   },
+   "claude_dims": {
+    "action": {
+     "magi": 5,
+     "tie": 14,
+     "kling": 19
+    },
+    "aesthetics": {
+     "magi": 12,
+     "tie": 8,
+     "kling": 20
+    },
+    "background_fidelity": {
+     "magi": 12,
+     "tie": 21,
+     "kling": 7
+    },
+    "camera_style": {
+     "magi": 2,
+     "tie": 4,
+     "kling": 0
+    },
+    "motion": {
+     "magi": 13,
+     "tie": 7,
+     "kling": 20
+    },
+    "physics": {
+     "magi": 16,
+     "tie": 9,
+     "kling": 15
+    },
+    "realism": {
+     "magi": 17,
+     "tie": 9,
+     "kling": 14
+    },
+    "structure": {
+     "magi": 13,
+     "tie": 23,
+     "kling": 4
+    },
+    "subject_fidelity": {
+     "magi": 14,
+     "tie": 20,
+     "kling": 6
+    },
+    "temporal": {
+     "magi": 23,
+     "tie": 8,
+     "kling": 9
+    },
+    "text_change": {
+     "magi": 8,
+     "tie": 15,
+     "kling": 17
+    },
+    "visual": {
+     "magi": 12,
+     "tie": 16,
+     "kling": 12
+    }
+   },
+   "astra_position": {
+    "magi_top": [
+     28,
+     8
+    ],
+    "kling_top": [
+     28,
+     13
+    ],
+    "picked_magi_when_top": 8,
+    "picked_magi_when_bottom": 15,
+    "top_rate_balanced": 0.375,
+    "p": 0.10224919394743011
+   },
+   "human_position": {
+    "magi_right": [
+     25,
+     15
+    ],
+    "magi_left": [
+     19,
+     13
+    ],
+    "picked_magi_when_right": 15,
+    "picked_magi_when_left": 6,
+    "right_rate_balanced": 0.6421052631578947,
+    "p": 0.07592505012575967
+   },
+   "astra_strength": {
+    "1": 44,
+    "2": 12,
+    "0": 4
+   }
+  }
+ },
+ "pooled": {
+  "claude~human": {
+   "agree": 30,
+   "n": 57,
+   "rate": 0.5263157894736842,
+   "baseline": 31,
+   "ci": [
+    0.3793103448275862,
+    0.6666666666666666
+   ]
+  },
+  "astra~human": {
+   "agree": 39,
+   "n": 63,
+   "rate": 0.6190476190476191,
+   "baseline": 36,
+   "ci": [
+    0.48484848484848486,
+    0.746031746031746
+   ]
+  },
+  "claude~astra": {
+   "agree": 44,
+   "n": 68,
+   "rate": 0.6470588235294118,
+   "ci": [
+    0.5303030303030303,
+    0.7647058823529411
+   ]
+  },
+  "human~human": {
+   "agree": 13,
+   "n": 27,
+   "rate": 0.48148148148148145,
+   "ci": [
+    0.2916666666666667,
+    0.6666666666666666
+   ]
+  },
+  "baseline": {
+   "agree": 37,
+   "n": 65,
+   "rate": 0.5692307692307692
+  },
+  "human_repeat": {
+   "agree": 5,
+   "n": 9,
+   "tie_tie": 1
+  },
+  "claude_consistent": {
+   "consistent": 647,
+   "n": 888,
+   "flip": 19
+  }
+ }
+}
