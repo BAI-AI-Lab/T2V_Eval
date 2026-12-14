@@ -650,62 +650,57 @@ PW_DIM_ORDER = ["visual", "aesthetics", "realism", "structure", "temporal", "mot
 
 
 def radar(axes, aria):
-    """axes: [(label, MAGI-2 win rate 0..1)]; Kling 4.0's is the complement. Inline SVG, rings at 25/50/75/100%."""
+    """Paper-style radar (VBench / InternVL figures): circular light rings, both models overlaid with translucent
+    fills, radial range 10-90% so differences are visible, value pair printed under each axis label.
+    axes: [(label, MAGI-2 win rate 0..1)]; Kling 4.0's is the complement."""
     import math
-    W, H, cx, cy, R = 440, 330, 220, 165, 108
+    W, H, cx, cy, R, LO, HI = 560, 500, 280, 250, 165, 0.1, 0.9
     n = len(axes)
     ang = [-math.pi / 2 + 2 * math.pi * i / n for i in range(n)]
-    pt = lambda i, v: (cx + R * v * math.cos(ang[i]), cy + R * v * math.sin(ang[i]))
-    out = []
-    for g in (0.25, 0.5, 0.75, 1.0):
-        ring = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, g) for i in range(n)))
-        out.append(f'<polygon class="{"ref" if g == 0.5 else "grid"}" points="{ring}" fill="none"/>')
-    for i, (lab, _) in enumerate(axes):
-        x, y = pt(i, 1.0)
-        out.append(f'<line class="grid" x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}"/>')
-        lx, ly = pt(i, 1.16)
-        c = math.cos(ang[i])
-        anchor = "middle" if abs(c) < 0.3 else ("start" if c > 0 else "end")
-        out.append(f'<text class="cat" x="{lx:.1f}" y="{ly + 4:.1f}" text-anchor="{anchor}">{esc(lab)}</text>')
-    out.append(f'<text x="{cx + 3}" y="{cy - R * 0.5 - 3:.1f}">50%</text>')
+    rad = lambda v: R * (min(max(v, LO), HI) - LO) / (HI - LO)
+    pt = lambda i, v: (cx + rad(v) * math.cos(ang[i]), cy + rad(v) * math.sin(ang[i]))
     M = VIDEO_ONLY[0]
-    for m, vals, dash in ((K, [1 - v for _, v in axes], True), (M, [v for _, v in axes], False)):
+    out = []
+    for g in (0.3, 0.5, 0.7, 0.9):
+        out.append(f'<circle class="{"rref" if g == 0.5 else "rring"}" cx="{cx}" cy="{cy}" r="{rad(g):.1f}"/>')
+    for i in range(n):
+        x, y = cx + R * math.cos(ang[i]), cy + R * math.sin(ang[i])
+        out.append(f'<line class="rspoke" x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}"/>')
+    for g in (0.3, 0.5, 0.7, 0.9):  # ring values along the first spoke's right side
+        out.append(f'<text class="rtick" x="{cx + 4}" y="{cy - rad(g) + 11:.1f}">{int(g * 100)}%</text>')
+    for m, vals in ((K, [1 - v for _, v in axes]), (M, [v for _, v in axes])):
         poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, v) for i, v in enumerate(vals)))
-        out.append(f'<polygon class="{m["cls"]} rpoly{" dash" if dash else ""}" points="{poly}"/>')
+        out.append(f'<polygon class="{m["cls"]} rpoly" points="{poly}"/>')
+        for i, v in enumerate(vals):
+            x, y = pt(i, v)
+            out.append(f'<circle class="{m["cls"]} rdot" cx="{x:.1f}" cy="{y:.1f}" r="3.2"><title>{esc(axes[i][0])}：MAGI-2 {pw_pct(axes[i][1])}%，Kling 4.0 {pw_pct(1 - axes[i][1])}%</title></circle>')
     for i, (lab, v) in enumerate(axes):
-        for m, val in ((K, 1 - v), (M, v)):
-            x, y = pt(i, val)
-            out.append(f'<circle class="{m["cls"]}" cx="{x:.1f}" cy="{y:.1f}" r="4"><title>{esc(lab)}：MAGI-2 {pw_pct(v)}%，Kling 4.0 {pw_pct(1 - v)}%</title></circle>')
+        c, s_ = math.cos(ang[i]), math.sin(ang[i])
+        lx, ly = cx + (R + 22) * c, cy + (R + 22) * s_
+        anchor = "middle" if abs(c) < 0.25 else ("start" if c > 0 else "end")
+        dy = -6 if s_ < -0.5 else (8 if s_ > 0.5 else 0)
+        out.append(f'<text class="rlab" x="{lx:.1f}" y="{ly + dy:.1f}" text-anchor="{anchor}">{esc(lab)}'
+                   f'<tspan x="{lx:.1f}" dy="16" class="rval"><tspan class="{M["cls"]}t">●</tspan> {pw_pct(v)}　'
+                   f'<tspan class="{K["cls"]}t">●</tspan> {pw_pct(1 - v)}</tspan></text>')
     return f'<svg class="chart radar" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(aria)}">' + "".join(out) + "</svg>"
 
 
 def radar_section():
     M = VIDEO_ONLY[0]
-    legend = (f'<ul class="legend"><li><i class="{M["cls"]}-bg"></i>{esc(M["name"])}（实线）</li>'
-              f'<li><i class="{K["cls"]}-bg"></i>{esc(K["name"])}（虚线）</li><li>粗虚线圆为 50%：两者持平</li></ul>')
-    cl = []
+    legend = (f'<ul class="legend rlegend"><li><i class="{M["cls"]}-bg"></i>{esc(M["name"])}</li>'
+              f'<li><i class="{K["cls"]}-bg"></i>{esc(K["name"])}</li><li><i class="rref-key"></i>50%：两者持平</li></ul>')
+    figs = []
     for s in SUITES:
         dims = PW["A"]["suites"][s]["claude_dims"]
         axes = [(PW_DIM_ZH[d], (dims[d]["magi"] + dims[d]["tie"] / 2) / (dims[d]["magi"] + dims[d]["tie"] + dims[d]["kling"]))
                 for d in PW_DIM_ORDER if d in dims]
-        cl.append(f'<figure class="rfig">{radar(axes, f"{SN[s]}：Claude Opus 5.5 各维度上两个模型的胜率")}<figcaption>{SL[s]}</figcaption></figure>')
-    items = [("overall", "整体"), ("quality", "画面质量"), ("motion", "运动与物理"), ("prompt", "提示词遵循")]
-    ev3 = []
-    for s in SUITES:
-        for ev, name in PWE:
-            L = PW["A"]["suites"][s]["lean"]
-            axes = [(lab, L[f"{ev}/{k}"]["magi_winrate"]) for k, lab in items]
-            ev3.append(f'<figure class="rfig">{radar(axes, f"{SN[s]}：{name} 四项上两个模型的胜率")}<figcaption>{SN[s]} · {name}</figcaption></figure>')
+        figs.append(f'<figure class="rfig"><figcaption>{SL[s]}</figcaption>{radar(axes, f"{SN[s]}：各维度上两个模型的胜率")}</figure>')
     return f"""<section class="section" id="radar"><div class="wrap">
 {kick("By dimension · 按维度")}<h2>按维度看</h2>
-<p class="sub">每个顶点是该模型在这一项上的胜率（被判为更好的对数加一半持平，除以对数），两个模型相加为 100%；越靠外越好，落在粗虚线圆上为持平。鼠标停在顶点上可看数字，全部数字与 95% 区间见下方各表。</p>
-<h3>Claude Opus 5.5 的 12 个维度</h3>
-<div class="radars">{''.join(cl)}</div>
+<p class="sub">Claude Opus 5.5 在 12 个维度上逐一比较每对视频。每个顶点是该模型在这一维度上的胜率（判为更好的对数加一半持平，除以对数），两个模型相加为 100%；越靠外越好，虚线圆为 50%。维度名下方是两个模型的胜率。</p>
 {legend}
-<h3>三种评审的四项（人工、Claude Opus 5.5、GPT-6.3 Astra）</h3>
-<div class="radars three">{''.join(ev3)}</div>
-{legend}
-<p class="note">共同的 80 对（样本 0、1）。Claude 的“镜头与风格”只在提示词要求镜头运动或画风时计入，对数较少。人工每对三名评审，取三人整体分之和的符号。各项的区间大多包含 50%，雷达图上的差别要结合区间看：文生视频上只有两个 AI 评审的部分项目区间不含 50%。</p>
+<div class="radars">{''.join(figs)}</div>
+<p class="note">共同的 80 对（样本 0、1）。半径从 10% 到 90%，不从 0 开始，便于看清差别。“镜头与风格”只在提示词要求镜头运动或画风时计入，对数较少。人工与 GPT-6.3 Astra 只评了整体、画面质量、运动与物理、提示词遵循四项，三种评审在这四项上的胜率与 95% 区间见下方<a href="#items">分项</a>。</p>
 </div></section>"""
 
 
