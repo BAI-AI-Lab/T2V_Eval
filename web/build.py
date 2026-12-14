@@ -666,14 +666,14 @@ def radar(axes, aria):
     for i in range(n):
         x, y = cx + R * math.cos(ang[i]), cy + R * math.sin(ang[i])
         out.append(f'<line class="rspoke" x1="{cx}" y1="{cy}" x2="{x:.1f}" y2="{y:.1f}"/>')
-    for g in (0.3, 0.5, 0.7, 0.9):  # ring values along the first spoke's right side
-        out.append(f'<text class="rtick" x="{cx + 4}" y="{cy - rad(g) + 11:.1f}">{int(g * 100)}%</text>')
     for m, vals in ((K, [1 - v for _, v in axes]), (M, [v for _, v in axes])):
         poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in (pt(i, v) for i, v in enumerate(vals)))
         out.append(f'<polygon class="{m["cls"]} rpoly" points="{poly}"/>')
         for i, v in enumerate(vals):
             x, y = pt(i, v)
-            out.append(f'<circle class="{m["cls"]} rdot" cx="{x:.1f}" cy="{y:.1f}" r="3.2"><title>{esc(axes[i][0])}：MAGI-2 {pw_pct(axes[i][1])}%，Kling 4.0 {pw_pct(1 - axes[i][1])}%</title></circle>')
+            out.append(f'<circle class="{m["cls"]} rdot" cx="{x:.1f}" cy="{y:.1f}" r="3.2"><title>{esc(axes[i][0])}：MAGI-2 {pw_pct(axes[i][1])}%，Kling 4.0 {100 - int(pw_pct(axes[i][1]))}%</title></circle>')
+    for g in (0.3, 0.5, 0.7, 0.9):  # ring values along the first spoke's right side
+        out.append(f'<text class="rtick" x="{cx + 4}" y="{cy - rad(g) + 11:.1f}">{int(g * 100)}%</text>')
     for i, (lab, v) in enumerate(axes):
         c, s_ = math.cos(ang[i]), math.sin(ang[i])
         lx, ly = cx + (R + 22) * c, cy + (R + 22) * s_
@@ -681,7 +681,7 @@ def radar(axes, aria):
         dy = -6 if s_ < -0.5 else (8 if s_ > 0.5 else 0)
         out.append(f'<text class="rlab" x="{lx:.1f}" y="{ly + dy:.1f}" text-anchor="{anchor}">{esc(lab)}'
                    f'<tspan x="{lx:.1f}" dy="16" class="rval"><tspan class="{M["cls"]}t">●</tspan> {pw_pct(v)}　'
-                   f'<tspan class="{K["cls"]}t">●</tspan> {pw_pct(1 - v)}</tspan></text>')
+                   f'<tspan class="{K["cls"]}t">●</tspan> {100 - int(pw_pct(v))}</tspan></text>')
     return f'<svg class="chart radar" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(aria)}">' + "".join(out) + "</svg>"
 
 
