@@ -91,7 +91,7 @@ for s_ in ("t2v", "i2v"):
 hr_ = P["human_repeat"]; mac("hrep", hr_["agree"]); mac("hrepn", hr_["n"]); mac("hrepdec", hr_["agree"] - hr_["tie_tie"]); mac("hreptt", hr_["tie_tie"])
 for s in ("t2v", "i2v"):
     S = A["suites"][s]; hp = S["human_pairs"]
-    mac(L[s] + "two", hp["two_raters"]); mac(L[s] + "one", hp["one_rater"])
+    mac(L[s] + "two", hp["two_raters"]); mac(L[s] + "one", hp["one_rater"]); mac(L[s] + "three", hp["three_raters"])
     x = S["astra_sample2"]; mac(L[s] + "sm", x["magi"]); mac(L[s] + "st", x["tie"]); mac(L[s] + "sk", x["kling"])
     mac(L[s] + "blguess", "MAGI-2" if S["baseline_majority"]["guess"] == 1 else "Kling 4.0")
 # per-prompt agreement lists (prompt-level lean: sum over samples 0,1 of pair leans)
