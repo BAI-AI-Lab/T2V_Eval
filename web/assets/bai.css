@@ -582,3 +582,8 @@ footer.ft a:hover { color: #fff; }
 .mstatus { font-size: 15px; color: var(--text-2); margin: 16px 0 0; }
 .mstatus .pill { margin-right: 6px; }
 .vscore.na { color: var(--text-3); font-weight: 400; }
+
+/* report list on the overview */
+.rlist { list-style: none; padding: 0; margin: 16px 0 0; }
+.rlist li { padding: 14px 0; border-top: 1px solid var(--hairline); line-height: 1.6; }
+.rlist li:last-child { border-bottom: 1px solid var(--hairline); }

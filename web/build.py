@@ -41,7 +41,7 @@ ARGS = _ap.parse_args()
 OUT = os.path.abspath(ARGS.out)
 THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
 assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
-DATE = "2026-12-08"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08, China time)
+DATE = "2026-12-13"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08; pairwise blind review 2026-12-13)
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
 # One entry per evaluated model, in the order of evaluation.
@@ -71,6 +71,20 @@ for m in MODELS:
 assert len(MODELS) == 1, "add v2-only comparison views before a second model"
 K = MODELS[0]  # Kling 4.0: the model-specific findings below are about it
 KN = K["N"]
+
+# Pairwise blind comparison of MAGI-2 vs Kling 4.0 by three evaluators (human, Claude Opus 5.5, GPT-6.3 Astra), and the
+# earlier 16-prompt checklist comparison; pairwise.html shows the first, both PDFs are listed under 报告 on the overview.
+PW = {"dir": os.path.join(REPO, "reports/2026-12-13_magi-2_vs_kling-4.0_three_judges"), "date": "2026-12-13",
+      "pdf": "report-magi-2-vs-kling-4.0-pairwise-2026-12-13.pdf"}
+PW["A"] = json.load(open(os.path.join(PW["dir"], "analysis.json")))
+PW["D"] = json.load(open(os.path.join(PW["dir"], "paper_data.json")))["pairs"]
+PW["N"] = dict(re.findall(r"\\newcommand\{\\N(\w+)\}\{(.*)\}", open(os.path.join(PW["dir"], "tables", "numbers.tex")).read()))
+EXTRA_PDFS = [  # (source report dir, site file name, title, date, one-line summary)
+    ("reports/2026-12-13_magi-2_vs_kling-4.0_three_judges", PW["pdf"], "MAGI-2 与 Kling 4.0 的成对盲评：人工、Claude Opus 5.5 与 GPT-6.3 Astra",
+     "2026-12-13", "同一批 80 对视频（Astra 另含样本 2，共 120 对）上三种评审的结论与一致性"),
+    ("reports/2026-12-04_magi-2_vs_kling-4.0", "report-magi-2-vs-kling-4.0-checklist-2026-12-04.pdf", "MAGI-2 与 Kling 4.0 在 16 道核心题上的检查表对比",
+     "2026-12-04", "DeepSeek 与 Claude 两个 judge 的检查表通过率；检查表得分不等于整体质量"),
+]
 
 # Models whose videos are on the site but not scored yet (no report directory): the prompt pages show their videos
 # under the scored model's, the overview, the prompt list (pill; a filter while only some prompts have its videos), the
@@ -340,11 +354,11 @@ def cite(*keys):
 
 # ---------------------------------------------------------------- page frame
 def report_href():
-    return pdf(MODELS[0]) if len(MODELS) == 1 else "index.html#reports"
+    return "index.html#pdfs"
 
 
 NAV = [("index.html", "概览"), ("prompts.html", "题目"), ("method.html", "原理"), ("results.html", "结果"),
-       (report_href(), "报告")]
+       ("pairwise.html", "成对盲评"), (report_href(), "报告")]
 
 
 def page(path, title_, body, desc):
@@ -461,9 +475,9 @@ def index():
         n = m["n"]
         cards.append(f"""<div class="mcard">
 <div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span> · 生成于 {esc(m["generated"])}</div></div>
-<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{f"每题 {m['per']} 个" if m["per_min"] == m["per"] else f"每题最多 {m['per']} 个"}。评分尚未完成，本站没有它的得分，下面的结论只针对 {esc(K["name"])}。</p>
+<p class="mstatus"><span class="pill">未评分</span> 已收录 {n["t2v"] + n["i2v"]} 个视频：T2V {n["t2v"]} 个、I2V {n["i2v"]} 个，{f"每题 {m['per']} 个" if m["per_min"] == m["per"] else f"每题最多 {m['per']} 个"}。检查表评分尚未完成，下面的得分与要点只针对 {esc(K["name"])}；它与 {esc(K["name"])} 的成对盲评（人工、Claude Opus 5.5 与 GPT-6.3 Astra）见<a href="pairwise.html">成对盲评</a>。</p>
 {specs([(f'{m["np"]["t2v"]} / {len(E2["t2v"])}', "有视频的 T2V 题"), (f'{m["np"]["i2v"]} / {len(E2["i2v"])}', "有视频的 I2V 题"), (esc(m["short"]), "生成设置"), (esc(m["prompt_version"]), "提示词版本")])}
-<p class="mlinks"><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
+<p class="mlinks"><a class="more" href="pairwise.html">成对盲评</a><a class="more" href="prompts.html">在“题目”中查看它的视频</a></p>
 </div>""")
     show = [("t2v", "t01"), ("t2v", "t02"), ("i2v", "i01"), ("i2v", "i02")]
     gal = []
@@ -482,7 +496,7 @@ def index():
 <p class="eyebrow"><i></i>BAI AI Lab · Video Generation Bench · {DATE}</p>
 <h1>逐项看清<br>视频生成<span class="hl">做到了什么</span></h1>
 <p class="lead">{lead}</p>
-<div class="ctas"><a class="btn" href="results.html">查看结果 →</a><a class="btn ghost" href="prompts.html">浏览题目与视频</a><a class="more" href="{report_href()}">技术报告（PDF）</a></div>
+<div class="ctas"><a class="btn" href="results.html">查看结果 →</a><a class="btn ghost" href="prompts.html">浏览题目与视频</a><a class="more" href="pairwise.html">MAGI-2 vs Kling 4.0 成对盲评</a></div>
 </div>
 <div class="hero-stats"><div class="wrap"><div class="hero-stats-inner">{''.join(f'<div class="cell"><div class="num">{v}</div><div class="lab">{t}</div></div>' for v, t in cells)}</div></div></div>
 </section>"""
@@ -491,7 +505,7 @@ def index():
 <p class="eyebrow">T2V_Eval 核心题库 · {DATE}</p>
 <h1>视频生成评测</h1>
 <p class="lead">{lead}</p>
-<div class="ctas"><a class="btn" href="results.html">查看结果</a><a class="more" href="prompts.html">浏览题目与视频</a><a class="more" href="{report_href()}">技术报告（PDF）</a></div>
+<div class="ctas"><a class="btn" href="results.html">查看结果</a><a class="more" href="prompts.html">浏览题目与视频</a><a class="more" href="pairwise.html">MAGI-2 vs Kling 4.0 成对盲评</a></div>
 </div></section>"""
     body = f"""{hero}
 <section class="section tight"><div class="wrap">
@@ -504,6 +518,7 @@ def index():
 {''.join(cards)}
 <p class="note">{LEGEND}。总分为十个维度的平均，质量分为画面质量、时序一致性、运动质量、物理合理性与结构保真的平均，遵循分为其余五个维度的平均；方括号内为 95% 区间。T2V 与 I2V 的题目和维度不同，两套的总分不直接比较。</p>
 </div></section>
+{pdf_list()}
 <section class="section"><div class="wrap">
 {kick("Key findings · 要点")}<h2>要点</h2>
 <p class="sub">{esc(K["name"])} 的结果，数字均来自本次评测记录，计算方法见“原理”，完整分析见技术报告。</p>
@@ -522,6 +537,133 @@ def index():
 </div></section>"""
     page("index.html", "视频生成评测 · BAI AI Lab", body,
          f"T2V_Eval 核心题库（20 条 T2V 与 20 条 I2V 提示词，{n_items} 个逐项检查项）上的视频生成模型评测：{', '.join(m['name'] for m in MODELS)}")
+
+
+# ---------------------------------------------------------------- 成对盲评 (MAGI-2 vs Kling 4.0, three evaluators)
+PWE = [("human", "人工盲评"), ("claude", "Claude Opus 5.5"), ("astra", "GPT-6.3 Astra")]
+PW_FIGS = ["fig1_overview.png", "fig2_pipeline.png", "fig3_agreement.png", "fig5_items.png"]
+
+
+def pdf_list():
+    rows = [(pdf(K), f"{K['name']} 核心题库技术报告", K["date"], "检查表评分：十个维度的得分、区间、一镜到底与同题差异")]
+    rows += [(SHARED + f, t, d, x) for _, f, t, d, x in EXTRA_PDFS]
+    items = "".join(f'<li><a href="{h}"><b>{esc(t)}</b></a><span class="sec"> · {d}</span><br><span class="sec">{esc(x)}</span></li>'
+                    for h, t, d, x in rows)
+    return f"""<section class="section" id="pdfs"><div class="wrap">
+{kick("Reports · 报告")}<h2>技术报告</h2>
+<p class="sub">全部报告的源码、数据与复现脚本在 <a href="{REPO_URL}/tree/main/reports">T2V_Eval/reports</a>。</p>
+<ul class="rlist">{items}</ul>
+</div></section>"""
+
+
+def pw_pct(x):
+    return f"{100 * x + 1e-9:.0f}"
+
+
+def pw_ci(c):
+    return f"[{pw_pct(c[0])}, {pw_pct(c[1])}]"
+
+
+def pw_lean(p, ev):
+    sgn = lambda x: (x > 0) - (x < 0)
+    if ev == "human":
+        return sgn(sum(r["s"][0] for r in p["human"]))
+    if ev == "astra":
+        return sgn(p["astra"]["s"][0])
+    return sgn(sum(v["w"] or 0 for v in p["claude"].values()))
+
+
+def pw_heat(s):
+    col = {2: ("#0072B2", "#fff"), 1: ("#8CC0E0", "#111"), 0: ("#EEEEEE", "#111"), -1: ("#F0B48C", "#111"), -2: ("#D55E00", "#fff")}
+    pids = [f"{s[0]}{i:02d}" for i in range(1, 21)]
+    rows = []
+    for ev, name in PWE:
+        cells = []
+        for pid in pids:
+            v = sum(pw_lean(PW["D"][f"{s}/{pid}-{j}"], ev) for j in (0, 1))
+            bg, fg = col[v]
+            cells.append((f'<span class="hm" style="background:{bg};color:{fg}">{v:+d}</span>' if v else
+                          f'<span class="hm" style="background:{bg};color:{fg}">0</span>', "c"))
+        rows.append([(name, "nw")] + cells)
+    head = [("评审", "")] + [(f'<a href="p/{pid}.html">{pid}</a>', "c") for pid in pids]
+    return table(head, rows, cls="heat")
+
+
+def pairwise():
+    A, N = PW["A"], PW["N"]
+    rows = []
+    for s in SUITES:
+        S = A["suites"][s]
+        for ev, name in PWE + [("astra120", "GPT-6.3 Astra（含样本 2）")]:
+            d = S["lean"][f"{ev}/overall"]; pr = S["prompt"][ev]
+            p = pr["p_sign"]; ps = f"{p:.3f}" + (" *" if p < 0.05 else "")
+            rows.append([(SN[s], "nw"), (name, "nw"), (str(d["n"]), "n"), (f'{d["magi"]} / {d["tie"]} / {d["kling"]}', "n"),
+                         (f'<b>{pw_pct(d["magi_winrate"])}%</b> {pw_ci(d["ci"])}', "n"), (f'{pr["magi"]} / {pr["tie"]} / {pr["kling"]}', "n"), (ps, "n")])
+    lean_t = table([("题库", ""), ("评审", ""), ("对数", "n"), ("MAGI-2 更好 / 持平 / Kling 更好", "n"), ("MAGI-2 胜率" + UP + " [95% 区间]", "n"),
+                    ("按题 M / 平 / K", "n"), ("符号检验 p ↓", "n")], rows)
+    P = A["pooled"]
+    def ag(d, k="agree"): return f'{d[k]}/{d["n"]}（{pw_pct(d[k] / d["n"])}%）'
+    arows = []
+    for key, lab in (("claude~human", "Claude 与人工"), ("astra~human", "Astra 与人工"), ("claude~astra", "Claude 与 Astra")):
+        t, i = A["suites"]["t2v"]["agree"][key], A["suites"]["i2v"]["agree"][key]
+        arows.append([(lab, "nw"), (f"{ag(t)} {pw_ci(t['ci'])}", "n"), (f"{ag(i)} {pw_ci(i['ci'])}", "n"), (f"{ag(P[key])} {pw_ci(P[key]['ci'])}", "n")])
+        if "baseline" in t:
+            arows.append([("　总猜人工多数（同一批对）", "nw sec"), (ag(t, "baseline"), "n sec"), (ag(i, "baseline"), "n sec"), (ag(P[key], "baseline"), "n sec")])
+    hh = [A["suites"][s]["human_pairs"] for s in SUITES]; H = P["human~human"]
+    arows.append([("同一对两名人工评审", "nw"), *[(f'{h["h2h_agree"]}/{h["h2h_n"]}（{pw_pct(h["h2h_agree"] / h["h2h_n"])}%） {pw_ci(h["h2h_ci"])}', "n") for h in hh],
+                  (f"{ag(H)} {pw_ci(H['ci'])}", "n")])
+    agree_t = table([("比较", ""), ("T2V" + UP, "n"), ("I2V" + UP, "n"), ("合计" + UP, "n")], arows)
+    fig = lambda f, cap: f'<figure class="inimg" style="max-width:100%"><img src="{SHARED}pw/{f}" alt="{esc(cap)}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
+    body = f"""<section class="hero small"><div class="wrap">
+{kick("Pairwise · 成对盲评")}<h1>MAGI-2 vs Kling 4.0 成对盲评</h1>
+<p class="lead">同题同号的两个视频配成一对，由三种评审独立判断哪个更好：3 名人工评审在网页上并排观看（80 对），Claude Opus 5.5 按 12 个维度、两种左右顺序逐一比较（同样 80 对），GPT-6.3 Astra 按与人工相同的四项盲评（120 对，含样本 2）。</p>
+<div class="ctas"><a class="btn" href="{SHARED}{PW['pdf']}">技术报告（PDF）</a><a class="more" href="{REPO_URL}/tree/main/reports/2026-12-13_magi-2_vs_kling-4.0_three_judges">数据与代码</a></div>
+</div></section>
+<section class="section tight"><div class="wrap">
+{kick("Key findings · 要点")}<h2>要点</h2>
+<div class="tiles">
+<div class="card"><p class="k">文生视频：三种评审都偏向 MAGI-2</p><p class="v">{N['TVHwr']} / {N['TVCwr']} / {N['TVAwr']}%</p>
+<p>MAGI-2 胜率（平局计半），依次为人工、Claude、Astra。人工的区间 {N['TVHci']} 包含 50%；共同的 80 对上只有 Claude 的按题符号检验显著（p = {N['TVCpp']}），Astra 加上样本 2 后达到 p = {N['TVAApp']}。</p></div>
+<div class="card"><p class="k">图生视频：接近持平</p><p class="v">{N['IVAwr']}–{N['IVCwr']}%</p>
+<p>三种评审的 MAGI-2 胜率都在这个范围内，区间都包含 50%，按题检验都不显著。</p></div>
+<div class="card"><p class="k">逐对一致率低，人工之间也一样</p><p class="v">{N['agCHr']} / {N['agAHr']} / {N['aghhr']}%</p>
+<p>Claude 与人工、Astra 与人工、同一对两名人工评审之间的一致率。同一批对上“总猜人工多数”的命中率为 {N['blCHr']}% 与 {N['blAHr']}%：Claude 与它相当，Astra 略高但区间包含它。</p></div>
+<div class="card"><p class="k">分歧最大：文生视频的运动与物理</p><p class="v">{N['TVHMwr']} vs {N['TVCMwr']} / {N['TVAMwr']}%</p>
+<p>人工的 MAGI-2 胜率 {N['TVHMci']} 点估计偏向 Kling（区间含 50%）；两个 AI 评审都显著偏向 MAGI-2。AI 评审只看抽帧与短连拍，看不到连续播放的运动。</p></div>
+<div class="card wide"><p class="k">结论</p>
+<p>文生视频上三种评审方向一致，都偏向 MAGI-2，但只有 Claude 的按题检验在共同的 80 对上显著；图生视频上两者接近持平。逐对的判断三种评审都不可靠：AI 评审与人工的一致率不比“总猜人工多数”高多少，而同一对的两名人工评审也只有约一半一致。比较水平接近的视频模型时，AI 评审能给出与人工方向相同的题库层面结论；运动相关的判断应以观看视频的人工结果为准。</p></div>
+</div>
+</div></section>
+<section class="section alt"><div class="wrap">
+{kick("Setup · 设置")}<h2>怎么评的</h2>
+{fig("fig2_pipeline.png", "评测流程：实线框为两个模型共用的题库与视频，虚线框为三种相互独立的评审。Kling 4.0 的样本 2 生成时用 v1 提示词（没有一镜到底的要求），因此三种评审的共同比较集是样本 0、1 的 80 对。")}
+</div></section>
+<section class="section" id="who"><div class="wrap">
+{kick("Who is better · 谁更好")}<h2>谁更好</h2>
+<p class="sub">胜率 = MAGI-2 更好的比例 + 一半持平，大于 50% 表示偏向 MAGI-2；区间按提示词聚类 bootstrap（B = 2000）；p 为按题的精确双侧符号检验，* 表示 p &lt; 0.05。</p>
+{lean_t}
+{fig("fig1_overview.png", "三种评审的逐对判定；黑点与横线为 MAGI-2 胜率与 95% 区间，虚线为 50%。")}
+</div></section>
+<section class="section alt" id="prompts"><div class="wrap">
+{kick("Per prompt · 逐题")}<h2>逐题倾向</h2>
+<p class="sub">每格为一道题样本 0、1 两对视频的整体倾向之和：+2 两对都是 MAGI-2 更好，−2 两对都是 Kling 4.0 更好。点击题号查看该题两个模型的视频。</p>
+<h3>{SL['t2v']}</h3>{pw_heat("t2v")}
+<h3>{SL['i2v']}</h3>{pw_heat("i2v")}
+</div></section>
+<section class="section" id="agree"><div class="wrap">
+{kick("Agreement · 一致性")}<h2>评审之间是否一致</h2>
+<p class="sub">只计双方都判出胜负的对；方括号内为 95% 区间。每个 AI 评审与人工一行下方是基线：在同一批对上把每对都判给本套题库人工多数一方时的命中率。</p>
+{agree_t}
+{fig("fig3_agreement.png", "评审两两之间的一致率；柱上虚线段为同一批对的基线，斜线柱为同一对两名人工评审。")}
+</div></section>
+<section class="section alt" id="items"><div class="wrap">
+{kick("Items · 分项")}<h2>分项</h2>
+<p class="sub">Claude 的 12 个维度归入画面质量、运动与物理、提示词遵循三项后与人工、Astra 比较。文生视频的运动与物理是唯一一项两个 AI 评审的区间都不含 50%、而人工点估计在另一侧的项目。</p>
+{fig("fig5_items.png", "各项的 MAGI-2 胜率（共同的 80 对），误差线为 95% 区间。")}
+<p class="note">位置偏好：Claude 两种左右顺序给出相同判定的维度占 {N['cconsr']}%，判出相反胜负的占 {N['cflipr']}%。MAGI-2 放在不同位置时被选中的比例——Astra：T2V {N['TVapmt']} 与 {N['TVapmb']}（p = {N['TVapp']}），I2V {N['IVapmt']} 与 {N['IVapmb']}（p = {N['IVapp']}）；人工：T2V {N['TVhpmr']} 与 {N['TVhpml']}（p = {N['TVhpp']}），I2V {N['IVhpmr']} 与 {N['IVhpml']}（p = {N['IVhpp']}）。都不显著。</p>
+</div></section>"""
+    page("pairwise.html", "MAGI-2 vs Kling 4.0 成对盲评 · BAI AI Lab", body,
+         "MAGI-2 与 Kling 4.0 的成对盲评：人工、Claude Opus 5.5 与 GPT-6.3 Astra 三种评审的结论与一致性")
 
 
 # ---------------------------------------------------------------- 题目
@@ -1037,6 +1179,14 @@ def main():
     if not SHARED:
         for m in MODELS:
             shutil.copy(os.path.join(m["dir"], "main.pdf"), os.path.join(OUT, m["pdf"]))
+        for src, f, *_ in EXTRA_PDFS:
+            shutil.copy(os.path.join(REPO, src, "main.pdf"), os.path.join(OUT, f))
+        os.makedirs(os.path.join(OUT, "pw"), exist_ok=True)
+        for f in PW_FIGS:
+            shutil.copy(os.path.join(PW["dir"], "figures", f), os.path.join(OUT, "pw", f))
+    for f in [x[1] for x in EXTRA_PDFS] + [f"pw/{x}" for x in PW_FIGS]:
+        if not os.path.exists(os.path.normpath(os.path.join(OUT, SHARED, f))):
+            MISSING.append(f)
     for m in MODELS:
         if not os.path.exists(os.path.normpath(os.path.join(OUT, SHARED, m["pdf"]))):
             MISSING.append(m["pdf"])
@@ -1049,6 +1199,7 @@ def main():
     index()
     prompts()
     results()
+    pairwise()
     rows = [prompt_page(i, s, pid) for i, (s, pid) in enumerate(ORDER)]
     if not SHARED:  # a theme in a subfolder uses the root's data, PDFs and media
         data(rows)
@@ -1056,7 +1207,7 @@ def main():
     if MISSING:
         miss = list(dict.fromkeys(MISSING))
         print(f"missing files: {len(miss)}, e.g. {miss[:3]}", file=sys.stderr)
-    print("pages:", 4 + len(rows), "->", OUT)
+    print("pages:", 5 + len(rows), "->", OUT)
     return 1 if MISSING else 0
 
 
