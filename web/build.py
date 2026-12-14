@@ -110,7 +110,7 @@ VIDEO_ONLY = [{
     "cls": "m3",
     "settings": "720p，10 秒，24 fps，画幅 16:9（T2V 与 I2V 都在请求中给出）；开启音频",
     "generated": "2026-12-14",
-    "sampling": "每题 1 个视频（样本 0），用 v2 提示词；尚未评分",
+    "sampling": None,  # filled in from the videos present: 每题 N 个视频（样本 …）
     "prompt_version": "v2",
     "short": "720p · 10 秒",
 }]
@@ -286,6 +286,10 @@ for m in VIDEO_ONLY:
     m["per"] = max((len(v) for v in mine.values()), default=0)
     m["per_min"] = min((len(v) for v in mine.values()), default=0)
     m["all"] = sum(m["np"].values()) == len(E2["t2v"]) + len(E2["i2v"])  # every prompt has its videos
+    if m["sampling"] is None:
+        ks = sorted({k for v in mine.values() for k in v})
+        cnt = f"每题 {m['per']} 个视频" if m["per"] == m["per_min"] else f"每题 {m['per_min']}–{m['per']} 个视频"
+        m["sampling"] = f"{cnt}（样本 {'、'.join(map(str, ks))}），用 {m['prompt_version']} 提示词；尚未评分"
     if not sum(m["n"].values()):
         MISSING.append(f"v/{m['id']}/")
 
