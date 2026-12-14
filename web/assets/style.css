@@ -432,3 +432,6 @@ table.pwt td:nth-child(2), table.pwt th:nth-child(2) { text-align: left; }
 
 .pwc { display: flex; gap: 4px; margin-top: 6px; }
 .pwc .hm { min-width: 0; padding: 1px 7px; font-size: 12px; }
+
+.hero .hsub { font-size: 28px; font-weight: 600; line-height: 1.2; margin: 10px 0 0; color: var(--text-2); }
+@media (max-width: 734px) { .hero .hsub { font-size: 22px; } }

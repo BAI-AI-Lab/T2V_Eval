@@ -480,16 +480,6 @@ def compare_table():
 
 def index():
     M = VIDEO_ONLY[0]
-    nM = M["n"]
-    cards = []
-    for m, n_vid, per, ver in ((M, nM["t2v"] + nM["i2v"], f"{M['per']}", "样本 0、1、2 都用 v2"),
-                               (K, int(KN["videos"]), "3", "样本 0、1 用 v2，样本 2 用 v1")):
-        sp = [(str(n_vid), "视频数"), (per, "每题视频数"), (esc(m["settings"].split("；")[0].split("（")[0]), "生成设置"),
-              (esc(ver), "提示词版本"), (esc(m["generated"]), "生成时间")]
-        cards.append(f"""<div class="mcard">
-<div class="mhead">{dot(m)}<h3>{esc(m["name"])}</h3><div class="id">{esc(m["vendor"])} · <span class="mono">{esc(m["api"])}</span></div></div>
-{specs(sp)}
-</div>""")
     show = [("t2v", "t01"), ("i2v", "i01")]
     gal = []
     for s, pid in show:
@@ -503,7 +493,8 @@ def index():
         cells = [("40", "提示词 · Prompts"), (str(n_pairs), "成对比较 · Pairs"), ("03", "评审 · Evaluators"), ("02", "模型 · Models")]
         hero = f"""<section class="hero"><div class="wrap hero-inner">
 <p class="eyebrow"><i></i>BAI AI Lab · Video Generation Bench · {DATE}</p>
-<h1>MAGI-2 vs Kling 4.0<br><span class="hl">谁的视频更好</span></h1>
+<h1>视频生成模型评测</h1>
+<p class="hsub">MAGI-2 vs Kling 4.0</p>
 <p class="lead">{lead}</p>
 <div class="ctas"><a class="btn" href="results.html">查看对比结果 →</a><a class="btn ghost" href="prompts.html">逐题看两个模型的视频</a></div>
 </div>
@@ -512,7 +503,8 @@ def index():
     else:
         hero = f"""<section class="hero"><div class="wrap">
 <p class="eyebrow">T2V_Eval 核心题库 · {DATE}</p>
-<h1>MAGI-2 vs Kling 4.0</h1>
+<h1>视频生成模型评测</h1>
+<p class="hsub">MAGI-2 vs Kling 4.0</p>
 <p class="lead">{lead}</p>
 <div class="ctas"><a class="btn" href="results.html">查看对比结果</a><a class="more" href="prompts.html">逐题看两个模型的视频</a></div>
 </div></section>"""
@@ -523,15 +515,14 @@ def index():
 </div></section>
 <section class="section alt" id="compare"><div class="wrap">
 {kick("Head to head · 对比")}<h2>胜率对比</h2>
-<p class="sub">每对视频中被评审判为更好的一方得 1，持平各得 0.5；两个模型的胜率相加为 100%。比较集为样本 0、1 的 {n_pairs} 对（Kling 4.0 的样本 2 用的是 v1 提示词，只有 GPT-6.3 Astra 评过，见“结果”）。</p>
+<p class="sub">每对视频中被评审判为更好的一方得 1，持平各得 0.5；两个模型的胜率相加为 100%。比较集为三种评审都评过的 {n_pairs} 对（GPT-6.3 Astra 另外多评的 40 对见“结果”）。</p>
 {compare_table()}
 <p class="note">{LEGEND}；每格为该模型的胜率；粗体表示 95% 区间不含 50%，即这种评审下差别明显。胜率的 95% 区间与按题符号检验见<a href="results.html#who">结果</a>：文生视频上三种评审都偏向 MAGI-2，但在共同的 {n_pairs} 对上只有 Claude 的按题检验显著；图生视频上两者接近持平。</p>
-{''.join(cards)}
-<p class="note">两个模型的生成设置不同（MAGI-2 为 1080p、25 fps，Kling 4.0 为 720p、24 fps）。人工看的是原视频，AI 评审看到的帧缩放到相同尺寸；三种评审的判断方法见<a href="method.html">原理</a>。</p>
+<p class="note">三种评审的判断方法见<a href="method.html">原理</a>。</p>
 </div></section>
 {pw_findings()}
 {pdf_list()}"""
-    page("index.html", "MAGI-2 vs Kling 4.0 · 视频生成评测 · BAI AI Lab", body,
+    page("index.html", "视频生成模型评测 · MAGI-2 vs Kling 4.0 · BAI AI Lab", body,
          f"MAGI-2 与 Kling 4.0 在 T2V_Eval 核心题库（20 条 T2V 与 20 条 I2V 提示词）上的成对盲评对比：人工、Claude Opus 5.5 与 GPT-6.3 Astra")
 
 
