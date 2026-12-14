@@ -4,6 +4,11 @@
 
 ---
 
+## 2026-12-14 · 网站：加入 happywan-prime 的视频
+分支 `site/happywan`。用户要求把 happywan-prime 第一轮的 40 个视频放进网页。
+- `VIDEO_ONLY` 增加 happywan-prime（720p，10 秒，24 fps，16:9，每题样本 0，v2 提示词，未评分）；`VIDEO_ONLY[0]` 仍是与 Kling 4.0 对比的 MAGI-2，之后的条目记为 `NEW`，只展示视频、不参与对比。
+- 每道题页面在两个模型的视频之后加“其他模型（尚未评分）”；首页图集下加一行说明；原理页设置表与 `data/results.json` 自动列出。网页副本由 `web/site_media.sh` 生成（480p）。
+
 ## 2026-12-14 · 生成：接入 happywan-prime（千问 MaaS）
 分支 `feat/submit-headers`。用户给了 happywan-prime 的 key，要求先生成第一轮（每题 1 个视频，不重复采样），720P、10 秒。
 - 接口是 DashScope 风格的异步视频生成：提交必须带 `X-DashScope-Async: enable`，但查询 `GET /tasks/{id}` 带上这个头会返回 403 AccessDenied。第一次运行因此在轮询时停下（已提交的 10 个任务的 job id 都记在 manifest 里，重跑只轮询，不重复提交）。

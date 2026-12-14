@@ -41,7 +41,7 @@ ARGS = _ap.parse_args()
 OUT = os.path.abspath(ARGS.out)
 THEME, SHARED, ALT = ARGS.theme, ARGS.shared, ARGS.alt
 assert SHARED in ("", "../"), "pages link media as <up><shared>v/...; only the site root or its parent is supported"
-DATE = "2026-12-13"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08; pairwise blind review 2026-12-13, 6 human raters)
+DATE = "2026-12-14"  # data as of (Kling 4.0 scored 2026-12-02; MAGI-2 videos to 2026-12-08; pairwise blind review 2026-12-13, 6 human raters; happywan-prime round 1 2026-12-14)
 REPO_URL = "https://github.com/BAI-AI-Lab/T2V_Eval"
 
 # One entry per evaluated model, in the order of evaluation.
@@ -102,7 +102,21 @@ VIDEO_ONLY = [{
     "sampling": "每题 3 个视频（样本 0、1、2），都用 v2 提示词",
     "prompt_version": "v2",
     "short": "1080p · 10 秒",
+}, {
+    "id": "happywan-prime",
+    "name": "happywan-prime",
+    "vendor": "千问 MaaS",
+    "api": "happywan-prime",
+    "cls": "m3",
+    "settings": "720p，10 秒，24 fps，画幅 16:9（T2V 与 I2V 都在请求中给出）；开启音频",
+    "generated": "2026-12-14",
+    "sampling": "每题 1 个视频（样本 0），用 v2 提示词；尚未评分",
+    "prompt_version": "v2",
+    "short": "720p · 10 秒",
 }]
+# VIDEO_ONLY[0] (MAGI-2) is the model compared with Kling 4.0 in the blind review; later entries are new models whose
+# videos are only shown (prompt pages "其他模型（尚未评分）", method settings table, results.json), not compared.
+NEW = VIDEO_ONLY[1:]
 
 SUITES = ["t2v", "i2v"]
 SN = {"t2v": "T2V", "i2v": "I2V"}
@@ -512,6 +526,7 @@ def index():
 <section class="section tight"><div class="wrap">
 <div class="vgrid four">{''.join(gal)}</div>
 <p class="note center">同一道题两个模型的样本 0（左 MAGI-2，右 Kling 4.0），点击查看该题全部视频与三种评审的判断。</p>
+{''.join(f'<p class="note center">新加入：{esc(m["name"])}，每题 {m["per"]} 个视频，尚未评分，可在各题页面查看。</p>' for m in NEW if m["per"])}
 </div></section>
 <section class="section alt" id="compare"><div class="wrap">
 {kick("Head to head · 对比")}<h2>胜率对比</h2>
@@ -891,6 +906,13 @@ def prompt_page(i, s, pid):
     head = f"""<h2 class="h2s">两个模型的视频<span class="h3n">{pw_verdict(lean)}</span></h2>
 <p class="note">同号的两个视频为一对（左 {esc(M['name'])}，右 {esc(K['name'])}）。每对下方为三种评审的整体判断：M ≫ / M ＞ 表示 {esc(M['name'])} 明显 / 略好，K ＞ / K ≫ 表示 {esc(K['name'])} 略好 / 明显更好，＝ 差不多；Claude Opus 5.5 写成判 {esc(M['name'])} 更好与判 {esc(K['name'])} 更好的维度数。分项见下方的成对盲评表。</p>"""
     blocks.insert(0, head)
+    for m in NEW:
+        ks = VONLY.get((m["id"], s, pid), [])
+        if ks:
+            cards = "".join(f"""<div class="vcard">{video_tag(m, s, f"{pid}-{k}.mp4", up='../')}
+<p class="vcap">{dot(m)} <b>{esc(m['name'])}</b> · 样本 {k} · v2 提示词 · {esc(m['short'])}</p></div>""" for k in ks)
+            blocks.append(f"""<h2 class="h2s">其他模型<span class="h3n">尚未评分，不参与上面的对比</span></h2>
+<div class="vgrid two">{cards}</div>""")
     rows = []
     items = e["items"]
     for d in DIMS[s]:
